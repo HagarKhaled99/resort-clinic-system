@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -27,10 +28,12 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 /**
  * Who may call what:
- *  - /api/health and /api/auth/login: everyone
+ *  - /api/health, /api/auth/login and POST /api/emergencies/public (login-page emergency button): everyone
  *  - everything else: only with a valid JWT token ("Authorization: Bearer ...")
+ *  - which ROLE may call an endpoint is written on the controller with @PreAuthorize("hasRole('DOCTOR')")
  */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final SecretKey jwtKey;
@@ -52,6 +55,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/health", "/api/auth/login", "/error").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/emergencies/public", "/api/auth/password-reset-requests").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
