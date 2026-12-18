@@ -14,7 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** A clinic staff member who can log in (table "users", created by Flyway V1). */
+/** Someone who can log in: doctor, nurse or patient (table "users", Flyway V1 + V3). */
 @Entity
 @Table(name = "users")
 public class User {
@@ -40,6 +40,10 @@ public class User {
     @Column(name = "phone_number")
     private String phoneNumber;
 
+    /** Only for PATIENT users: the patient record this account belongs to. */
+    @Column(name = "patient_id")
+    private Long patientId;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -54,11 +58,20 @@ public class User {
         this.role = role;
     }
 
+    /** A patient account: username = phone number, linked to one patient record. */
+    public static User patientAccount(String fullName, String username, String passwordHash, Long patientId) {
+        User user = new User(fullName, username, passwordHash, Role.PATIENT);
+        user.patientId = patientId;
+        user.phoneNumber = username;
+        return user;
+    }
+
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
     public String getUsername() { return username; }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public String getPhoneNumber() { return phoneNumber; }
+    public Long getPatientId() { return patientId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

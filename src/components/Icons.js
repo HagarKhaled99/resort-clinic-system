@@ -63,9 +63,38 @@ export const PinIcon = (p) => (
 export const ArrowRightIcon = (p) => (
   <Svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
 );
+export const KeyIcon = (p) => (
+  <Svg {...p}><circle cx="7.5" cy="15.5" r="4.5" /><path d="M10.7 12.3L21 2M16 7l3 3M18 5l2 2" /></Svg>
+);
+export const ShieldIcon = (p) => (
+  <Svg {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="M9 12l2 2 4-4" /></Svg>
+);
+/** The clinic mark of the login page: white cross with a sun-coloured wave (design system). */
+export const ClinicMark = ({ size = 48 }) => (
+  <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+    <rect width="48" height="48" rx="12" fill="#2f5fa3" />
+    <path d="M20 9h8v8h8v8h-8v6h-8v-6h-8v-8h8z" fill="#fff" />
+    <path d="M9 37c4-3 7-3 10 0s7 3 10 0 7-3 10 0" fill="none" stroke="#d9ac62" strokeWidth="3" strokeLinecap="round" />
+  </svg>
+);
 export const LogoMark = ({ size = 36 }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
     <rect width="40" height="40" rx="11" fill="currentColor" />
     <path d="M17 10h6v7h7v6h-7v7h-6v-7h-7v-6h7z" fill="#fff" />
   </svg>
+);
+export const MoonIcon = (p) => (
+  <Svg {...p}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></Svg>
+);
+export const SunIcon = (p) => (
+  <Svg {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></Svg>
+);
+export const ChevronLeftIcon = (p) => (
+  <Svg {...p}><path d="M15 18l-6-6 6-6" /></Svg>
+);
+export const CameraIcon = (p) => (
+  <Svg {...p}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></Svg>
+);
+export const ChevronDownIcon = (p) => (
+  <Svg {...p}><path d="M6 9l6 6 6-6" /></Svg>
 );
