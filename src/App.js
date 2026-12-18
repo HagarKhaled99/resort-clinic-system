@@ -19,7 +19,6 @@ import Emergency from './pages/Emergency/Emergency';
 
 // ---- Marvey ----
 import Statistics from './pages/Statistics/Statistics';
-import PatientForm from './pages/PatientForm/PatientForm';
 import PatientIntakeForm from './pages/PatientIntakeForm/PatientIntakeForm';
 
 // ---- Follow-Ups ----
@@ -59,7 +58,6 @@ function App() {
             path="/statistics"
             element={<RoleRoute roles={['doctor']}><Statistics /></RoleRoute>}
           />
-          <Route path="/patient-form" element={<PatientForm />} />
           <Route path="/patient-intake" element={<PatientIntakeForm />} />
         </Route>
 
