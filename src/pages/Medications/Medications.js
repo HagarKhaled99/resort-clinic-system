@@ -1,230 +1,161 @@
-
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./Medications.css";
-import { getMedicationStatus } from "../../utils/medicationStatus";
 import { searchMedicines } from "./medicineApi";
+import { getCurrentUser, isNurse } from "../../utils/auth";
+import {
+  MEDICATION_TYPES,
+  getBatchesFor,
+  getInventoryRows,
+  getMedications,
+  getStockMovements,
+  receiveStock,
+  removeBatch as removeStockBatch,
+} from "../../utils/medicationStore";
+import useClinicData from "../../utils/useClinicData";
 
-const initialMedications = [
-  {
-    id: 1,
-    name: "Paracetamol",
-    type: "Tablet",
-    batch: "PAR-001",
-    quantity: 50,
-    minQuantity: 20,
-    expiry: "2026-12",
-  },
-  {
-    id: 2,
-    name: "Amoxicillin",
-    type: "Capsule",
-    batch: "AMX-002",
-    quantity: 20,
-    minQuantity: 25,
-    expiry: "2026-08",
-  },
-  {
-    id: 3,
-    name: "Metformin",
-    type: "Tablet",
-    batch: "MET-003",
-    quantity: 100,
-    minQuantity: 20,
-    expiry: "2027-05",
-  },
-  {
-    id: 4,
-    name: "Ibuprofen",
-    type: "Tablet",
-    batch: "IBU-004",
-    quantity: 30,
-    minQuantity: 20,
-    expiry: "2026-11",
-  },
-  {
-    id: 5,
-    name: "Salbutamol",
-    type: "Inhaler",
-    batch: "SAL-005",
-    quantity: 15,
-    minQuantity: 20,
-    expiry: "2027-03",
-  },
-  {
-    id: 6,
-    name: "Vitamin D",
-    type: "Capsule",
-    batch: "VIT-006",
-    quantity: 40,
-    minQuantity: 20,
-    expiry: "2027-02",
-  },
-];
+const NEW_BATCH = "__new__";
 
 function formatExpiry(expiry) {
   if (!expiry) return "—";
-
   const [year, month] = expiry.split("-");
-
-  return new Date(
-    Number(year),
-    Number(month) - 1,
-    1
-  ).toLocaleDateString("en-GB", {
+  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("en-GB", {
     month: "short",
     year: "numeric",
   });
 }
 
+const emptyForm = {
+  name: "",
+  type: "",
+  batchChoice: "",
+  newBatchNumber: "",
+  quantity: "",
+  minQuantity: "",
+  expiry: "",
+};
+
 function Medications() {
-  const [medications, setMedications] = useState(initialMedications);
+  const user = getCurrentUser();
+  const canEditStock = isNurse(); // role table: nurse adds/adjusts stock, doctor views
+  const [, setVersion] = useState(0); // bump to re-read the store after a change
+  useClinicData(); // backend on: draw again when the stock arrives from the database
+  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
-
-  const [name, setName] = useState("");
-  const [type, setType] = useState("");
-  const [batch, setBatch] = useState("");
-  const [quantity, setQuantity] = useState("");
-  const [minQuantity, setMinQuantity] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [message, setMessage] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [message, setMessage] = useState({ text: "", kind: "" });
 
   // RxNav medicine suggestions
   const [suggestions, setSuggestions] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const skipNextSearch = useRef(false);
 
+  const refresh = () => setVersion((v) => v + 1);
+
   useEffect(() => {
     let active = true;
-
     if (skipNextSearch.current) {
       skipNextSearch.current = false;
-      return;
+      return undefined;
     }
-
-    if (name.trim().length < 2) {
+    if (form.name.trim().length < 2) {
       setSuggestions([]);
       setIsSearching(false);
-      return;
+      return undefined;
     }
-
     const timer = setTimeout(async () => {
       setIsSearching(true);
-
-      const results = await searchMedicines(name);
-
+      const results = await searchMedicines(form.name);
       if (active) {
         setSuggestions(results);
         setIsSearching(false);
       }
     }, 300);
-
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [name]);
+  }, [form.name]);
+
+  const rows = getInventoryRows();
+  const movements = getStockMovements().slice(0, 8);
+  const medicineCount = getMedications().length;
+
+  // Existing batches of the medicine typed in the form (TA comment 6: batch as check boxes)
+  const existingBatches = getBatchesFor(form.name);
+  const existingMedicine = getMedications().find(
+    (m) => m.name.toLowerCase() === form.name.trim().toLowerCase()
+  );
+
+  const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
   function selectMedicine(medicine) {
     skipNextSearch.current = true;
-    setName(medicine);
+    set("name", medicine);
     setSuggestions([]);
     setIsSearching(false);
   }
 
-  const medicationRows = useMemo(
-    () =>
-      medications.map((med) => ({
-        ...med,
-        status: getMedicationStatus(med),
-      })),
-    [medications]
-  );
+  function chooseBatch(choice) {
+    const batch = existingBatches.find((b) => String(b.id) === choice);
+    setForm((f) => ({
+      ...f,
+      batchChoice: f.batchChoice === choice ? "" : choice,
+      expiry: batch ? batch.expiry : f.batchChoice === NEW_BATCH ? f.expiry : "",
+    }));
+  }
 
   const stats = {
-    total: medications.length,
-    low: medicationRows.filter(
-      (med) => med.status === "Low Stock"
-    ).length,
-    expiring: medicationRows.filter(
-      (med) =>
-        med.status === "Expiring Soon" ||
-        med.status === "Expired"
-    ).length,
-    units: medications.reduce(
-      (sum, med) => sum + Number(med.quantity),
-      0
-    ),
+    total: medicineCount,
+    units: rows.reduce((sum, r) => sum + Number(r.quantity), 0),
+    low: new Set(rows.filter((r) => r.status === "Low Stock").map((r) => r.medicationId)).size,
+    expiring: rows.filter((r) => r.status === "Expiring Soon" || r.status === "Expired").length,
   };
 
-  const filteredMedications = medicationRows.filter((med) => {
-    const searchText = search.toLowerCase();
-
+  const filteredRows = rows.filter((row) => {
+    const q = search.toLowerCase();
     const matchesSearch =
-      med.name.toLowerCase().includes(searchText) ||
-      med.type.toLowerCase().includes(searchText) ||
-      med.batch.toLowerCase().includes(searchText);
-
-    const matchesFilter =
-      filter === "All" || med.status === filter;
-
-    return matchesSearch && matchesFilter;
+      row.name.toLowerCase().includes(q) ||
+      row.type.toLowerCase().includes(q) ||
+      row.batch.toLowerCase().includes(q);
+    return matchesSearch && (filter === "All" || row.status === filter);
   });
 
-  function addMedication(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    const chosenBatch = existingBatches.find((b) => String(b.id) === form.batchChoice);
+    setSaving(true);
+    const result = await receiveStock({
+      name: form.name,
+      type: existingMedicine ? existingMedicine.type : form.type,
+      batchNumber: chosenBatch ? chosenBatch.batchNumber : form.newBatchNumber,
+      quantity: form.quantity,
+      minQuantity: form.minQuantity,
+      expiry: form.expiry,
+      user: user?.name,
+    });
+    setSaving(false);
+    setMessage({ text: result.message, kind: result.ok ? "success" : "error" });
+    if (!result.ok) return;
 
-    const newMedication = {
-      id: Date.now(),
-      name: name.trim(),
-      type: type.trim(),
-      batch: batch.trim(),
-      quantity: Number(quantity),
-      minQuantity: Number(minQuantity),
-      expiry,
-    };
-
-    setMedications((current) => [
-      ...current,
-      newMedication,
-    ]);
-
-    setName("");
-    setType("");
-    setBatch("");
-    setQuantity("");
-    setMinQuantity("");
-    setExpiry("");
+    setForm(emptyForm);
     setSuggestions([]);
-
     setShowForm(false);
     setFilter("All");
     setSearch("");
-    setMessage("Medication added to the demo inventory.");
+    refresh();
   }
 
-  function deleteMedication(id) {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove this medication?"
-    );
-
-    if (!confirmed) return;
-
-    setMedications((current) =>
-      current.filter((med) => med.id !== id)
-    );
-
-    setMessage("Medication removed from the demo inventory.");
+  async function removeBatch(row) {
+    if (!window.confirm(`Remove batch ${row.batch} of ${row.name} from stock?`)) return;
+    const result = await removeStockBatch(row.id, { user: user?.name, reason: row.status === "Expired" ? "Disposed (expired)" : "Removed" });
+    setMessage({ text: result.message, kind: result.ok ? "success" : "error" });
+    refresh();
   }
 
-  const filters = [
-    "All",
-    "Valid",
-    "Low Stock",
-    "Expiring Soon",
-    "Expired",
-  ];
+  const filters = ["All", "Valid", "Low Stock", "Expiring Soon", "Expired"];
+  const newBatchChosen = form.batchChoice === NEW_BATCH || (!existingMedicine && form.name.trim());
 
   return (
     <section className="medications-page">
@@ -232,92 +163,56 @@ function Medications() {
         <div>
           <h2>Medication Inventory</h2>
           <p className="medications-subtitle">
-            Keep track of clinic supplies, stock levels and expiry dates.
+            One stock for the whole clinic: prescriptions in a visit take units out automatically.
           </p>
         </div>
 
-        <button
-          className="btn btn-primary medications-add-button"
-          onClick={() => {
-            setShowForm((current) => !current);
-            setMessage("");
-          }}
-        >
-          <span aria-hidden="true">＋</span> Add Medication
-        </button>
+        {canEditStock && (
+          <button
+            className="btn btn-primary medications-add-button"
+            onClick={() => {
+              setShowForm((current) => !current);
+              setMessage({ text: "", kind: "" });
+            }}
+          >
+            <span aria-hidden="true">＋</span> Add Medication
+          </button>
+        )}
       </div>
 
-      {message && (
-        <p className="medications-message" role="status">
-          <span aria-hidden="true">✓</span> {message}
+      {message.text && (
+        <p className={`medications-message ${message.kind === "error" ? "is-error" : ""}`} role="status">
+          <span aria-hidden="true">{message.kind === "error" ? "!" : "✓"}</span> {message.text}
         </p>
       )}
 
       <div className="medication-stats">
         <article className="medication-stat-card">
           <span className="medication-stat-icon ocean">✚</span>
-          <div>
-            <p>Total medicines</p>
-            <strong>{stats.total}</strong>
-            <span>Different items</span>
-          </div>
+          <div><p>Total medicines</p><strong>{stats.total}</strong><span>Different items</span></div>
         </article>
-
         <article className="medication-stat-card">
           <span className="medication-stat-icon teal">▤</span>
-          <div>
-            <p>Total units</p>
-            <strong>{stats.units}</strong>
-            <span>Units in stock</span>
-          </div>
+          <div><p>Total units</p><strong>{stats.units}</strong><span>Units in stock</span></div>
         </article>
-
         <article className="medication-stat-card">
           <span className="medication-stat-icon amber">!</span>
-          <div>
-            <p>Low stock</p>
-            <strong>{stats.low}</strong>
-            <span>Review stock levels</span>
-          </div>
+          <div><p>Low stock</p><strong>{stats.low}</strong><span>Below the minimum</span></div>
         </article>
-
         <article className="medication-stat-card">
           <span className="medication-stat-icon coral">◷</span>
-          <div>
-            <p>Expiry alerts</p>
-            <strong>{stats.expiring}</strong>
-            <span>Expired or expiring soon</span>
-          </div>
+          <div><p>Expiry alerts</p><strong>{stats.expiring}</strong><span>Expired or within 6 months</span></div>
         </article>
       </div>
 
-      {stats.expiring > 0 && (
-        <div className="medication-expiry-notice">
-          <span aria-hidden="true">⚠</span>
-          <div>
-            <strong>Expiry review needed</strong>
-            <p>
-              Check medicines marked Expired or Expiring before use.
-              Follow your clinic's medication-handling policy.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {showForm && (
-        <form className="card medication-form" onSubmit={addMedication}>
+      {showForm && canEditStock && (
+        <form className="card medication-form" onSubmit={handleSubmit} noValidate>
           <div className="medication-form-heading">
             <div>
               <h3>Add a medication</h3>
-              <p>Enter the details for the clinic inventory.</p>
+              <p>New medicine, a new batch of an existing medicine, or more units of an existing batch.</p>
             </div>
-
-            <button
-              type="button"
-              className="medication-close-button"
-              onClick={() => setShowForm(false)}
-              aria-label="Close form"
-            >
+            <button type="button" className="medication-close-button" onClick={() => setShowForm(false)} aria-label="Close form">
               ×
             </button>
           </div>
@@ -326,30 +221,17 @@ function Medications() {
             <label>
               Medication name
               <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Paracetamol"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value, batchChoice: "", expiry: "" })}
+                placeholder="e.g. Paracetamol 500mg"
                 autoComplete="off"
-                required
               />
-
-              {isSearching && (
-                <small>Searching medicines...</small>
-              )}
-
+              {isSearching && <small>Searching medicines...</small>}
               {suggestions.length > 0 && (
-                <div
-                  className="medicine-suggestions"
-                  role="listbox"
-                  aria-label="Medicine suggestions"
-                >
+                <div className="medicine-suggestions" role="listbox" aria-label="Medicine suggestions">
                   {suggestions.map((medicine, index) => (
-                    <button
-                      key={`${medicine}-${index}`}
-                      type="button"
-                      className="medicine-suggestion-item"
-                      onClick={() => selectMedicine(medicine)}
-                    >
+                    <button key={`${medicine}-${index}`} type="button" className="medicine-suggestion-item"
+                            onClick={() => selectMedicine(medicine)}>
                       {medicine}
                     </button>
                   ))}
@@ -358,74 +240,67 @@ function Medications() {
             </label>
 
             <label>
-              Type
-              <input
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                placeholder="e.g. Tablet"
-                required
-              />
-            </label>
-
-            <label>
-              Batch
-              <input
-                value={batch}
-                onChange={(e) => setBatch(e.target.value)}
-                placeholder="e.g. PAR-001"
-                required
-              />
-            </label>
-
-            <label>
               Quantity (units)
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                placeholder="Enter quantity"
-                required
-              />
+              <input type="number" min="1" step="1" value={form.quantity}
+                     onChange={(e) => set("quantity", e.target.value)} placeholder="Enter quantity" />
             </label>
 
             <label>
               Minimum stock
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={minQuantity}
-                onChange={(e) => setMinQuantity(e.target.value)}
-                placeholder="e.g. 20"
-                required
-              />
+              <input type="number" min="0" step="1" value={form.minQuantity}
+                     onChange={(e) => set("minQuantity", e.target.value)}
+                     placeholder={existingMedicine ? `Now ${existingMedicine.minQuantity}` : "e.g. 20"} />
             </label>
 
             <label>
               Expiry month
-              <input
-                type="month"
-                value={expiry}
-                onChange={(e) => setExpiry(e.target.value)}
-                required
-              />
+              <input type="month" value={form.expiry} onChange={(e) => set("expiry", e.target.value)}
+                     disabled={Boolean(form.batchChoice) && form.batchChoice !== NEW_BATCH} aria-label="Expiry month" />
             </label>
           </div>
 
-          <div className="medication-form-actions">
-            <button type="submit" className="btn btn-primary">
-              Save Medication
-            </button>
+          <fieldset className="medication-checks">
+            <legend>Type {existingMedicine && <small>(already set: {existingMedicine.type})</small>}</legend>
+            {MEDICATION_TYPES.map((t) => (
+              <label key={t} className="medication-check">
+                <input
+                  type="checkbox"
+                  checked={(existingMedicine ? existingMedicine.type : form.type) === t}
+                  disabled={Boolean(existingMedicine)}
+                  onChange={() => set("type", form.type === t ? "" : t)}
+                />
+                {t}
+              </label>
+            ))}
+          </fieldset>
 
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => setShowForm(false)}
-            >
-              Cancel
-            </button>
+          <fieldset className="medication-checks">
+            <legend>Batch</legend>
+            {existingBatches.map((b) => (
+              <label key={b.id} className="medication-check">
+                <input type="checkbox" checked={form.batchChoice === String(b.id)} onChange={() => chooseBatch(String(b.id))} />
+                {b.batchNumber} <small>({b.quantity} units · exp. {formatExpiry(b.expiry)})</small>
+              </label>
+            ))}
+            <label className="medication-check">
+              <input
+                type="checkbox"
+                checked={Boolean(newBatchChosen)}
+                onChange={() => chooseBatch(NEW_BATCH)}
+                disabled={!existingMedicine}
+              />
+              New batch
+            </label>
+            {newBatchChosen && (
+              <input className="medication-batch-input" value={form.newBatchNumber}
+                     onChange={(e) => set("newBatchNumber", e.target.value)}
+                     placeholder="New batch number, e.g. PAR-003" aria-label="New batch number" />
+            )}
+          </fieldset>
+
+          <div className="medication-form-actions">
+            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save Medication"}</button>
+            <button type="button" className="btn btn-outline" onClick={() => setShowForm(false)}>Cancel</button>
           </div>
         </form>
       )}
@@ -434,40 +309,22 @@ function Medications() {
         <div className="medication-table-toolbar">
           <div>
             <h3>Stock overview</h3>
-            <p>Search and review the current inventory.</p>
+            <p>One row per batch. Earliest expiry is dispensed first.</p>
           </div>
-
           <label className="medication-search">
             <span aria-hidden="true">⌕</span>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search medicines..."
-              aria-label="Search medicines"
-            />
+            <input value={search} onChange={(e) => setSearch(e.target.value)}
+                   placeholder="Search medicines..." aria-label="Search medicines" />
           </label>
         </div>
 
         <div className="medication-filters" aria-label="Filter medications">
           {filters.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={`medication-filter ${
-                filter === status ? "selected" : ""
-              }`}
-              onClick={() => setFilter(status)}
-              aria-pressed={filter === status}
-            >
+            <button key={status} type="button"
+                    className={`medication-filter ${filter === status ? "selected" : ""}`}
+                    onClick={() => setFilter(status)} aria-pressed={filter === status}>
               {status}
-
-              <span>
-                {status === "All"
-                  ? medications.length
-                  : medicationRows.filter(
-                      (med) => med.status === status
-                    ).length}
-              </span>
+              <span>{status === "All" ? rows.length : rows.filter((r) => r.status === status).length}</span>
             </button>
           ))}
         </div>
@@ -476,74 +333,44 @@ function Medications() {
           <table className="medication-table">
             <thead>
               <tr>
-                <th>Medication</th>
-                <th>Type</th>
-                <th>Batch</th>
-                <th>Quantity</th>
-                <th>Min Stock</th>
-                <th>Expiry date</th>
-                <th>Stock status</th>
-                <th>Action</th>
+                <th>Medication</th><th>Type</th><th>Batch</th><th>Quantity</th>
+                <th>Min Stock</th><th>Expiry date</th><th>Stock status</th>
+                {canEditStock && <th>Action</th>}
               </tr>
             </thead>
-
             <tbody>
-              {filteredMedications.map((med) => (
-                <tr key={med.id}>
+              {filteredRows.map((row) => (
+                <tr key={row.id}>
                   <td>
                     <span className="medication-name">
-                      <span
-                        className="medication-pill-icon"
-                        aria-hidden="true"
-                      >
-                        ◈
-                      </span>
-
-                      <span>
-                        <strong>{med.name}</strong>
-                        <small>Clinic supply</small>
-                      </span>
+                      <span className="medication-pill-icon" aria-hidden="true">◈</span>
+                      <span><strong>{row.name}</strong><small>{row.totalQuantity} units in total</small></span>
                     </span>
                   </td>
-
-                  <td>{med.type}</td>
-                  <td>{med.batch}</td>
-
+                  <td>{row.type}</td>
+                  <td>{row.batch}</td>
                   <td>
-                    <strong className="medication-quantity">
-                      {med.quantity}
-                    </strong>
+                    <strong className="medication-quantity">{row.quantity}</strong>
                     <span className="medication-units"> units</span>
                   </td>
-
-                  <td>{med.minQuantity}</td>
-                  <td>{formatExpiry(med.expiry)}</td>
-
+                  <td>{row.minQuantity}</td>
+                  <td>{formatExpiry(row.expiry)}</td>
                   <td>
-                    <span
-                      className={`medication-status ${med.status
-                        .toLowerCase()
-                        .replace(/\s+/g, "-")}`}
-                    >
-                      <span aria-hidden="true">●</span> {med.status}
+                    <span className={`medication-status ${row.status.toLowerCase().replace(/\s+/g, "-")}`}>
+                      <span aria-hidden="true">●</span> {row.status}
                     </span>
                   </td>
-
-                  <td>
-                    <button
-                      type="button"
-                      className="medication-delete"
-                      onClick={() => deleteMedication(med.id)}
-                      aria-label={`Remove ${med.name}`}
-                      title="Remove medication"
-                    >
-                      ×
-                    </button>
-                  </td>
+                  {canEditStock && (
+                    <td>
+                      <button type="button" className="medication-delete" onClick={() => removeBatch(row)}
+                              aria-label={`Remove ${row.name} batch ${row.batch}`} title="Remove batch from stock">
+                        ×
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
-
-              {filteredMedications.length === 0 && (
+              {filteredRows.length === 0 && (
                 <tr>
                   <td colSpan="8" className="medication-empty">
                     <span aria-hidden="true">⌕</span>
@@ -557,11 +384,40 @@ function Medications() {
         </div>
 
         <div className="medication-table-footer">
-          <span>
-            Showing {filteredMedications.length} of {medications.length} items
-          </span>
-          <span>Demo data · Not connected to a live inventory</span>
+          <span>Showing {filteredRows.length} of {rows.length} batches</span>
         </div>
+      </div>
+
+      <div className="card medication-table-card">
+        <div className="medication-table-toolbar">
+          <div>
+            <h3>Recent stock movements</h3>
+            <p>Received, dispensed (from prescriptions) and adjusted – with date and user.</p>
+          </div>
+        </div>
+        {movements.length === 0 ? (
+          <p className="medication-empty-movements">No stock movements yet.</p>
+        ) : (
+          <div className="medication-table-wrapper">
+            <table className="medication-table">
+              <thead>
+                <tr><th>When</th><th>Type</th><th>Medication</th><th>Batch</th><th>Units</th><th>By</th></tr>
+              </thead>
+              <tbody>
+                {movements.map((m) => (
+                  <tr key={m.id}>
+                    <td>{new Date(m.at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
+                    <td>{m.type}</td>
+                    <td>{m.medication}</td>
+                    <td>{m.batchNumber}</td>
+                    <td>{m.quantity > 0 ? `+${m.quantity}` : m.quantity}</td>
+                    <td>{m.user || "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );

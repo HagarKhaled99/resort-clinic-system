@@ -1,7 +1,8 @@
 export function getMedicationStatus(med, today = new Date()) {
   const [year, month] = med.expiry.split("-").map(Number);
 
-  const lastDayOfMonth = new Date(year, month, 0);
+  // A batch is usable until the END of its expiry month
+  const lastDayOfMonth = new Date(year, month, 0, 23, 59, 59);
 
   const sixMonthsLater = new Date(today);
   sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
