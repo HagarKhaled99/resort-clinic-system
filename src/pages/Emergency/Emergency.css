@@ -99,7 +99,7 @@
 
 .emergency-field input::placeholder,
 .emergency-field textarea::placeholder {
-  color: #8793a3;
+  color: var(--ink-muted);
 }
 
 .emergency-send-button {
@@ -130,7 +130,7 @@
   padding: 18px;
   border-radius: 10px;
   background: var(--danger-soft);
-  color: #991b1b;
+  color: var(--danger-ink);
 }
 
 .emergency-info-icon {
@@ -281,3 +281,61 @@
     align-items: flex-start;
   }
 }
+
+/* ---- Phase 2: shared report form, patient reports, status history ---- */
+.emergency-message.is-error {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.emergency-history {
+  margin: 8px 0 4px 18px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.emergency-alert-item-heading .badge {
+  margin-left: 6px;
+}
+
+/* ---- Consistent look: full width like the other pages ---- */
+.emergency-page { max-width: none; margin: 0; }
+.emergency-page-heading h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+
+/* ---- Nurse review of patient reports, advice for the patient ---- */
+.emergency-review-item { padding: 20px; margin-bottom: 14px; border-left: 4px solid var(--sun); }
+.emergency-review-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.emergency-decline { margin-top: 12px; }
+.emergency-decline .emergency-field { margin-bottom: 8px; }
+.emergency-advice { margin: 10px 0; padding: 12px 14px; border-radius: 10px; background: var(--sun-soft); color: var(--sun-ink); }
+.emergency-advice p { margin-top: 4px; color: var(--ink); }
+.emergency-mine { margin-top: 28px; }
+.emergency-mine h3 { margin-bottom: 12px; }
+.emergency-mine-item { padding: 16px 20px; margin-bottom: 12px; }
+
+/* ---------- Photo of the incident (required from patients and guests) ---------- */
+.emergency-photo-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  padding: 18px;
+  border: 2px dashed var(--danger);
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  cursor: pointer;
+}
+.emergency-photo-pick span { display: flex; flex-direction: column; gap: 2px; }
+.emergency-photo-pick small { font-weight: 400; color: var(--ink-muted); }
+.emergency-photo-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.emergency-photo-pick:focus-within { box-shadow: 0 0 0 4px var(--danger-soft); outline: 2px solid var(--danger); }
+.emergency-photo-preview { display: flex; align-items: flex-end; gap: 12px; margin-top: 6px; }
+.emergency-photo-preview img { max-width: 220px; max-height: 160px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); }
+
+.emergency-photo { display: block; margin: 8px 0; padding: 0; border: none; background: none; cursor: zoom-in; }
+.emergency-photo img { display: block; max-width: 180px; max-height: 130px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); }
+.emergency-photo.is-large { cursor: zoom-out; }
+.emergency-photo.is-large img { max-width: 100%; max-height: 70vh; }
