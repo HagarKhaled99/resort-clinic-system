@@ -17,7 +17,7 @@
 
 .medications-eyebrow {
   margin: 0 0 8px;
-  color: #168b91;
+  color: var(--lagoon-ink);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.7px;
@@ -84,23 +84,23 @@
 }
 
 .medication-stat-icon.ocean {
-  color: #2c5d94;
-  background: #e9f0f9;
+  color: var(--lagoon);
+  background: var(--lagoon-soft);
 }
 
 .medication-stat-icon.teal {
-  color: #087f82;
-  background: #ddf5f1;
+  color: var(--lagoon-ink);
+  background: var(--lagoon-soft);
 }
 
 .medication-stat-icon.amber {
-  color: #a96308;
-  background: #fff0d6;
+  color: var(--sun-ink);
+  background: var(--sun-soft);
 }
 
 .medication-stat-icon.coral {
-  color: #bd4545;
-  background: #ffebeb;
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .medication-stat-card p {
@@ -130,10 +130,10 @@
   gap: 12px;
   margin-bottom: 20px;
   padding: 15px 17px;
-  border: 1px solid #f4d6a0;
+  border: 1px solid var(--sun);
   border-radius: 12px;
-  background: #fff9ed;
-  color: #89540d;
+  background: var(--sun-soft);
+  color: var(--sun-ink);
 }
 
 .medication-expiry-notice > span {
@@ -157,10 +157,10 @@
   gap: 8px;
   margin: 0 0 16px;
   padding: 12px 14px;
-  border: 1px solid #bce6d0;
+  border: 1px solid var(--palm-soft);
   border-radius: 10px;
-  background: #edfaf2;
-  color: #167345;
+  background: var(--palm-soft);
+  color: var(--palm-ink);
   font-size: 13px;
 }
 
@@ -227,7 +227,7 @@
 
 .medication-form-grid input:focus,
 .medication-search:focus-within {
-  border-color: #168b91;
+  border-color: var(--lagoon);
   outline: 2px solid rgba(22, 139, 145, 0.12);
 }
 
@@ -315,9 +315,9 @@
 
 .medication-filter:hover,
 .medication-filter.selected {
-  border-color: #168b91;
-  background: #e8f7f5;
-  color: #087f82;
+  border-color: var(--lagoon);
+  background: var(--lagoon-soft);
+  color: var(--lagoon-ink);
 }
 
 .medication-table-wrapper {
@@ -335,8 +335,8 @@
 .medication-table th {
   padding: 14px 13px;
   border-bottom: 1px solid var(--border);
-  background: #f2f7f9;
-  color: #536474;
+  background: var(--lagoon-soft);
+  color: var(--ink-muted);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.5px;
@@ -356,7 +356,7 @@
 }
 
 .medication-table tbody tr:hover {
-  background: #f7fbfc;
+  background: var(--surface-sunken);
 }
 
 .medication-table tbody tr:last-child td {
@@ -393,8 +393,8 @@
   width: 35px;
   height: 35px;
   border-radius: 10px;
-  background: #e8f7f5;
-  color: #087f82;
+  background: var(--lagoon-soft);
+  color: var(--lagoon-ink);
   font-size: 20px;
 }
 
@@ -418,23 +418,23 @@
 }
 
 .medication-status.valid {
-  background: #e7f7ed;
-  color: #167345;
+  background: var(--palm-soft);
+  color: var(--palm-ink);
 }
 
 .medication-status.low-stock {
-  background: #fff1d9;
-  color: #9a5b06;
+  background: var(--sun-soft);
+  color: var(--sun-ink);
 }
 
 .medication-status.expiring-soon {
-  background: #ffefdc;
-  color: #a85b0a;
+  background: var(--sun-soft);
+  color: var(--sun-ink);
 }
 
 .medication-status.expired {
-  background: #fee8e8;
-  color: #b42323;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .medication-status > span {
@@ -456,9 +456,9 @@
 }
 
 .medication-delete:hover {
-  border-color: #fecaca;
-  background: #fff0f0;
-  color: #b42323;
+  border-color: var(--danger-soft);
+  background: var(--surface-sunken);
+  color: var(--danger);
 }
 
 .medication-empty {
@@ -549,3 +549,54 @@
     flex-direction: column;
   }
 }
+/* ---- Phase 2: type + batch check boxes (TA comment 6), movements ---- */
+.medication-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.medication-checks legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.medication-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.medication-check small {
+  color: var(--text-muted);
+}
+
+.medication-batch-input {
+  flex-basis: 100%;
+  max-width: 320px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.medications-message.is-error {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.medication-empty-movements {
+  padding: 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ---- Consistent look: same width and heading as the other pages ---- */
+.medications-page { max-width: none; }
+.medications-hero h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
