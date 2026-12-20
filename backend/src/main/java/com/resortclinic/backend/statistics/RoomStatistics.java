@@ -112,4 +112,13 @@ public class RoomStatistics {
                 }, from, to);
         return result(byRoom);
     }
+
+    /** The room the patient stayed in on that day (null: not a hotel guest then, e.g. a resort employee). */
+    private static Counts roomOf(Map<Long, List<Stay>> byPatient, Map<String, Counts> byRoom, long patientId, Date day) {
+        LocalDate d = day.toLocalDate();
+        for (Stay s : byPatient.getOrDefault(patientId, List.of())) {
+            if (!d.isBefore(s.from()) && !d.isAfter(s.to())) return byRoom.get(s.room());
+        }
+        return null;
+    }
 }
