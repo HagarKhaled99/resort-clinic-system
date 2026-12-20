@@ -63,4 +63,13 @@ class HotelStatisticsTests {
         assertThat(hotel).isEqualTo(clinic);
         assertThat(clinic).contains("\"topMedicines\"", "\"casesPerDay\"", "\"byPlaceOfStay\"");
     }
+
+    @Test
+    void aReceptionAlsoSeesItsOwnHotel() throws Exception {
+        mockMvc.perform(get("/api/hotel/statistics").header("Authorization",
+                        tokens.bearer("sunrise", "Sunrise Resort reception", Role.HOTEL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ownHotel").value("Sunrise Resort"))
+                .andExpect(jsonPath("$.ownHotelCases").isNumber());
+    }
 }
