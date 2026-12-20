@@ -42,4 +42,10 @@ public class StatisticsService {
     public StatisticsService(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
+
+    /** Percentage = cases in a group ÷ total cases × 100, rounded to one decimal. */
+    public static BigDecimal percent(long part, long total) {
+        if (total == 0) return BigDecimal.ZERO.setScale(1);
+        return BigDecimal.valueOf(part * 100.0 / total).setScale(1, RoundingMode.HALF_UP);
+    }
 }
