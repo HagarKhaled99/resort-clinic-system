@@ -80,3 +80,23 @@ export function DonutChart({ groups, total, label, unit = 'cases' }) {
     </div>
   );
 }
+
+export function GroupTable({ title, groups, unit = 'Cases', empty = 'No data for this month.', groupLabel = 'Group' }) {
+  return (
+    <article className="panel report-table">
+      <h2>{title}</h2>
+      {groups.length === 0 ? (
+        <p className="empty-note">{empty}</p>
+      ) : (
+        <table className="activity-table">
+          <thead><tr><th>{groupLabel}</th><th>{unit}</th><th>%</th></tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <tr key={g.label}><td>{g.label}</td><td>{g.count}</td><td>{g.percent}%</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </article>
+  );
+}
