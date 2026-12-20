@@ -38,3 +38,9 @@
 .text-button { color: var(--primary); }
 @media print { .statistics-page { padding: 0; } }
 
+/* ---- Tables wrap long names instead of running out of their card (screen and paper) ---- */
+.report-table .activity-table td { white-space: normal; }
+.report-table .activity-table th:not(:first-child),
+.report-table .activity-table td:not(:first-child) { width: 1%; white-space: nowrap; text-align: end; }
+.report-grid { align-items: start; }
+
