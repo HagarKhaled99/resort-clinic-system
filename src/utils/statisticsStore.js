@@ -27,3 +27,10 @@ export async function loadMonthlyStats(month) {
     return null;
   }
 }
+
+function demoStats(month) {
+  const me = getCurrentUser();
+  return buildMonthlyStats(month, {
+    encounters: getEncounters(), patients: getPatients(), followUps: getFollowUps(), emergencies: getEmergencyAlerts(),
+  }, me?.role === 'hotel' ? me?.hotelCode || null : null);
+}
