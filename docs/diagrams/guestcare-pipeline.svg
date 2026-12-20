@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="900" viewBox="0 0 1800 900" font-family="Helvetica, Arial, sans-serif">
+<rect width="1800" height="900" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<rect x="60" y="120" width="290" height="190" fill="#fde9d9" stroke="#e6b8a2" stroke-width="1.3"/>
+<text x="205.0" y="136.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1. Requirements</text>
+<rect x="400" y="120" width="290" height="190" fill="#fff2cc" stroke="#d6b656" stroke-width="1.3"/>
+<text x="545.0" y="136.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">2. Design</text>
+<rect x="740" y="120" width="290" height="190" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="885.0" y="136.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">3. Database</text>
+<rect x="1080" y="120" width="290" height="190" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="1225.0" y="136.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">4. Backend API</text>
+<rect x="1420" y="120" width="290" height="190" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.3"/>
+<text x="1565.0" y="136.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">5. Frontend</text>
+<rect x="1420" y="470" width="290" height="190" fill="#f8cecc" stroke="#b85450" stroke-width="1.3"/>
+<text x="1565.0" y="486.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">6. AI &amp; integrations</text>
+<rect x="1080" y="470" width="290" height="190" fill="#d0e0e3" stroke="#5b9aa0" stroke-width="1.3"/>
+<text x="1225.0" y="486.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">7. Testing &amp; CI</text>
+<rect x="740" y="470" width="290" height="190" fill="#e6f2e6" stroke="#4d8f4d" stroke-width="1.3"/>
+<text x="885.0" y="486.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">8. Deployment</text>
+<rect x="400" y="470" width="290" height="190" fill="#f5f5f5" stroke="#666666" stroke-width="1.3"/>
+<text x="545.0" y="486.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">9. Clinical feedback</text>
+<rect x="60" y="720" width="1650" height="130" fill="#ffffff" stroke="#999999" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="885.0" y="736.0" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Cross-cutting rules applied in every step</text>
+<path d="M350.0,215.0 L400.0,215.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M690.0,215.0 L740.0,215.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1030.0,215.0 L1080.0,215.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1370.0,215.0 L1420.0,215.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1565.0,310.0 L1565.0,470.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1420.0,565.0 L1370.0,565.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1080.0,565.0 L1030.0,565.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M740.0,565.0 L690.0,565.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M400.0,565.0 L205.0,565.0 L205.0,310.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="900.0" y="34.0" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Project Pipeline (from requirements to the deployed clinical information system)</text>
+<text x="205.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Clinic interviews, TA feedback,</text>
+<text x="205.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">SRS (FR / NFR), Scrum backlog</text>
+<text x="545.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">EER, use case and class diagrams,</text>
+<text x="545.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">UI prototypes, privacy rules</text>
+<text x="885.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">PostgreSQL schema via Flyway</text>
+<text x="885.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">migrations V1–V27, synthetic demo data</text>
+<text x="1225.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Spring Boot 4 / Java 21 REST API,</text>
+<text x="1225.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">JWT + BCrypt, role checks, JPA</text>
+<text x="1565.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">React 19 SPA: staff pages, hotel desk,</text>
+<text x="1565.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">phone-style patient portal, 6 languages</text>
+<text x="1565.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Gemini AI, Azure Translator, SMS;</text>
+<text x="1565.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">rule-based decision support (NEWS2,</text>
+<text x="1565.0" y="599.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">medication safety, outbreak alerts)</text>
+<text x="1225.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">JUnit + MockMvc, Jest + RTL,</text>
+<text x="1225.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GitHub Actions on every pull request</text>
+<text x="885.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Docker → Render (API), Vercel (web),</text>
+<text x="885.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Neon (managed PostgreSQL)</text>
+<text x="545.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Demo to clinic staff, fixes per sprint,</text>
+<text x="545.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">new requirements back to step 1</text>
+<text x="350.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="400.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="690.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="740.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1030.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1080.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1370.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1420.0" y="215.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1565.0" y="310.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1565.0" y="470.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1420.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1370.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1080.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="1030.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="740.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="690.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="400.0" y="565.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="205.0" y="310.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve"></text>
+<text x="260.0" y="548.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">next sprint</text>
+<text x="900.0" y="400.0" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">iterative Scrum sprints – each sprint repeats steps 2–8 for its features</text>
+<text x="885.0" y="770.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Privacy: synthetic data only · secrets only in environment variables · patients see only their own records</text>
+<text x="885.0" y="800.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Safety: AI never diagnoses or prescribes · trusted sources only · every change reviewed and tested before merging into main</text>
+</svg>

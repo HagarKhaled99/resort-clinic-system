@@ -18,6 +18,29 @@ Spring Boot 4 (Java 21, Maven) REST API with PostgreSQL (hosted on Neon).
    ```
 4. Open http://localhost:8080/api/health → `{"status":"UP","database":"UP"}`
 
+### Demo data
+
+Besides the tables (`db/migration`), Flyway loads **synthetic demo data** from `db/demo/V900__demo_data.sql`:
+three hotels with 14 checked-in guests (room logins, password `1234`), guests who already left, a day visitor,
+resort employees with phone accounts, 22 visits of every classification with vital signs and prescriptions,
+follow-ups in every status, emergencies in every status, low / expiring / expired stock, intake forms and
+password-reset requests. Dates are counted from the day the database is created, so the demo looks current.
+Every person and phone number is made up. To change it, edit `tools/generate_demo_data.py` and run it.
+The demo data loads only when asked for: `FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/demo` (and
+`DSS_DEMO_MODE=true` to see the pending decision-support rules). The default is the real migrations only.
+
+### Who opens the guests' room logins
+
+The **hotel**, not the clinic: its system signs in with the `hotel` account and calls `/api/hotel/check-in`
+(see [`docs/API.md`](../docs/API.md)). In the demo the page http://localhost:3000/hotel plays the hotel's system.
+Doctors and nurses only see the rooms; only the hotel reception approves password and PIN resets.
+
+### Wrong passwords and PINs
+
+Five wrong passwords lock that login (staff or room) for 15 minutes (`429`); five wrong personal PINs
+lock that guest's PIN for 15 minutes. Both locks are stored in the database (V33 / V30), so a restart
+does not clear them. Unknown usernames get the same `401` as a wrong password.
+
 ## Run the tests
 
 ```

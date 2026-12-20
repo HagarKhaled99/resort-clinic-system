@@ -1,0 +1,422 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="1880" viewBox="0 0 2500 1880" font-family="Helvetica, Arial, sans-serif">
+<rect width="2500" height="1880" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<path d="M370.0,285.3 L560.0,299.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="370.0" y="277.8" width="38" height="18" fill="#fff"/>
+<text x="389.0" y="286.8" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="522.0" y="289.1" width="38" height="18" fill="#fff"/>
+<text x="541.0" y="298.1" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="430.0" y="283.4" width="70.0" height="18" fill="#fff"/>
+<text x="465.0" y="292.4" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">account of</text>
+<path d="M205.0,456.0 L205.0,560.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="198.0" y="457.4" width="14" height="18" fill="#fff"/>
+<text x="205.0" y="466.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="186.0" y="540.6" width="38" height="18" fill="#fff"/>
+<text x="205.0" y="549.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="176.2" y="499.0" width="57.6" height="18" fill="#fff"/>
+<text x="205.0" y="508.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">requests</text>
+<path d="M920.0,307.6 L1110.0,301.9" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="920.0" y="298.0" width="38" height="18" fill="#fff"/>
+<text x="939.0" y="307.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="1072.0" y="293.5" width="38" height="18" fill="#fff"/>
+<text x="1091.0" y="302.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="986.2" y="295.8" width="57.6" height="18" fill="#fff"/>
+<text x="1015.0" y="304.8" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">stays as</text>
+<path d="M1275.0,90.0 L1275.0,70.0 L205.0,70.0 L205.0,90.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1165.0" y="61.0" width="38" height="18" fill="#fff"/>
+<text x="1184.0" y="70.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="289.0" y="61.0" width="14" height="18" fill="#fff"/>
+<text x="296.0" y="70.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="705.0" y="61.0" width="70.0" height="18" fill="#fff"/>
+<text x="740.0" y="70.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">room login</text>
+<path d="M740.0,536.0 L740.0,820.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="733.0" y="555.4" width="14" height="18" fill="#fff"/>
+<text x="740.0" y="564.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="721.0" y="782.6" width="38" height="18" fill="#fff"/>
+<text x="740.0" y="791.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="705.0" y="669.0" width="70.0" height="18" fill="#fff"/>
+<text x="740.0" y="678.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">has visits</text>
+<path d="M560.0,977.5 L370.0,959.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="522.0" y="966.7" width="38" height="18" fill="#fff"/>
+<text x="541.0" y="975.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="382.0" y="951.9" width="14" height="18" fill="#fff"/>
+<text x="389.0" y="960.9" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="420.7" y="959.3" width="88.6" height="18" fill="#fff"/>
+<text x="465.0" y="968.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">classified as</text>
+<path d="M560.0,1146.4 L520.0,1180.0 L370.0,1203.3" fill="none" stroke="#000000" stroke-width="1.2" marker-start="url(#fdia)"/>
+<rect x="537.4" y="1150.5" width="14" height="18" fill="#fff"/>
+<text x="544.4" y="1159.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="371.2" y="1191.2" width="38" height="18" fill="#fff"/>
+<text x="390.2" y="1200.2" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<path d="M740.0,1170.0 L740.0,1350.0" fill="none" stroke="#000000" stroke-width="1.2" marker-start="url(#fdia)"/>
+<rect x="733.0" y="1179.0" width="14" height="18" fill="#fff"/>
+<text x="740.0" y="1188.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="721.0" y="1323.0" width="38" height="18" fill="#fff"/>
+<text x="740.0" y="1332.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<path d="M920.0,1431.7 L1110.0,1438.8" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="920.0" y="1423.4" width="38" height="18" fill="#fff"/>
+<text x="939.0" y="1432.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="1084.0" y="1429.1" width="14" height="18" fill="#fff"/>
+<text x="1091.0" y="1438.1" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="1004.8" y="1426.3" width="20.4" height="18" fill="#fff"/>
+<text x="1015.0" y="1435.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">of</text>
+<path d="M1440.0,1437.4 L1630.0,1428.6" fill="none" stroke="#000000" stroke-width="1.2" marker-start="url(#fdia)"/>
+<rect x="1452.0" y="1427.5" width="14" height="18" fill="#fff"/>
+<text x="1459.0" y="1436.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="1592.0" y="1420.5" width="38" height="18" fill="#fff"/>
+<text x="1611.0" y="1429.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<path d="M1960.0,1425.2 L2100.0,1428.7" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1967.0" y="1416.5" width="14" height="18" fill="#fff"/>
+<text x="1974.0" y="1425.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="2067.0" y="1419.4" width="38" height="18" fill="#fff"/>
+<text x="2086.0" y="1428.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="2001.2" y="1417.9" width="57.6" height="18" fill="#fff"/>
+<text x="2030.0" y="1426.9" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">moved by</text>
+<path d="M917.3,536.0 L1000.0,640.0 L1000.0,900.0 L1110.0,941.2" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="942.1" y="566.9" width="14" height="18" fill="#fff"/>
+<text x="949.1" y="575.9" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="1043.2" y="914.3" width="38" height="18" fill="#fff"/>
+<text x="1062.2" y="923.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="980.5" y="753.3" width="39.0" height="18" fill="#fff"/>
+<text x="1000.0" y="762.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">books</text>
+<path d="M1110.0,1000.5 L920.0,997.7" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1072.0" y="991.2" width="38" height="18" fill="#fff"/>
+<text x="1091.0" y="1000.2" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="920.0" y="989.0" width="38" height="18" fill="#fff"/>
+<text x="939.0" y="998.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="949.0" y="990.1" width="132.0" height="18" fill="#fff"/>
+<text x="1015.0" y="999.1" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">plans / completed by</text>
+<path d="M920.0,535.3 L940.0,560.0 L1540.0,560.0 L1540.0,300.0 L1630.0,287.6" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="987.5" y="551.0" width="38" height="18" fill="#fff"/>
+<text x="1006.5" y="560.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="1521.0" y="298.4" width="38" height="18" fill="#fff"/>
+<text x="1540.0" y="307.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="1373.8" y="551.0" width="51.4" height="18" fill="#fff"/>
+<text x="1399.5" y="560.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">reports</text>
+<path d="M895.4,536.0 L940.0,600.0 L1560.0,600.0 L1560.0,720.0 L2270.0,720.0 L2270.0,328.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1047.0" y="591.0" width="14" height="18" fill="#fff"/>
+<text x="1054.0" y="600.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="2251.0" y="511.0" width="38" height="18" fill="#fff"/>
+<text x="2270.0" y="520.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="1673.2" y="711.0" width="57.6" height="18" fill="#fff"/>
+<text x="1702.0" y="720.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">fills in</text>
+<path d="M304.6,456.0 L470.0,760.0 L470.0,960.0 L560.0,971.7" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="328.0" y="502.9" width="14" height="18" fill="#fff"/>
+<text x="335.0" y="511.9" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<rect x="477.8" y="954.5" width="38" height="18" fill="#fff"/>
+<text x="496.8" y="963.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="409.4" y="726.7" width="94.8" height="18" fill="#fff"/>
+<text x="456.8" y="735.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">doctor records</text>
+<path d="M2270.0,1516.0 L2270.0,1620.0 L740.0,1620.0 L740.0,1500.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="2179.6" y="1611.0" width="38" height="18" fill="#fff"/>
+<text x="2198.6" y="1620.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="776.4" y="1611.0" width="38" height="18" fill="#fff"/>
+<text x="795.4" y="1620.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="1452.7" y="1611.0" width="88.6" height="18" fill="#fff"/>
+<text x="1497.0" y="1620.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">dispensed for</text>
+<path d="M1440.0,388.9 L1460.0,400.0 L1520.0,400.0 L1520.0,470.0 L1460.0,470.0 L1440.0,451.3" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1436.7" y="388.6" width="38" height="18" fill="#fff"/>
+<text x="1455.7" y="397.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..1</text>
+<rect x="1434.2" y="454.6" width="38" height="18" fill="#fff"/>
+<text x="1453.2" y="463.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">0..*</text>
+<rect x="1481.9" y="428.2" width="76.2" height="18" fill="#fff"/>
+<text x="1520.0" y="437.2" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">guardian of</text>
+<text x="1250.0" y="30.0" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – UML Class Diagram (domain model, Spring Boot JPA entities)</text>
+<rect x="40.0" y="90.0" width="330" height="366" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="40.0" y="90.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="205.0" y="105.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">User</text>
+<text x="46.0" y="132.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="46.0" y="148.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- fullName: String</text>
+<text x="46.0" y="164.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- username: String</text>
+<text x="46.0" y="180.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- passwordHash: String</text>
+<text x="46.0" y="196.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- role: Role</text>
+<text x="46.0" y="212.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- phoneNumber: String</text>
+<text x="46.0" y="228.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- patientId: Long</text>
+<text x="46.0" y="244.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- active: boolean</text>
+<text x="46.0" y="260.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- checkOutDate: LocalDate</text>
+<text x="46.0" y="276.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- mustChangePassword: boolean</text>
+<text x="46.0" y="292.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- hotelCode: String</text>
+<text x="46.0" y="308.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- createdAt: LocalDateTime</text>
+<line x1="40.0" y1="320.0" x2="370.0" y2="320.0" stroke="#000"/>
+<text x="46.0" y="332.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ patientAccount(name, username, hash, patientId): User</text>
+<text x="46.0" y="348.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ emptyRoom(roomId): User</text>
+<text x="46.0" y="364.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ checkIn(patientId, name, hash, departure): void</text>
+<text x="46.0" y="380.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ checkOut(): void</text>
+<text x="46.0" y="396.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ changeCheckOutDate(day): void</text>
+<text x="46.0" y="412.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ changePassword(hash, temporary): void</text>
+<text x="46.0" y="428.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ canLogIn(today): boolean</text>
+<text x="46.0" y="444.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ isRoomAccount(): boolean</text>
+<rect x="40.0" y="560.0" width="330" height="158" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="40.0" y="560.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="205.0" y="575.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">PasswordResetRequest</text>
+<text x="46.0" y="602.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="46.0" y="618.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- user: User</text>
+<text x="46.0" y="634.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- status: String</text>
+<text x="46.0" y="650.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- requestedAt: LocalDateTime</text>
+<text x="46.0" y="666.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- resolvedBy: Long</text>
+<text x="46.0" y="682.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- resolvedAt: LocalDateTime</text>
+<line x1="40.0" y1="694.0" x2="370.0" y2="694.0" stroke="#000"/>
+<text x="46.0" y="706.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ resolve(staffId): void</text>
+<rect x="560.0" y="90.0" width="360" height="446" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="560.0" y="90.0" width="360" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="740.0" y="105.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient</text>
+<text x="566.0" y="132.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="566.0" y="148.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- fullName: String</text>
+<text x="566.0" y="164.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- dateOfBirth: LocalDate</text>
+<text x="566.0" y="180.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- sex: Sex</text>
+<text x="566.0" y="196.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- nationality: String</text>
+<text x="566.0" y="212.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- phone: String</text>
+<text x="566.0" y="228.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- address: String</text>
+<text x="566.0" y="244.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- patientType: Type</text>
+<text x="566.0" y="260.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- placeOfStay: String</text>
+<text x="566.0" y="276.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- room: String</text>
+<text x="566.0" y="292.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- allergies: String</text>
+<text x="566.0" y="308.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- chronicDiseases: String</text>
+<text x="566.0" y="324.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- currentMedicines: String</text>
+<text x="566.0" y="340.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- language: String</text>
+<text x="566.0" y="356.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- passportNumber: String</text>
+<text x="566.0" y="372.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- noPassportReason: String</text>
+<text x="566.0" y="388.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- arrivalDate: LocalDate</text>
+<text x="566.0" y="404.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- departureDate: LocalDate</text>
+<text x="566.0" y="420.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- createdAt: LocalDateTime</text>
+<line x1="560.0" y1="432.0" x2="920.0" y2="432.0" stroke="#000"/>
+<text x="566.0" y="444.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ update(request: PatientRequest): void</text>
+<text x="566.0" y="460.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ updateKeepingHotelStay(request): void</text>
+<text x="566.0" y="476.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ applyIntakeAnswers(allergies, diseases, medicines): void</text>
+<text x="566.0" y="492.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ updateFromHotel(type, place, room, …): void</text>
+<text x="566.0" y="508.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ ageOn(day: LocalDate): int</text>
+<text x="566.0" y="524.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ normalPassport(text): String</text>
+<rect x="1110.0" y="90.0" width="330" height="414" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1110.0" y="90.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="1275.0" y="105.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">GuestStay</text>
+<text x="1116.0" y="132.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="1116.0" y="148.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- patientId: Long</text>
+<text x="1116.0" y="164.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- roomAccountId: Long</text>
+<text x="1116.0" y="180.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- fullName: String</text>
+<text x="1116.0" y="196.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- dateOfBirth: LocalDate</text>
+<text x="1116.0" y="212.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- sex: String</text>
+<text x="1116.0" y="228.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- nationality: String</text>
+<text x="1116.0" y="244.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- phone: String</text>
+<text x="1116.0" y="260.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- passportNumber: String</text>
+<text x="1116.0" y="276.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- language: String</text>
+<text x="1116.0" y="292.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- mainGuest: boolean</text>
+<text x="1116.0" y="308.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- guardianStayId: Long</text>
+<text x="1116.0" y="324.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- room: String</text>
+<text x="1116.0" y="340.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- hotel: String</text>
+<text x="1116.0" y="356.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- arrivalDate: LocalDate</text>
+<text x="1116.0" y="372.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- plannedDeparture: LocalDate</text>
+<text x="1116.0" y="388.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- checkedInAt: LocalDateTime</text>
+<text x="1116.0" y="404.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- checkedOutAt: LocalDateTime</text>
+<text x="1116.0" y="420.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- checkOutType: CheckOutType</text>
+<line x1="1110.0" y1="432.0" x2="1440.0" y2="432.0" stroke="#000"/>
+<text x="1116.0" y="444.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ isChild(): boolean</text>
+<text x="1116.0" y="460.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ linkPatient(patientId): void</text>
+<text x="1116.0" y="476.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ checkOut(when, automatic): void</text>
+<text x="1116.0" y="492.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ changePlannedDeparture(day): void</text>
+<rect x="1630.0" y="90.0" width="330" height="350" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1630.0" y="90.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="1795.0" y="105.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">EmergencyAlert</text>
+<text x="1636.0" y="132.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="1636.0" y="148.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- type: String</text>
+<text x="1636.0" y="164.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- location: String</text>
+<text x="1636.0" y="180.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- description: String</text>
+<text x="1636.0" y="196.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- phone: String</text>
+<text x="1636.0" y="212.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- photo: String</text>
+<text x="1636.0" y="228.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- reportedBy: Long</text>
+<text x="1636.0" y="244.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- reporterName: String</text>
+<text x="1636.0" y="260.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- reporterRole: ReporterRole</text>
+<text x="1636.0" y="276.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- reporterPatientId: Long</text>
+<text x="1636.0" y="292.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- status: Status</text>
+<text x="1636.0" y="308.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- doctorAdvice: String</text>
+<text x="1636.0" y="324.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- declinedBy: Long</text>
+<text x="1636.0" y="340.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- createdAt: LocalDateTime</text>
+<text x="1636.0" y="356.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- acknowledgedAt: LocalDateTime</text>
+<text x="1636.0" y="372.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- onTheWayAt: LocalDateTime</text>
+<text x="1636.0" y="388.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- completedAt: LocalDateTime</text>
+<line x1="1630.0" y1="400.0" x2="1960.0" y2="400.0" stroke="#000"/>
+<text x="1636.0" y="412.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ decline(doctorId, advice): void</text>
+<text x="1636.0" y="428.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ advance(userId): void</text>
+<rect x="2100.0" y="90.0" width="340" height="238" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="2100.0" y="90.0" width="340" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="2270.0" y="105.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">IntakeForm</text>
+<text x="2106.0" y="132.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="2106.0" y="148.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- patientId: Long</text>
+<text x="2106.0" y="164.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- language: String</text>
+<text x="2106.0" y="180.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- answers: String (JSON)</text>
+<text x="2106.0" y="196.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- signedDate: LocalDate</text>
+<text x="2106.0" y="212.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- enteredBy: Long</text>
+<text x="2106.0" y="228.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- submittedByPatient: boolean</text>
+<text x="2106.0" y="244.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- verifiedBy: Long</text>
+<text x="2106.0" y="260.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- verifiedAt: LocalDateTime</text>
+<text x="2106.0" y="276.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- createdAt: LocalDateTime</text>
+<line x1="2100.0" y1="288.0" x2="2440.0" y2="288.0" stroke="#000"/>
+<text x="2106.0" y="300.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ byPatient(patientId, language, answers, userId): IntakeForm</text>
+<text x="2106.0" y="316.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ verify(staffUserId): void</text>
+<rect x="560.0" y="820.0" width="360" height="350" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="560.0" y="820.0" width="360" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="740.0" y="835.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Encounter</text>
+<text x="566.0" y="862.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="566.0" y="878.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- patientId: Long</text>
+<text x="566.0" y="894.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- doctorId: Long</text>
+<text x="566.0" y="910.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- classification: Classification</text>
+<text x="566.0" y="926.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- followUpId: Long</text>
+<text x="566.0" y="942.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- visitDateTime: LocalDateTime</text>
+<text x="566.0" y="958.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- complaint: String</text>
+<text x="566.0" y="974.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- history: String</text>
+<text x="566.0" y="990.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- examination: String</text>
+<text x="566.0" y="1006.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- diagnosis: String</text>
+<text x="566.0" y="1022.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- diagnosisStatus: DiagnosisStatus</text>
+<text x="566.0" y="1038.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- treatment: String</text>
+<text x="566.0" y="1054.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- instructions: String</text>
+<text x="566.0" y="1070.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- notes: String</text>
+<text x="566.0" y="1086.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- vitalSigns: VitalSigns</text>
+<text x="566.0" y="1102.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- prescriptions: List&lt;Prescription&gt;</text>
+<line x1="560.0" y1="1114.0" x2="920.0" y2="1114.0" stroke="#000"/>
+<text x="566.0" y="1126.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ setVitalSigns(v: VitalSigns): void</text>
+<text x="566.0" y="1142.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ addPrescription(p: Prescription): void</text>
+<text x="566.0" y="1158.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ linkFollowUp(id): void</text>
+<rect x="1110.0" y="820.0" width="330" height="366" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1110.0" y="820.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="1275.0" y="835.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">FollowUp</text>
+<text x="1116.0" y="862.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="1116.0" y="878.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- patientId: Long</text>
+<text x="1116.0" y="894.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- encounterId: Long</text>
+<text x="1116.0" y="910.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- source: Source</text>
+<text x="1116.0" y="926.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- date: LocalDate</text>
+<text x="1116.0" y="942.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- time: LocalTime</text>
+<text x="1116.0" y="958.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- reason: String</text>
+<text x="1116.0" y="974.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- status: Status</text>
+<text x="1116.0" y="990.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- bookedSlot: String</text>
+<text x="1116.0" y="1006.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- rebookedAs: Long</text>
+<text x="1116.0" y="1022.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- createdAt: LocalDateTime</text>
+<line x1="1110.0" y1="1034.0" x2="1440.0" y2="1034.0" stroke="#000"/>
+<text x="1116.0" y="1046.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ displayStatus(today): String</text>
+<text x="1116.0" y="1062.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ confirm(): void</text>
+<text x="1116.0" y="1078.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ decline(): void</text>
+<text x="1116.0" y="1094.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ markMissed(): void</text>
+<text x="1116.0" y="1110.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ undoMissed(): void</text>
+<text x="1116.0" y="1126.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ reschedule(date, time): void</text>
+<text x="1116.0" y="1142.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ markRebooked(id): void</text>
+<text x="1116.0" y="1158.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ complete(encounterId): void</text>
+<text x="1116.0" y="1174.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ slotKey(date, time): String</text>
+<rect x="40.0" y="900.0" width="330" height="86" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="40.0" y="900.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="205.0" y="915.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Classification</text>
+<text x="46.0" y="942.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="46.0" y="958.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- name: String</text>
+<text x="46.0" y="974.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- active: boolean</text>
+<rect x="40.0" y="1110.0" width="330" height="238" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="40.0" y="1110.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="205.0" y="1125.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">VitalSigns</text>
+<text x="46.0" y="1152.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="46.0" y="1168.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- encounter: Encounter</text>
+<text x="46.0" y="1184.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- temperature: BigDecimal</text>
+<text x="46.0" y="1200.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- systolic: Integer</text>
+<text x="46.0" y="1216.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- diastolic: Integer</text>
+<text x="46.0" y="1232.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- pulse: Integer</text>
+<text x="46.0" y="1248.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- respiratoryRate: Integer</text>
+<text x="46.0" y="1264.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- spo2: Integer</text>
+<text x="46.0" y="1280.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- weight: BigDecimal</text>
+<line x1="40.0" y1="1292.0" x2="370.0" y2="1292.0" stroke="#000"/>
+<text x="46.0" y="1304.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ update(dto: VitalSignsDto): void</text>
+<text x="46.0" y="1320.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ warnings(): List&lt;String&gt;</text>
+<text x="46.0" y="1336.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ toDto(): VitalSignsDto</text>
+<rect x="560.0" y="1350.0" width="360" height="150" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="560.0" y="1350.0" width="360" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="740.0" y="1365.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Prescription</text>
+<text x="566.0" y="1392.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="566.0" y="1408.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- encounter: Encounter</text>
+<text x="566.0" y="1424.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- medicationId: Long</text>
+<text x="566.0" y="1440.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- quantity: int</text>
+<text x="566.0" y="1456.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- dose: String</text>
+<text x="566.0" y="1472.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- frequency: String</text>
+<text x="566.0" y="1488.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- durationDays: Integer</text>
+<rect x="1110.0" y="1350.0" width="330" height="190" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1110.0" y="1350.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="1275.0" y="1365.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Medication</text>
+<text x="1116.0" y="1392.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="1116.0" y="1408.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- name: String</text>
+<text x="1116.0" y="1424.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- type: MedicationType</text>
+<text x="1116.0" y="1440.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- minQuantity: int</text>
+<text x="1116.0" y="1456.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- batches: List&lt;MedicationBatch&gt;</text>
+<line x1="1110.0" y1="1468.0" x2="1440.0" y2="1468.0" stroke="#000"/>
+<text x="1116.0" y="1480.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ totalQuantity(): int</text>
+<text x="1116.0" y="1496.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ batchesByExpiry(): List&lt;MedicationBatch&gt;</text>
+<text x="1116.0" y="1512.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ addBatch(b): void</text>
+<text x="1116.0" y="1528.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ setMinQuantity(n): void</text>
+<rect x="1630.0" y="1350.0" width="330" height="142" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1630.0" y="1350.0" width="330" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="1795.0" y="1365.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">MedicationBatch</text>
+<text x="1636.0" y="1392.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="1636.0" y="1408.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- medication: Medication</text>
+<text x="1636.0" y="1424.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- batchNumber: String</text>
+<text x="1636.0" y="1440.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- quantity: int</text>
+<text x="1636.0" y="1456.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- expiryDate: LocalDate</text>
+<line x1="1630.0" y1="1468.0" x2="1960.0" y2="1468.0" stroke="#000"/>
+<text x="1636.0" y="1480.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">+ change(delta: int): void</text>
+<rect x="2100.0" y="1350.0" width="340" height="166" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="2100.0" y="1350.0" width="340" height="30" fill="#f5f5f5" stroke="#000" stroke-width="1.3"/>
+<text x="2270.0" y="1365.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">StockMovement</text>
+<text x="2106.0" y="1392.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- id: Long</text>
+<text x="2106.0" y="1408.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- batch: MedicationBatch</text>
+<text x="2106.0" y="1424.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- type: Type</text>
+<text x="2106.0" y="1440.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- quantity: int</text>
+<text x="2106.0" y="1456.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- userId: Long</text>
+<text x="2106.0" y="1472.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- prescriptionId: Long</text>
+<text x="2106.0" y="1488.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- note: String</text>
+<text x="2106.0" y="1504.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">- createdAt: LocalDateTime</text>
+<rect x="40.0" y="1660.0" width="228" height="118" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="40.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="154.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="154.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Role</text>
+<text x="46.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">DOCTOR</text>
+<text x="46.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">NURSE</text>
+<text x="46.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">PATIENT</text>
+<text x="46.0" y="1766.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">HOTEL</text>
+<rect x="284.0" y="1660.0" width="228" height="102" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="284.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="398.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="398.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient.Type</text>
+<text x="290.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">GUEST</text>
+<text x="290.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">STAFF</text>
+<text x="290.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">NON_GUEST</text>
+<rect x="528.0" y="1660.0" width="228" height="86" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="528.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="642.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="642.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient.Sex</text>
+<text x="534.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">FEMALE</text>
+<text x="534.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">MALE</text>
+<rect x="772.0" y="1660.0" width="228" height="86" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="772.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="886.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="886.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">DiagnosisStatus</text>
+<text x="778.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">PROVISIONAL</text>
+<text x="778.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">CONFIRMED</text>
+<rect x="1016.0" y="1660.0" width="228" height="134" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1016.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="1130.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="1130.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">FollowUp.Status</text>
+<text x="1022.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">REQUESTED</text>
+<text x="1022.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">UPCOMING</text>
+<text x="1022.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">COMPLETED</text>
+<text x="1022.0" y="1766.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">MISSED</text>
+<text x="1022.0" y="1782.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">DECLINED</text>
+<rect x="1260.0" y="1660.0" width="228" height="102" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1260.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="1374.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="1374.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">FollowUp.Source</text>
+<text x="1266.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">ENCOUNTER</text>
+<text x="1266.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">STAFF</text>
+<text x="1266.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">PATIENT_BOOKING</text>
+<rect x="1504.0" y="1660.0" width="228" height="150" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1504.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="1618.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="1618.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">EmergencyAlert.Status</text>
+<text x="1510.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">PENDING_REVIEW</text>
+<text x="1510.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">DECLINED</text>
+<text x="1510.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">SENT</text>
+<text x="1510.0" y="1766.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">ACKNOWLEDGED</text>
+<text x="1510.0" y="1782.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">ON_THE_WAY</text>
+<text x="1510.0" y="1798.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">COMPLETED</text>
+<rect x="1748.0" y="1660.0" width="228" height="166" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1748.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="1862.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="1862.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">MedicationType</text>
+<text x="1754.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">TABLET</text>
+<text x="1754.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">CAPSULE</text>
+<text x="1754.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">SYRUP</text>
+<text x="1754.0" y="1766.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">INJECTION</text>
+<text x="1754.0" y="1782.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">CREAM_OINTMENT</text>
+<text x="1754.0" y="1798.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">INHALER</text>
+<text x="1754.0" y="1814.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">DROPS</text>
+<rect x="1992.0" y="1660.0" width="228" height="102" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="1992.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="2106.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="2106.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">StockMovement.Type</text>
+<text x="1998.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">RECEIVED</text>
+<text x="1998.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">DISPENSED</text>
+<text x="1998.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">ADJUSTED</text>
+<rect x="2236.0" y="1660.0" width="228" height="102" fill="#fff" stroke="#000" stroke-width="1.3"/><rect x="2236.0" y="1660.0" width="228" height="46" fill="#fff2cc" stroke="#000" stroke-width="1.3"/>
+<text x="2350.0" y="1673.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">«enumeration»</text>
+<text x="2350.0" y="1691.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">CheckOutType</text>
+<text x="2242.0" y="1718.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">HOTEL</text>
+<text x="2242.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">EARLY</text>
+<text x="2242.0" y="1750.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">AUTOMATIC</text>
+</svg>

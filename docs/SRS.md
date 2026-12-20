@@ -5,7 +5,7 @@ Version 2.0 · Phase 2 · collected by Hagar Khaled (each module section is writ
 ## 1. Introduction
 
 **Purpose.** This document lists the functional and non-functional requirements of the Resort Clinic System,
-a clinical information system for a general clinic in a resort area (one physician, two nurses) that serves
+a clinical information system for a general clinic in a resort area (one physician and three nurses) that serves
 guests and staff of several hotels.
 
 **Scope.** In scope: patient records, clinical encounters with prescriptions linked to the medication stock,
@@ -13,7 +13,8 @@ follow-ups and patient bookings, medication inventory, emergency alerts, a multi
 and automatic monthly statistics. Out of scope: billing and insurance claims, integration with hospital systems,
 automatic reading of handwritten forms.
 
-**Users.** Doctor, Nurse, Patient (limited account), Guest without account (emergency button only).
+**Users.** Doctor, Nurse, Patient (limited account; a hotel room login with a personal PIN for each guest), Hotel reception
+(check-in / check-out, guest password and PIN resets), Guest without account (emergency button only).
 
 **Definitions.** *Encounter* = a visit that happened (medical record). *Follow-up / appointment* = a visit planned
 for the future, with a status. In the app an encounter is shown as a **Visit** (the code keeps the word *encounter*).
@@ -65,4 +66,13 @@ Each module owner keeps her/his section up to date:
 | 7 Prescribing decreases stock | FR-ENC-4, FR-MED-4 |
 | 8 Charts disappear when printing | FR-STAT-4 |
 | 9 Link everything that must be linked | FR-ENC-4…7, FR-DASH-2, FR-INT-6, FR-INT-8, FR-PAT-6 |
-| Phase 2 additions (team) | Nurse review of patient emergencies FR-EM-6, FR-EM-7 · photo of the incident FR-EM-8 · phone-style portal FR-PORTAL-5 · portal languages FR-PORTAL-6 · guest accounts page FR-PORTAL-7 · forgot-password steps FR-AUTH-10 · missed appointments undo / reschedule / book again FR-FU-7, FR-FU-8 · collapsible encounter sections FR-ENC-9 · clean printing FR-PRINT-1 · password change / reset FR-AUTH-7, FR-AUTH-8 · new login and languages FR-AUTH-9 · design-system theme FR-UI-1 |
+| Phase 2 additions (team) | Patient emergencies straight to the doctor, call first FR-EM-6, FR-EM-7 · photo of the incident FR-EM-8 · phone-style portal FR-PORTAL-5 · portal languages FR-PORTAL-6 · guest accounts page FR-PORTAL-7 · forgot-password steps FR-AUTH-10 · missed appointments undo / reschedule / book again FR-FU-7, FR-FU-8 · collapsible encounter sections FR-ENC-9 · clean printing FR-PRINT-1 · password change / reset FR-AUTH-7, FR-AUTH-8 · new login and languages FR-AUTH-9 · design-system theme FR-UI-1 |
+
+## 6. Traceability to features and tests, diagrams
+
+- Every requirement is traced to the feature (pull request) that implements it and to its test cases in
+  [TRACEABILITY.md](TRACEABILITY.md).
+- UML diagrams (draw.io, with PNG previews) are in [diagrams/](diagrams/): use case, class, EER, the sequence diagrams
+  *guest books an appointment*, *emergency report* and *visit with a prescription*, and the activity diagram
+  *check-in → intake → visit → check-out*.
+- Sprint records and the Scrum meeting minutes are in [scrum/](scrum/).

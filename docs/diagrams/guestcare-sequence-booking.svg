@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1309" viewBox="0 0 1520 1309" font-family="Helvetica, Arial, sans-serif">
+<rect width="1520" height="1309" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<rect x="275" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="370.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient portal (React)</text>
+<rect x="525" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="620.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">REST API + Spring Security</text>
+<rect x="775" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="870.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">FollowUpService</text>
+<rect x="1025" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1120.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">PostgreSQL</text>
+<rect x="30" y="603" width="1430" height="332" fill="none" stroke="#666666" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="745.0" y="619.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<path d="M120.0,205.0 L370.0,205.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M370.0,245.0 L620.0,245.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M620.0,285.0 L870.0,285.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M870.0,325.0 L1120.0,325.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1120.0,365.0 L870.0,365.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M870.0,405.0 L370.0,405.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,445.0 L370.0,445.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M370.0,485.0 L620.0,485.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M620.0,519.0 L656.0,519.0 L656.0,543.0 L620.0,543.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M620.0,571.0 L870.0,571.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M870.0,653.0 L370.0,653.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M870.0,735.0 L370.0,735.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M870.0,817.0 L1120.0,817.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M870.0,857.0 L370.0,857.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M370.0,897.0 L120.0,897.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M30.0,687.0 L1460.0,687.0" fill="none" stroke="#666666" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M30.0,769.0 L1460.0,769.0" fill="none" stroke="#666666" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1370.0,969.0 L620.0,969.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M620.0,1009.0 L870.0,1009.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M870.0,1049.0 L1120.0,1049.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M620.0,1089.0 L1370.0,1089.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M370.0,1129.0 L620.0,1129.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M620.0,1169.0 L370.0,1169.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M370.0,1209.0 L120.0,1209.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,175.0 L120.0,1259.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M370.0,144.0 L370.0,1259.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M620.0,144.0 L620.0,1259.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M870.0,144.0 L870.0,1259.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1120.0,144.0 L1120.0,1259.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1370.0,175.0 L1370.0,1259.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<text x="805.0" y="30.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Sequence diagram: a guest books an appointment</text>
+<text x="805.0" y="58.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">One doctor: only 30-minute slots inside the clinic hours (09:00–11:00, 18:00–20:00). The nurse confirms the request.</text>
+<circle cx="120" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M120,105 L120,127 M104,113 L136,113 M120,127 L107,149 M120,127 L133,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="120.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Guest</text>
+<circle cx="1370" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M1370,105 L1370,127 M1354,113 L1386,113 M1370,127 L1357,149 M1370,127 L1383,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="1370.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Nurse</text>
+<text x="120.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="245.0" y="194.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">open &quot;Book a visit&quot;, choose a date</text>
+<text x="370.0" y="245.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="245.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="495.0" y="234.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET /api/appointments/free-slots?date=</text>
+<text x="620.0" y="285.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="870.0" y="285.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="745.0" y="274.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">freeSlots(date)</text>
+<text x="870.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="995.0" y="314.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">clinic hours, booked slots, walk-ins</text>
+<text x="1120.0" y="365.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="870.0" y="365.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="995.0" y="354.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">rows</text>
+<text x="870.0" y="405.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="405.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="394.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">free slots, e.g. [&quot;09:00&quot;, &quot;09:30&quot;, …]</text>
+<text x="120.0" y="445.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="445.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="245.0" y="434.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">pick a slot, write the reason</text>
+<text x="370.0" y="485.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="485.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="495.0" y="474.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/appointments  (JWT)</text>
+<text x="620.0" y="519.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="543.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="664.0" y="531.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000000" xml:space="preserve">token valid? role PATIENT? which person in the room?</text>
+<text x="620.0" y="571.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="870.0" y="571.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="745.0" y="560.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">book(patient, date, time, reason)</text>
+<text x="870.0" y="653.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="653.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="642.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">400 Bad Request + message</text>
+<text x="870.0" y="735.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="735.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="724.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">409 Conflict &quot;choose another slot&quot;</text>
+<text x="870.0" y="817.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="817.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="995.0" y="806.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">INSERT follow_up (status REQUESTED)</text>
+<text x="870.0" y="857.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="857.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="846.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">201 Created</text>
+<text x="370.0" y="897.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="897.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="245.0" y="886.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">&quot;Request sent – the clinic will confirm&quot;</text>
+<text x="34.0" y="615.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">alt  [date in the past or not a clinic slot]</text>
+<text x="30.0" y="687.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1460.0" y="687.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="34.0" y="699.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">[slot already booked or a walk-in visit then]</text>
+<text x="30.0" y="769.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1460.0" y="769.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="34.0" y="781.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">[slot free]</text>
+<text x="1370.0" y="969.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="969.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="995.0" y="958.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">PATCH /api/follow-ups/{id}/confirm  (or /decline)</text>
+<text x="620.0" y="1009.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="870.0" y="1009.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="745.0" y="998.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">confirm(id)</text>
+<text x="870.0" y="1049.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="1049.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="995.0" y="1038.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">UPDATE status = UPCOMING</text>
+<text x="620.0" y="1089.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1370.0" y="1089.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="995.0" y="1078.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">200 OK</text>
+<text x="370.0" y="1129.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="1129.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="495.0" y="1118.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET /api/appointments/mine</text>
+<text x="620.0" y="1169.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="1169.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="495.0" y="1158.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">booking &quot;Confirmed&quot;</text>
+<text x="370.0" y="1209.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="1209.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="245.0" y="1198.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">shows the confirmed visit</text>
+<text x="120.0" y="175.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="1259.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="370.0" y="1259.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="620.0" y="1259.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="870.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="870.0" y="1259.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="1259.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1370.0" y="175.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1370.0" y="1259.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="30.0" y="1285.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#777777" xml:space="preserve">Source: FollowUpController, FollowUpService, ClinicSettingsService (Flyway V15), BookAppointmentForm.js</text>
+</svg>
