@@ -7,7 +7,7 @@ import { SYNC_EVERY_MS, syncAll } from '../../utils/syncAll';
 import {
   DashboardIcon, PatientsIcon, EncounterIcon, PillIcon, AlertIcon,
   ChartIcon, PrinterIcon, LogoutIcon, MenuIcon, CloseIcon, LogoMark,
-  CalendarIcon, ArrowRightIcon, KeyIcon,
+  CalendarIcon, ArrowRightIcon, KeyIcon, LanguagesIcon,
 } from '../Icons';
 import './Layout.css';
 
@@ -20,6 +20,7 @@ export const navItems = [
   { to: '/portal', label: 'My Portal', icon: DashboardIcon, roles: ['patient'] },
   { to: '/patients', label: 'Patient Records', icon: PatientsIcon, roles: STAFF },
   { to: '/encounter', label: 'Visits', icon: EncounterIcon, roles: STAFF },
+  { to: '/sila', label: 'Sila – Interpreter', icon: LanguagesIcon, roles: STAFF },
   { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarIcon, roles: STAFF },
   { to: '/medications', label: 'Medications', icon: PillIcon, roles: STAFF },
   // Room logins of the guests: password requests, new guests, check-out
