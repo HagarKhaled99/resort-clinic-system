@@ -106,4 +106,9 @@ class RoomStatisticsTests {
         mockMvc.perform(get("/api/statistics/rooms").header("Authorization", tokens.nurse()))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void aHotelReceptionSeesOnlyItsOwnHotel() {
+        assertThat(statistics.rooms(MONTH, "Coral Bay Hotel")).extracting(RoomStatistics.Room::room).containsExactly("CB-903");
+    }
 }
