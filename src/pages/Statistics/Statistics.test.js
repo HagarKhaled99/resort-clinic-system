@@ -12,4 +12,8 @@ describe('calculations', () => {
     expect(percent(2, 3)).toBe(66.7);
     expect(percent(0, 0)).toBe(0);
   });
+
+  test('report title', () => {
+    expect(reportTitle('2026-11')).toBe('November 2026 Clinic Report');
+  });
 });
