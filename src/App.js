@@ -9,6 +9,7 @@ import Login from './pages/Login/Login';
 import Dashboard from './pages/Dashboard/Dashboard';
 import PatientPortal from './pages/PatientPortal/PatientPortal';
 import ChangePassword from './pages/Account/ChangePassword';
+import Interpreter from './pages/Interpreter/Interpreter';
 
 // ---- Menna ----
 import Patients from './pages/Patients/Patients';
@@ -73,6 +74,8 @@ function App() {
           <Route path="/statistics" element={only(['doctor'], <Statistics />)} />
           <Route path="/patient-intake" element={only(STAFF, <PatientIntakeForm />)} />
           <Route path="/guest-accounts" element={only(STAFF, <GuestAccounts />)} />
+          <Route path="/sila" element={only(STAFF, <Interpreter />)} />
+          <Route path="/interpreter" element={<Navigate to={`/sila${window.location.search}`} replace />} />
         </Route>
 
         {/* Anything else → the user's home page (or login if not logged in) */}
