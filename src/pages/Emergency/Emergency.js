@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { getCurrentUser, isDoctor, isNurse, isPatient } from "../../utils/auth";
+import { getCurrentUser, isDoctor, isPatient } from "../../utils/auth";
 import {
   DECLINED,
   EMERGENCY_STATUSES,
   advanceReport,
+  declineReport,
   getEmergencyAlerts,
-  getReportsToReview,
   isForDoctor,
-  reviewReport,
 } from "../../utils/emergencyStorage";
-import { DATA_CHANGED } from "../../utils/api";
+import { DATA_CHANGED, setActingPatient } from "../../utils/api";
+import { loadRoomGuests } from "../../utils/roomGuests";
 import EmergencyReportForm from "./EmergencyReportForm";
 import MyEmergencyReports from "./MyEmergencyReports";
 import "./Emergency.css";
@@ -17,7 +17,6 @@ import "./Emergency.css";
 const formatTime = (iso) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-/** Nurse: approve a patient's report (to the doctor) or decline it with advice for the patient. */
 /** The photo a patient or guest added; click to see it large. */
 function IncidentPhoto({ src }) {
   const [large, setLarge] = useState(false);
@@ -29,79 +28,62 @@ function IncidentPhoto({ src }) {
   );
 }
 
-function ReviewCard({ alert, nurse, onDone }) {
-  const [declining, setDeclining] = useState(false);
+/**
+ * Doctor: "not an emergency" – instead of acknowledging the report he writes the patient what to do.
+ * Clinical feedback (Dec 2026): only the doctor decides whether a report is an emergency; the nurse does not triage.
+ */
+function DoctorAnswer({ alert, doctor, onDone }) {
+  const [open, setOpen] = useState(false);
   const [advice, setAdvice] = useState("");
   const [error, setError] = useState("");
 
-  const decide = async (approve) => {
-    const result = await reviewReport(alert.id, { approve, advice, nurse });
+  const send = async () => {
+    if (!advice.trim()) return setError("Write what the patient should do.");
+    const result = await declineReport(alert.id, { advice, doctor });
     if (!result.ok) return setError(result.message);
     return onDone();
   };
 
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-outline emergency-resolve-button" onClick={() => setOpen(true)}>
+        Not an emergency – answer
+      </button>
+    );
+  }
   return (
-    <article className="card emergency-review-item">
-      <div className="emergency-alert-item-heading">
-        <span className="emergency-alert-dot active" />
-        <strong>{alert.type}</strong>
-        <span className="badge badge-warning">
-          {alert.reporterRole === "guest" ? "Guest without account" : "Reported by patient"}
-        </span>
+    <div className="emergency-decline">
+      <label className="emergency-field">
+        What should the patient do? <span className="required">*</span>
+        <textarea value={advice} onChange={(e) => setAdvice(e.target.value)} maxLength={500} rows={3}
+                  aria-label="Answer for the patient"
+                  placeholder="e.g. Drink water, rest in the shade and come to the clinic at 18:00." />
+      </label>
+      {error && <p className="emergency-message is-error" role="alert">{error}</p>}
+      <div className="emergency-review-actions">
+        <button type="button" className="btn btn-outline" onClick={() => { setOpen(false); setError(""); }}>
+          Back
+        </button>
+        <button type="button" className="btn btn-primary" onClick={send}>
+          Send the answer to the patient
+        </button>
       </div>
-      <p className="emergency-alert-detail">Location: {alert.location}</p>
-      {alert.description && <p className="emergency-alert-detail">{alert.description}</p>}
-      {alert.photo && <IncidentPhoto src={alert.photo} />}
-      <p className="emergency-alert-detail">
-        From: {alert.sentBy}{alert.phone && <> · Phone: {alert.phone}</>} · {alert.date} {alert.time}
-      </p>
-
-      {declining ? (
-        <div className="emergency-decline">
-          <label className="emergency-field">
-            What should the patient do? <span className="required">*</span>
-            <textarea
-              value={advice}
-              onChange={(e) => setAdvice(e.target.value)}
-              rows="3"
-              placeholder="e.g. Drink water, rest in the shade and come to the clinic at 10:00."
-              aria-label="Advice for the patient"
-            />
-          </label>
-          {error && <p className="emergency-message is-error" role="alert">{error}</p>}
-          <div className="emergency-review-actions">
-            <button type="button" className="btn btn-outline" onClick={() => { setDeclining(false); setError(""); }}>
-              Back
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => decide(false)}>
-              Send advice to the patient
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="emergency-review-actions">
-          <button type="button" className="btn btn-outline" onClick={() => setDeclining(true)}>
-            Not an emergency – give advice
-          </button>
-          <button type="button" className="btn btn-danger" onClick={() => decide(true)}>
-            Approve – send to the doctor
-          </button>
-        </div>
-      )}
-    </article>
+    </div>
   );
 }
 
 function Emergency() {
+  // a room login is shared by everybody in the room: their reports are shown, and a report from this page goes to
+  // the doctor under the room (the portal's "Who is this for?" chooses one person)
+  const [roomPatientIds, setRoomPatientIds] = useState([]);
   const user = getCurrentUser();
   const doctor = isDoctor();
-  const nurse = isNurse();
   const patient = isPatient();
   const [alerts, setAlerts] = useState(() => getEmergencyAlerts());
   const [moveError, setMoveError] = useState("");
   const refresh = () => setAlerts(getEmergencyAlerts());
 
-  // Refresh when a report is sent or reviewed on another page or in another tab
+  // Refresh when a report is sent or answered on another page or in another tab
   useEffect(() => {
     const reload = () => setAlerts(getEmergencyAlerts());
     window.addEventListener("emergency-alerts-changed", reload);
@@ -114,9 +96,8 @@ function Emergency() {
     };
   }, []);
 
-  // The doctor only receives what was sent to him: by a nurse, or approved by a nurse
+  // Every report goes straight to the doctor; the nurse sees the same list but does not decide on it
   const listed = doctor ? alerts.filter(isForDoctor) : alerts;
-  const toReview = nurse ? getReportsToReview() : [];
 
   async function moveForward(id) {
     if (!doctor) return; // only the doctor moves an alert forward
@@ -127,6 +108,7 @@ function Emergency() {
 
   return (
     <section className="emergency-page">
+      <RoomReportsLoader user={user} onIds={setRoomPatientIds} />
       <div className="emergency-page-heading">
         <h2>{doctor ? "Emergency Cases" : "Report an Emergency"}</h2>
       </div>
@@ -145,28 +127,14 @@ function Emergency() {
             <span className="emergency-info-icon" aria-hidden="true">ⓘ</span>
             <p>
               {patient
-                ? "Your report goes to the nurse on duty first. She sends it to the doctor or tells you what to do."
-                : "Your report goes straight to the doctor. Reports are never deleted – the doctor marks them as completed."}
+                ? "Your report goes straight to the doctor. He decides what happens and you see his answer below."
+                : "Your report goes straight to the doctor. Only the doctor decides on a report – reports are never deleted, he marks them as completed."}
             </p>
           </div>
         </>
       )}
 
-      {patient && <MyEmergencyReports patientId={user?.patientId} />}
-
-      {nurse && (
-        <section className="emergency-recent-alerts" aria-label="Patient reports to review">
-          <div className="emergency-recent-heading">
-            <h3>Patient reports to review</h3>
-            <span>{toReview.length} waiting</span>
-          </div>
-          {toReview.length === 0 ? (
-            <p className="emergency-message">No patient reports waiting for you.</p>
-          ) : (
-            toReview.map((a) => <ReviewCard key={a.id} alert={a} nurse={user} onDone={refresh} />)
-          )}
-        </section>
-      )}
+      {patient && <MyEmergencyReports patientId={user?.roomId ? roomPatientIds : user?.patientId} />}
 
       {!patient && (
         <section className="emergency-recent-alerts">
@@ -196,7 +164,9 @@ function Emergency() {
                   {(alert.description || alert.details) && (
                     <p className="emergency-alert-detail">{alert.description || alert.details}</p>
                   )}
-                  {alert.photo && <IncidentPhoto src={alert.photo} />}
+                  {alert.photo
+                    ? <IncidentPhoto src={alert.photo} />
+                    : alert.reportedByPatient && <p className="emergency-no-photo">No photo</p>}
                   <p className="emergency-alert-detail">
                     Sent by: {alert.sentBy || "Clinic staff"}
                     {alert.phone && <> · Phone: {alert.phone}</>}
@@ -205,8 +175,8 @@ function Emergency() {
 
                   {alert.status === DECLINED && (
                     <div className="emergency-advice" role="note">
-                      <strong>Advice given by {alert.reviewedBy || "the nurse"}:</strong>
-                      <p>{alert.nurseAdvice}</p>
+                      <strong>Not an emergency – answer from {alert.declinedBy || "the doctor"}:</strong>
+                      <p>{alert.doctorAdvice}</p>
                     </div>
                   )}
 
@@ -221,9 +191,12 @@ function Emergency() {
                   )}
 
                   {doctor && nextStatus && index >= 0 && (
-                    <button type="button" className="btn btn-outline emergency-resolve-button" onClick={() => moveForward(alert.id)}>
-                      {nextStatus === "Completed" ? "Mark as Completed" : `Update to ${nextStatus}`}
-                    </button>
+                    <div className="emergency-review-actions">
+                      {alert.status === "Sent" && <DoctorAnswer alert={alert} doctor={user} onDone={refresh} />}
+                      <button type="button" className="btn btn-outline emergency-resolve-button" onClick={() => moveForward(alert.id)}>
+                        {nextStatus === "Completed" ? "Mark as Completed" : `Update to ${nextStatus}`}
+                      </button>
+                    </div>
                   )}
                 </article>
               );
@@ -233,6 +206,20 @@ function Emergency() {
       )}
     </section>
   );
+}
+
+/** Room login: the patient ids of everybody in the room who has used the clinic (their reports are listed). */
+function RoomReportsLoader({ user, onIds }) {
+  const roomId = user?.roomId;
+  useEffect(() => {
+    if (!roomId) return undefined;
+    let alive = true;
+    setActingPatient(null); // nobody chosen here: the report is the room's
+    loadRoomGuests().then((guests) => alive && onIds(guests.map((g) => g.patientId).filter((id) => id != null)))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [roomId, onIds]);
+  return null;
 }
 
 export default Emergency;

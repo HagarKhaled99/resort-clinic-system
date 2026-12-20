@@ -1,11 +1,12 @@
 import React, { useState } from "react";
+import { getClinicSettings } from "../../utils/clinicSettings";
 import { EMERGENCY_TYPES, readIncidentPhoto, reportEmergency } from "../../utils/emergencyStorage";
 import { CameraIcon } from "../../components/Icons";
 import "./Emergency.css";
 
 /**
- * The emergency report form (owner: Salma). Nurse reports go to the doctor; patient and guest
- * reports go to the nurse first (she approves or answers them). Used in three places:
+ * The emergency report form (owner: Salma). Every report – nurse, patient or guest – goes straight to the
+ * doctor; only he decides on it (clinical feedback, Dec 2026: the nurse does not triage). Used in three places:
  *  - Emergency page (nurse / doctor / patient)
  *  - Patient portal (patient)                    – Hagar's page
  *  - Login page "Report an emergency" (guest)    – Hagar's page
@@ -17,23 +18,35 @@ import "./Emergency.css";
  *   submitLabel                          button text
  *   text                                 translated labels (patient portal languages); English by default
  *
- * Patients and guests must add a photo of the incident (taken with the phone camera or uploaded);
- * the nurse sees it when she reviews the report. Staff reports need no photo.
+ * Patients and guests: step 1 is CALLING the doctor (big button at the top). Step 2 – the written report – is
+ * optional but recommended: for when the doctor does not answer, or so he has the details in writing.
+ * They can add a photo of the incident (phone camera or upload); the doctor sees it with the report.
+ * The photo is OPTIONAL – it must never hold up an emergency:
+ *  - Fall / injury, Allergic reaction, Other: the photo box is shown big ("A photo helps the doctor…")
+ *  - chest pain, breathing, unconscious, drowning, heat stroke, medical: only a small "Add photo (optional)" link
+ * Staff reports have no photo.
  */
+export const PHOTO_HELPS = ["Fall / injury", "Allergic reaction", "Other"];
+
 const ENGLISH = {
+  callTitle: "Call the doctor first", callButton: "Call",
+  callHint: "Calling is the fastest way to reach the doctor in an emergency.",
+  calledNoAnswer: "I called – the doctor did not answer",
+  reportTitle: "No answer? Send a written report",
+  reportHint: "Optional, but recommended – it reaches the doctor at once, with the place and what happened.",
   type: "Emergency Type", selectType: "Select type", location: "Location",
   locationPlaceholder: "Hotel, room or area (e.g. Sunrise Resort, main pool)",
   description: "Description", descriptionPlaceholder: "What happened? Is the person conscious and breathing?",
-  photo: "Photo of the incident", takePhoto: "Take or upload a photo",
+  photo: "Photo of the incident", photoOptional: "(optional)", takePhoto: "Take or upload a photo",
+  photoHelps: "A photo helps the doctor judge this faster.", addPhoto: "Add photo (optional)",
   photoHint: "Use your phone camera, or choose a photo you already took", removePhoto: "Remove photo",
   phone: "Phone number (optional)", phonePlaceholder: "So the clinic can call you back", sending: "Sending…",
   typeMissing: "Choose the type of emergency.", locationMissing: "Enter the location (hotel, room or area).",
-  photoMissing: "Please take or upload a photo of the incident.",
-  sentToNurse: "Your report was sent to the nurse on duty. She checks it now and alerts the doctor or tells you what to do.",
+  sentToDoctor: "Your report was sent to the doctor. He decides now what happens – you see his answer in your reports.",
   types: {},
 };
 
-function EmergencyReportForm({ reporter, onSent, showPhone = false, submitLabel = "Send Alert to Doctor", text = ENGLISH }) {
+function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = false, submitLabel = "Send Alert to Doctor", text = ENGLISH }) {
   const t = { ...ENGLISH, ...text };
   const [type, setType] = useState("");
   const [location, setLocation] = useState("");
@@ -41,13 +54,18 @@ function EmergencyReportForm({ reporter, onSent, showPhone = false, submitLabel 
   const [phone, setPhone] = useState("");
   const [photo, setPhoto] = useState("");
   const [photoError, setPhotoError] = useState("");
+  const [photoOpened, setPhotoOpened] = useState(false); // the small "Add photo" link was clicked
   // key = one of the texts in `t` (shown in the language chosen NOW, also after switching); text = fixed text
   const [message, setMessage] = useState({ key: "", text: "", kind: "" });
   const messageText = message.key ? t[message.key] : message.text;
   const [sending, setSending] = useState(false);
+  const [calledNoAnswer, setCalledNoAnswer] = useState(false);
+  const clinic = getClinicSettings(); // the doctor's phone (clinic settings, editable by the doctor)
 
   const role = reporter?.role || "guest";
-  const needsPhoto = role === "patient" || role === "guest";
+  const canAddPhoto = role === "patient" || role === "guest";
+  const photoHelps = PHOTO_HELPS.includes(type);
+  const showPhotoBox = Boolean(photo) || photoHelps || photoOpened;
 
   async function choosePhoto(event) {
     const file = event.target.files?.[0];
@@ -62,21 +80,24 @@ function EmergencyReportForm({ reporter, onSent, showPhone = false, submitLabel 
   async function handleSubmit(event) {
     event.preventDefault();
     // checked here first, so the message is in the patient's language
-    const missing = !type ? "typeMissing" : !location.trim() ? "locationMissing" : needsPhoto && !photo ? "photoMissing" : "";
+    const missing = !type ? "typeMissing" : !location.trim() ? "locationMissing" : "";
     if (missing) {
       setMessage({ key: missing, kind: "error" });
       return;
     }
     setSending(true);
+    // a room guest becomes a clinic patient now; an emergency is sent even if that fails
+    const patientId = resolvePatientId ? await resolvePatientId().catch(() => null) : reporter?.patientId ?? null;
     const result = await reportEmergency({
       type,
       location,
-      description,
+      // the nurse and the doctor see that the patient already tried to call (no extra field in the database)
+      description: calledNoAnswer ? `[Called the doctor – no answer] ${description}`.trim() : description,
       phone,
       photo,
       reportedBy: reporter?.name || "Guest",
       reporterRole: reporter?.role || "guest",
-      reporterPatientId: reporter?.patientId ?? null,
+      reporterPatientId: patientId,
     });
     setSending(false);
 
@@ -89,15 +110,39 @@ function EmergencyReportForm({ reporter, onSent, showPhone = false, submitLabel 
     setDescription("");
     setPhone("");
     setPhoto("");
-    const toNurse = result.alert.reportedByPatient;
+    setPhotoOpened(false);
+    setCalledNoAnswer(false);
     setMessage(result.warning
       ? { text: result.warning, kind: "error" }
-      : { key: toNurse ? "sentToNurse" : "", text: "Emergency alert sent to the doctor.", kind: "success" });
+      : { key: canAddPhoto ? "sentToDoctor" : "", text: "Emergency alert sent to the doctor.", kind: "success" });
     if (onSent) onSent(result.alert);
   }
 
   return (
     <form className="card emergency-form" onSubmit={handleSubmit} noValidate>
+      {/* Clinical feedback (Dec 2026): step 1 is calling the doctor; step 2, the written report, is optional but
+          recommended – it is right below, so it never waits for a finished call. Staff report straight to the doctor. */}
+      {canAddPhoto && (
+        <div className="emergency-call" role="group" aria-label={t.callTitle}>
+          <div>
+            <strong><span className="emergency-step" aria-hidden="true">1</span>{t.callTitle}</strong>
+            <p>{t.callHint}</p>
+          </div>
+          <a className="btn btn-danger emergency-call-btn" href={`tel:${clinic.doctorPhone.replace(/\s+/g, "")}`}>
+            📞 {t.callButton} {clinic.doctorName} · <span dir="ltr">{clinic.doctorPhone}</span>
+          </a>
+          <label className="emergency-called">
+            <input type="checkbox" checked={calledNoAnswer} onChange={(e) => setCalledNoAnswer(e.target.checked)} />
+            {t.calledNoAnswer}
+          </label>
+        </div>
+      )}
+      {canAddPhoto && (
+        <div className="emergency-report-step">
+          <strong><span className="emergency-step" aria-hidden="true">2</span>{t.reportTitle}</strong>
+          <p>{t.reportHint}</p>
+        </div>
+      )}
       <label className="emergency-field">
         {t.type} <span className="required">*</span>
         <span className="emergency-select-wrap">
@@ -135,9 +180,16 @@ function EmergencyReportForm({ reporter, onSent, showPhone = false, submitLabel 
         />
       </label>
 
-      {needsPhoto && (
+      {canAddPhoto && !showPhotoBox && (
+        <button type="button" className="emergency-photo-link" onClick={() => setPhotoOpened(true)}>
+          <CameraIcon size={16} /> {t.addPhoto}
+        </button>
+      )}
+
+      {canAddPhoto && showPhotoBox && (
         <div className="emergency-field">
-          <span>{t.photo} <span className="required">*</span></span>
+          <span>{t.photo} <small className="emergency-optional">{t.photoOptional}</small></span>
+          {photoHelps && !photo && <small className="emergency-photo-helps">{t.photoHelps}</small>}
           {photo ? (
             <div className="emergency-photo-preview">
               <img src={photo} alt="The incident" />

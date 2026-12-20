@@ -1,11 +1,11 @@
 import {
   addEmergencyAlert, advanceEmergencyStatus, getActiveEmergencies, getEmergencyAlerts,
-  getReportsToReview, getReportsOfPatient, reviewEmergency,
-  syncEmergencies, reportEmergency, reviewReport, advanceReport,
+  getReportsOfPatient, declineEmergency,
+  syncEmergencies, reportEmergency, declineReport, advanceReport,
 } from './emergencyStorage';
 import fakeBackend from './fakeBackend';
 
-const PHOTO = 'data:image/png;base64,iVBORw0KGgo='; // a photo of the incident (patients and guests must add one)
+const PHOTO = 'data:image/png;base64,iVBORw0KGgo='; // a photo of the incident (optional)
 
 beforeEach(() => localStorage.clear());
 
@@ -19,12 +19,11 @@ const patientReport = () => addEmergencyAlert({
   reporterRole: 'patient', reporterPatientId: 1, photo: PHOTO,
 }).alert;
 
-test('a patient report goes to the nurse first – the doctor does not see it yet', () => {
+test('a patient report goes straight to the doctor – the nurse does not triage', () => {
   const alert = patientReport();
   expect(alert.reportedByPatient).toBe(true);
-  expect(alert.status).toBe('Waiting for nurse');
-  expect(getReportsToReview().map((a) => a.id)).toContain(alert.id);
-  expect(getActiveEmergencies().some((a) => a.id === alert.id)).toBe(false);
+  expect(alert.status).toBe('Sent');
+  expect(getActiveEmergencies().some((a) => a.id === alert.id)).toBe(true);
 });
 
 test('a nurse report goes straight to the doctor', () => {
@@ -33,24 +32,28 @@ test('a nurse report goes straight to the doctor', () => {
   expect(getActiveEmergencies().some((a) => a.id === alert.id)).toBe(true);
 });
 
-test('the nurse approves: the report is sent to the doctor', () => {
-  const alert = patientReport();
-  const result = reviewEmergency(alert.id, { approve: true, nurse: { name: 'Nurse Mona Ali' } });
-  expect(result.alert.status).toBe('Sent');
-  expect(getActiveEmergencies().some((a) => a.id === alert.id)).toBe(true);
-  expect(getReportsToReview()).toHaveLength(0);
+test('an old report that still waited for the nurse is shown to the doctor', () => {
+  localStorage.setItem('resortClinicEmergencyAlerts', JSON.stringify([{ id: 1, type: 'Fall / injury', location: 'Pool', status: 'Waiting for nurse' }]));
+  expect(getActiveEmergencies().map((a) => a.status)).toEqual(['Sent']);
 });
 
-test('the nurse declines with advice: the patient sees it, the doctor never does', () => {
+test('the doctor answers "not an emergency" with advice: the patient sees it', () => {
   const alert = patientReport();
-  expect(reviewEmergency(alert.id, { approve: false, advice: ' ', nurse: {} }).ok).toBe(false); // advice is required
-  reviewEmergency(alert.id, { approve: false, advice: 'Drink water and rest in the shade.', nurse: { name: 'Nurse Mona Ali' } });
+  expect(declineEmergency(alert.id, { advice: ' ', doctor: {} }).ok).toBe(false); // advice is required
+  declineEmergency(alert.id, { advice: 'Drink water and rest in the shade.', doctor: { name: 'Dr. Mena' } });
 
   const mine = getReportsOfPatient(1)[0];
-  expect(mine).toEqual(expect.objectContaining({ status: 'Declined', nurseAdvice: 'Drink water and rest in the shade.' }));
+  expect(mine).toEqual(expect.objectContaining({ status: 'Declined', doctorAdvice: 'Drink water and rest in the shade.', declinedBy: 'Dr. Mena' }));
+  expect(mine.history.map((h) => h.status)).toEqual(['Sent', 'Not an emergency – answered by the doctor']);
   expect(getActiveEmergencies().some((a) => a.id === alert.id)).toBe(false);
-  expect(advanceEmergencyStatus(alert.id, { name: 'Dr. Mena' }).status).toBe('Declined'); // the doctor cannot move it
-  expect(reviewEmergency(alert.id, { approve: true, nurse: {} }).ok).toBe(false);         // only reviewed once
+  expect(advanceEmergencyStatus(alert.id, { name: 'Dr. Mena' }).status).toBe('Declined'); // answered: it stays so
+  expect(declineEmergency(alert.id, { advice: 'Again', doctor: {} }).ok).toBe(false);       // only answered once
+});
+
+test('the doctor cannot answer "not an emergency" after he acknowledged it', () => {
+  const alert = patientReport();
+  advanceEmergencyStatus(alert.id, { name: 'Dr. Mena' });
+  expect(declineEmergency(alert.id, { advice: 'Rest', doctor: {} }).ok).toBe(false);
 });
 
 test('the doctor moves the alert through every status, storing time and user', () => {
@@ -67,11 +70,11 @@ test('the doctor moves the alert through every status, storing time and user', (
   expect(getEmergencyAlerts().some((a) => a.id === alert.id)).toBe(true);
 });
 
-test('patients and guests must add a photo of the incident; staff do not', () => {
-  const report = { type: 'Fall / injury', location: 'Main pool' };
-  expect(addEmergencyAlert({ ...report, reporterRole: 'patient', reporterPatientId: 1 }))
-    .toEqual({ ok: false, message: 'Please take or upload a photo of the incident.' });
-  expect(addEmergencyAlert({ ...report, reporterRole: 'guest', photo: 'not a photo' }).ok).toBe(false);
+test('the photo is optional for everyone, but when sent it must be an image', () => {
+  const report = { type: 'Chest pain', location: 'Main pool' };
+  expect(addEmergencyAlert({ ...report, reporterRole: 'patient', reporterPatientId: 1 }).ok).toBe(true);
+  expect(addEmergencyAlert({ ...report, reporterRole: 'guest', photo: 'not a photo' }))
+    .toEqual({ ok: false, message: 'The photo must be an image.' });
   expect(addEmergencyAlert({ ...report, reporterRole: 'guest', photo: PHOTO }).alert.photo).toBe(PHOTO);
   expect(addEmergencyAlert({ ...report, reporterRole: 'nurse' }).ok).toBe(true);
 });
@@ -82,24 +85,24 @@ describe('with the backend', () => {
   const fromDatabase = {
     id: 5, type: 'Sunburn', location: 'Sunrise Resort room 214', description: null, phone: null, photo: PHOTO_URL,
     reporterRole: 'PATIENT', reportedByPatient: true, reportedBy: 'Anna Müller', reporterPatientId: 1,
-    status: 'PENDING_REVIEW', nurseAdvice: null, createdAt: '2026-12-04T10:15:00', reviewedAt: null,
+    status: 'SENT', doctorAdvice: null, createdAt: '2026-12-04T10:15:00', declinedAt: null,
     acknowledgedAt: null, onTheWayAt: null, completedAt: null,
   };
   let api;
   afterEach(() => api.stop());
 
   test('syncEmergencies loads the reports with status in words and the history from the times', async () => {
-    api = fakeBackend({ 'GET /api/emergencies': [{ ...fromDatabase, status: 'ACKNOWLEDGED', reviewedAt: '2026-12-04T10:17:00', acknowledgedAt: '2026-12-04T10:20:00' }] });
+    api = fakeBackend({ 'GET /api/emergencies': [{ ...fromDatabase, status: 'ACKNOWLEDGED', declinedAt: '2026-12-04T10:17:00', acknowledgedAt: '2026-12-04T10:20:00' }] });
     await syncEmergencies('nurse');
     const [alert] = getEmergencyAlerts();
     expect(alert).toEqual(expect.objectContaining({ id: 5, status: 'Acknowledged', sentBy: 'Anna Müller', reporterPatientId: 1, date: '2026-12-04', time: '10:15' }));
-    expect(alert.history.map((h) => h.status)).toEqual(['Waiting for nurse', 'Approved by nurse – sent to the doctor', 'Acknowledged']);
+    expect(alert.history.map((h) => h.status)).toEqual(['Sent', 'Acknowledged']);
   });
 
   test('a patient report is sent to the database; if that fails nothing is kept and she is told to call', async () => {
     api = fakeBackend({ 'POST /api/emergencies': fromDatabase });
     const data = { type: 'Sunburn', location: 'Sunrise Resort room 214', photo: PHOTO_URL, reportedBy: 'Anna Müller', reporterRole: 'patient', reporterPatientId: 1 };
-    expect((await reportEmergency(data)).alert.status).toBe('Waiting for nurse');
+    expect((await reportEmergency(data)).alert.status).toBe('Sent'); // an old PENDING_REVIEW row is shown as Sent
     api.stop();
 
     localStorage.clear();
@@ -110,16 +113,17 @@ describe('with the backend', () => {
     expect(getReportsOfPatient(1)).toEqual([]);
   });
 
-  test('a guest without an account uses /public without a token; the nurse declines with advice', async () => {
+  test('a guest without an account uses /public without a token; the doctor declines with advice', async () => {
     api = fakeBackend({
       'POST /api/emergencies/public': { ...fromDatabase, reporterRole: 'GUEST', reportedBy: 'Guest', reporterPatientId: null },
-      'PATCH /api/emergencies/5/decline': { ...fromDatabase, status: 'DECLINED', nurseAdvice: 'Use after-sun cream.', reviewedAt: '2026-12-04T10:30:00' },
+      'PATCH /api/emergencies/5/decline': { ...fromDatabase, status: 'DECLINED', doctorAdvice: 'Use after-sun cream.', declinedAt: '2026-12-04T10:30:00' },
     });
     await reportEmergency({ type: 'Sunburn', location: 'Pool', photo: PHOTO_URL, reporterRole: 'guest' });
     expect(api.calls[0].path).toBe('/api/emergencies/public');
-    expect((await reviewReport(5, { approve: false, advice: '' })).message).toMatch(/write what the patient should do/i);
-    const result = await reviewReport(5, { approve: false, advice: 'Use after-sun cream.' });
-    expect(result.alert).toEqual(expect.objectContaining({ status: 'Declined', nurseAdvice: 'Use after-sun cream.' }));
+    expect((await declineReport(5, { advice: '' })).message).toMatch(/write what the patient should do/i);
+    const result = await declineReport(5, { advice: 'Use after-sun cream.' });
+    expect(result.alert).toEqual(expect.objectContaining({ status: 'Declined', doctorAdvice: 'Use after-sun cream.' }));
+    expect(result.alert.history.map((h) => h.status)).toEqual(['Sent', 'Not an emergency – answered by the doctor']);
     expect(api.calls[1]).toEqual(expect.objectContaining({ method: 'PATCH', body: { advice: 'Use after-sun cream.' } }));
   });
 
