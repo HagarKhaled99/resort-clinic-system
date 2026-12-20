@@ -1,13 +1,14 @@
-
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './App.css';
 
-import { getCurrentUser, hasRole } from './utils/auth';
+import { getCurrentUser, hasRole, homePathFor } from './utils/auth';
 import Layout from './components/Layout/Layout';
 
 // ---- Hagar ----
 import Login from './pages/Login/Login';
 import Dashboard from './pages/Dashboard/Dashboard';
+import PatientPortal from './pages/PatientPortal/PatientPortal';
+import ChangePassword from './pages/Account/ChangePassword';
 
 // ---- Menna ----
 import Patients from './pages/Patients/Patients';
@@ -21,18 +22,30 @@ import Emergency from './pages/Emergency/Emergency';
 import Statistics from './pages/Statistics/Statistics';
 import PatientIntakeForm from './pages/PatientIntakeForm/PatientIntakeForm';
 
-// ---- Follow-Ups ----
+// ---- Ahmed ----
 import FollowUps from './pages/FollowUps/FollowUps';
 
+const STAFF = ['doctor', 'nurse'];
+
 // Any page inside this wrapper needs the user to be logged in.
+// After a password reset by the clinic the user must first choose a new password.
 function ProtectedRoute({ children }) {
-  return getCurrentUser() ? children : <Navigate to="/login" replace />;
+  const location = useLocation();
+  const user = getCurrentUser();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
+  return children;
 }
 
-// Only users with one of these roles may open the page; others go to the dashboard.
+// Only users with one of these roles may open the page; others go to their own home page.
+// (A patient who types /patients in the address bar lands on the portal.)
 function RoleRoute({ roles, children }) {
-  return hasRole(...roles) ? children : <Navigate to="/dashboard" replace />;
+  return hasRole(...roles) ? children : <Navigate to={homePathFor(getCurrentUser()?.role)} replace />;
 }
+
+const only = (roles, page) => <RoleRoute roles={roles}>{page}</RoleRoute>;
 
 function App() {
   return (
@@ -48,21 +61,20 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/patients" element={<Patients />} />
-          <Route path="/encounter" element={<Encounter />} />
-          <Route path="/follow-ups" element={<FollowUps />} />
-          <Route path="/medications" element={<Medications />} />
+          <Route path="/dashboard" element={only(STAFF, <Dashboard />)} />
+          <Route path="/portal" element={only(['patient'], <PatientPortal />)} />
+          <Route path="/patients" element={only(STAFF, <Patients />)} />
+          <Route path="/encounter" element={only(STAFF, <Encounter />)} />
+          <Route path="/follow-ups" element={only(STAFF, <FollowUps />)} />
+          <Route path="/medications" element={only(STAFF, <Medications />)} />
           <Route path="/emergency" element={<Emergency />} />
-          <Route
-            path="/statistics"
-            element={<RoleRoute roles={['doctor']}><Statistics /></RoleRoute>}
-          />
-          <Route path="/patient-intake" element={<PatientIntakeForm />} />
+          <Route path="/change-password" element={<ChangePassword />} />
+          <Route path="/statistics" element={only(['doctor'], <Statistics />)} />
+          <Route path="/patient-intake" element={only(STAFF, <PatientIntakeForm />)} />
         </Route>
 
-        {/* Anything else → dashboard (or login if not logged in) */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        {/* Anything else → the user's home page (or login if not logged in) */}
+        <Route path="*" element={<Navigate to={homePathFor(getCurrentUser()?.role)} replace />} />
       </Routes>
     </BrowserRouter>
   );
