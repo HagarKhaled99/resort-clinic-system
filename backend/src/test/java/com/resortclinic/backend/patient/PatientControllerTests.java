@@ -35,7 +35,7 @@ class PatientControllerTests {
 
     private String patientJson(String name, String dob, String phone) {
         return """
-                {"fullName":"%s","dateOfBirth":"%s","sex":"female","nationality":"Polish",
+                {"fullName":"%s","passportNumber":"PL8801234","dateOfBirth":"%s","sex":"female","nationality":"Polish",
                  "phone":"%s","patientType":"guest","placeOfStay":"Sunrise Resort","room":"118",
                  "allergies":"Penicillin"}
                 """.formatted(name, dob, phone);
@@ -56,7 +56,7 @@ class PatientControllerTests {
     @Test
     void stayDatesAndLanguageAreSavedAndADepartureBeforeTheArrivalIsRejected() throws Exception {
         String stay = """
-                {"fullName":"Marta Kowalska","dateOfBirth":"1988-04-02","sex":"FEMALE","nationality":"Polish",
+                {"fullName":"Marta Kowalska","passportNumber":"PL8804021","dateOfBirth":"1988-04-02","sex":"FEMALE","nationality":"Polish",
                  "patientType":"GUEST","placeOfStay":"Coral Bay Hotel","room":"220","language":"pl",
                  "arrivalDate":"2026-12-01","departureDate":"%s"}
                 """;
@@ -130,5 +130,20 @@ class PatientControllerTests {
     void withoutTokenIsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/patients"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aPersonStayingNearbyIsRegisteredWithoutARoom() throws Exception {
+        String nearby = """
+                {"fullName":"Karim Saleh","passportNumber":"EG8503021","dateOfBirth":"1985-03-02","sex":"MALE",
+                 "nationality":"Egyptian","patientType":"NON_GUEST","placeOfStay":"Blue Lagoon Apartments",
+                 "address":"El Kawther, Hurghada"}
+                """;
+        mockMvc.perform(post("/api/patients").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON).content(nearby))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.patientType").value("NON_GUEST"))
+                .andExpect(jsonPath("$.room").doesNotExist())
+                .andExpect(jsonPath("$.sex").value("MALE"));
     }
 }

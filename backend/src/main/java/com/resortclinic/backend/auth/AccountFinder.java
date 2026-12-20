@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
-import com.resortclinic.backend.patient.PatientRepository;
+import com.resortclinic.backend.stay.GuestStayRepository;
 import com.resortclinic.backend.user.User;
 import com.resortclinic.backend.user.UserRepository;
 
@@ -18,11 +18,11 @@ import com.resortclinic.backend.user.UserRepository;
 public class AccountFinder {
 
     private final UserRepository users;
-    private final PatientRepository patients;
+    private final GuestStayRepository stays;
 
-    public AccountFinder(UserRepository users, PatientRepository patients) {
+    public AccountFinder(UserRepository users, GuestStayRepository stays) {
         this.users = users;
-        this.patients = patients;
+        this.stays = stays;
     }
 
     public Optional<User> find(String typed) {
@@ -30,9 +30,10 @@ public class AccountFinder {
         String room = key.replaceAll("^([a-z]+)[\\s-]*(\\d+)$", "$1-$2");
         return users.findByUsername(key)
                 .or(() -> users.findByUsername(room))
-                .or(() -> patients.findAllByOrderByFullNameAsc().stream()
-                        .filter(p -> p.getFullName().trim().replaceAll("\\s+", " ").equalsIgnoreCase(key))
-                        .map(p -> users.findByPatientId(p.getId()))
+                // the own name of anybody checked in to a room now (several guests may share it)
+                .or(() -> stays.findByCheckedOutAtIsNullOrderByRoomAsc().stream()
+                        .filter(s -> s.getRoomAccountId() != null && s.getFullName() != null && s.getFullName().trim().replaceAll("\\s+", " ").equalsIgnoreCase(key))
+                        .map(s -> users.findById(s.getRoomAccountId()))
                         .flatMap(Optional::stream)
                         .filter(u -> u.canLogIn(LocalDate.now()))
                         .findFirst());

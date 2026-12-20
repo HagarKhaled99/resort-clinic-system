@@ -13,6 +13,7 @@ import Interpreter from './pages/Interpreter/Interpreter';
 
 // ---- Menna ----
 import Patients from './pages/Patients/Patients';
+import HotelFrontDesk from './pages/Hotel/HotelFrontDesk';
 import Encounter from './pages/Encounter/Encounter';
 
 // ---- Salma ----
@@ -25,7 +26,6 @@ import PatientIntakeForm from './pages/PatientIntakeForm/PatientIntakeForm';
 
 // ---- Ahmed ----
 import FollowUps from './pages/FollowUps/FollowUps';
-import GuestAccounts from './pages/GuestAccounts/GuestAccounts';
 
 const STAFF = ['doctor', 'nurse'];
 
@@ -54,6 +54,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        {/* The hotel's system (demo): own sign-in, no clinic sidebar */}
+        <Route path="/hotel" element={<HotelFrontDesk />} />
 
         {/* All pages below share the Sidebar + Top bar (Layout) */}
         <Route
@@ -73,7 +75,6 @@ function App() {
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/statistics" element={only(['doctor'], <Statistics />)} />
           <Route path="/patient-intake" element={only(STAFF, <PatientIntakeForm />)} />
-          <Route path="/guest-accounts" element={only(STAFF, <GuestAccounts />)} />
           <Route path="/sila" element={only(STAFF, <Interpreter />)} />
           <Route path="/interpreter" element={<Navigate to={`/sila${window.location.search}`} replace />} />
         </Route>

@@ -15,7 +15,21 @@ export const isBackendEnabled = () => Boolean(getApiUrl());
 // The JWT token lives in sessionStorage, like the user: closing the browser logs out.
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => sessionStorage.setItem(TOKEN_KEY, token);
-export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY);
+export const clearToken = () => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  actingPatientId = null;
+  identityToken = null;
+};
+
+// A room login is shared by everybody in the room: the portal says for whom a change is made (a parent booking for a
+// child, for example). Sent as X-Patient-Id; the backend checks that this person is in the room (CurrentUserService).
+let actingPatientId = null;
+export const setActingPatient = (patientId) => { actingPatientId = patientId == null ? null : String(patientId); };
+
+// G2: before the portal READS anybody's records, that person enters their own PIN. The backend answers with a 30-minute
+// identity token, sent as X-Identity-Token (kept only in memory: a reload asks for the PIN again).
+let identityToken = null;
+export const setIdentityToken = (token) => { identityToken = token || null; };
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -37,19 +51,23 @@ const parseJson = (text) => {
  * apiFetch('/api/patients')                                  -> GET with the token
  * apiFetch('/api/patients', { method: 'POST', body: {...} }) -> JSON body
  * apiFetch('/api/auth/login', { ..., auth: false })          -> no token
+ * apiFetch('/api/intake-scans', { method: 'POST', body: formData }) -> file upload (multipart)
  * Throws ApiError with the backend's message (e.g. "Wrong username or password.").
  */
 export async function apiFetch(path, { method = 'GET', body, auth = true } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  const headers = isForm ? {} : { 'Content-Type': 'application/json' }; // the browser sets the multipart boundary
   const token = getToken();
   if (auth && token) headers.Authorization = `Bearer ${token}`;
+  if (auth && actingPatientId) headers['X-Patient-Id'] = actingPatientId;
+  if (auth && identityToken) headers['X-Identity-Token'] = identityToken;
 
   let response;
   try {
     response = await fetch(`${getApiUrl()}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError('Cannot reach the server. Is the backend running?', 0);

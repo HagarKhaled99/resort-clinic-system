@@ -31,6 +31,11 @@ public class TestTokens {
         return bearer("nurse", "Nurse Mona Ali", Role.NURSE);
     }
 
+    /** The hotels' system account (Flyway V12). */
+    public String hotel() {
+        return bearer("hotel", "Hotel front desk", Role.HOTEL);
+    }
+
     /** A token for any username/role (the user must exist in the database if the endpoint looks it up). */
     public String bearer(String username, String fullName, Role role) {
         return "Bearer " + tokenService.createToken(new User(fullName, username, "-", role));

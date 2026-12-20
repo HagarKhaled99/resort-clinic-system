@@ -1,6 +1,10 @@
 package com.resortclinic.backend.patient;
 
 import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,7 +30,8 @@ import jakarta.validation.Valid;
  *   GET  /api/patients/{id}
  *   POST /api/patients            register a patient
  *   PUT  /api/patients/{id}       edit a patient
- *   GET  /api/patients/me         (PATIENT) own record
+ *   GET  /api/patients/me         (PATIENT) own record (room login: the person chosen in the portal, X-Patient-Id)
+ *   GET  /api/patients/mine       (PATIENT) the records of everybody in the room who has used the clinic
  */
 @RestController
 @RequestMapping("/api/patients")
@@ -34,10 +39,32 @@ public class PatientController {
 
     private final PatientService service;
     private final CurrentUserService currentUser;
+    private final PatientIdentityService identity;
 
-    public PatientController(PatientService service, CurrentUserService currentUser) {
+    public PatientController(PatientService service, CurrentUserService currentUser, PatientIdentityService identity) {
         this.service = service;
         this.currentUser = currentUser;
+        this.identity = identity;
+    }
+
+    /** 409 with the records that may be the same person (G1): the nurse opens one of them or confirms a new person. */
+    public static class PossibleDuplicateException extends RuntimeException {
+        private final transient List<PatientIdentityService.Candidate> candidates;
+
+        public PossibleDuplicateException(List<PatientIdentityService.Candidate> candidates) {
+            super("This person may already be registered. Open the existing record, or confirm that this is a different person.");
+            this.candidates = candidates;
+        }
+
+        public List<PatientIdentityService.Candidate> candidates() {
+            return candidates;
+        }
+    }
+
+    @ExceptionHandler(PossibleDuplicateException.class)
+    public ResponseEntity<Map<String, Object>> possibleDuplicate(PossibleDuplicateException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("status", 409, "error", "POSSIBLE_DUPLICATE",
+                "message", e.getMessage(), "candidates", e.candidates()));
     }
 
     @GetMapping
@@ -49,7 +76,13 @@ public class PatientController {
     @GetMapping("/me")
     @PreAuthorize("hasRole('PATIENT')")
     public PatientDto me(@AuthenticationPrincipal Jwt jwt) {
-        return PatientDto.from(service.get(currentUser.requirePatientId(jwt)));
+        return PatientDto.from(service.get(currentUser.viewingPatientId(jwt)));
+    }
+
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('PATIENT')")
+    public List<PatientDto> mine(@AuthenticationPrincipal Jwt jwt) {
+        return currentUser.myPatientIds(jwt).stream().map(service::get).map(PatientDto::from).toList();
     }
 
     @GetMapping("/{id}")
@@ -61,8 +94,35 @@ public class PatientController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
-    public PatientDto create(@Valid @RequestBody PatientRequest request) {
-        return PatientDto.from(service.create(request));
+    public PatientDto create(@Valid @RequestBody PatientRequest request,
+                             @RequestParam(defaultValue = "false") boolean confirmNewPerson,
+                             @AuthenticationPrincipal Jwt jwt) {
+        List<PatientIdentityService.Candidate> candidates = identity.candidates(request.fullName(), request.dateOfBirth(),
+                request.phone(), request.passportNumber(), null);
+        if (!candidates.isEmpty() && !confirmNewPerson) throw new PossibleDuplicateException(candidates);
+        Patient created = service.create(request);
+        if (!candidates.isEmpty()) {
+            identity.recordDifferent(created.getId(), candidates, "CLINIC_REGISTRATION", currentUser.require(jwt).getId());
+        }
+        return PatientDto.from(created);
+    }
+
+    /** Possible duplicates made by the room portal or the hotel (G1): OPEN ones wait for a nurse or the doctor. */
+    @GetMapping("/identity-reviews")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    public List<PatientIdentityService.Review> identityReviews(@RequestParam(required = false) String status) {
+        return identity.reviews(status);
+    }
+
+    public record IdentityDecision(@jakarta.validation.constraints.NotBlank String decision,
+                                   @jakarta.validation.constraints.Size(max = 300) String note) {
+    }
+
+    @PostMapping("/identity-reviews/{reviewId}")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    public PatientIdentityService.Review decide(@PathVariable Long reviewId, @Valid @RequestBody IdentityDecision d,
+                                                @AuthenticationPrincipal Jwt jwt) {
+        return identity.decide(reviewId, d.decision(), d.note(), currentUser.require(jwt).getId());
     }
 
     @PutMapping("/{id}")

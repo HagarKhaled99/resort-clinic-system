@@ -65,14 +65,18 @@ export function savePatient(patient) {
 
 // ---------- Database (only when the backend is on) ----------
 const title = (word) => (word ? word.charAt(0) + word.slice(1).toLowerCase() : '');
+// Patient type: GUEST (hotel), STAFF (resort employee), NON_GUEST (staying nearby, no hotel room) – Flyway V16
+const TYPE_FROM_API = { GUEST: 'Guest', STAFF: 'Staff', NON_GUEST: 'Non-guest' };
+const typeToApi = (type) => String(type || 'Guest').toUpperCase().replace('-', '_');
 
 /** PatientDto from the API -> the shape the pages use. */
 export const patientFromApi = (d) => ({
   id: d.id, name: d.fullName, dateOfBirth: d.dateOfBirth, gender: title(d.sex), nationality: d.nationality,
-  phone: d.phone || '', address: d.address || '', patientType: title(d.patientType), placeOfStay: d.placeOfStay || '',
+  phone: d.phone || '', address: d.address || '', patientType: TYPE_FROM_API[d.patientType] || title(d.patientType), placeOfStay: d.placeOfStay || '',
   room: d.room || '', allergies: d.allergies || '', chronicDiseases: d.chronicDiseases || '',
   currentMedicines: d.currentMedicines || '', language: d.language || '', arrivalDate: d.arrivalDate || '',
-  departureDate: d.departureDate || '',
+  departureDate: d.departureDate || '', passport: d.passportNumber || '',
+  noPassportReason: d.noPassportReason || '',
 });
 
 const empty = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : v);
@@ -81,9 +85,11 @@ const empty = (v) => (v === undefined || v === null || String(v).trim() === '' ?
 export const patientToApi = (p) => ({
   fullName: p.name, dateOfBirth: p.dateOfBirth, sex: String(p.gender || '').toUpperCase(),
   nationality: p.nationality, phone: empty(p.phone), address: empty(p.address),
-  patientType: String(p.patientType || 'Guest').toUpperCase(), placeOfStay: empty(p.placeOfStay), room: empty(p.room),
+  patientType: typeToApi(p.patientType), placeOfStay: empty(p.placeOfStay), room: empty(p.room),
   allergies: empty(p.allergies), chronicDiseases: empty(p.chronicDiseases), currentMedicines: empty(p.currentMedicines),
   language: empty(p.language), arrivalDate: empty(p.arrivalDate), departureDate: empty(p.departureDate),
+  passportNumber: empty(p.passport),
+  noPassportReason: p.passport ? null : empty(p.noPassportReason),
 });
 
 function upsert(patient) {
@@ -95,11 +101,18 @@ function upsert(patient) {
   return patient;
 }
 
-/** Loads the patients from the database (staff: all, patient: only her/his own record). */
+/** A patient record the backend just sent (e.g. a room guest who started using the clinic): kept in this browser. */
+export function rememberPatientFromApi(data) {
+  const patient = upsert(patientFromApi(data));
+  notifyDataChanged();
+  return patient;
+}
+
+/** Loads the patients from the database (staff: all; a room login: everybody in the room who has used the clinic). */
 export async function syncPatients(role) {
   if (!isBackendEnabled()) return false;
   if (role === 'patient') {
-    upsert(patientFromApi(await apiFetch('/api/patients/me')));
+    (await apiFetch('/api/patients/mine')).map(patientFromApi).forEach(upsert);
   } else {
     save((await apiFetch('/api/patients')).map(patientFromApi));
   }

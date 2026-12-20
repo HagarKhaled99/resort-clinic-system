@@ -15,7 +15,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Someone who can log in: doctor, nurse or patient (table "users", Flyway V1 + V3). */
+/** Someone who can log in: doctor, nurse, patient or the hotel's system (table "users", Flyway V1 + V3 + V12). */
 @Entity
 @Table(name = "users")
 public class User {
@@ -57,6 +57,19 @@ public class User {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword = false;
 
+    @Column(name = "deactivated_at")
+    private LocalDateTime deactivatedAt;
+
+    @Column(name = "deactivated_by")
+    private Long deactivatedBy;
+
+    @Column(name = "deactivation_reason")
+    private String deactivationReason;
+
+    /** HOTEL accounts: the hotel this reception works for ("SR", "CB", "DR"); null = all hotels (Flyway V14). */
+    @Column(name = "hotel_code")
+    private String hotelCode;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -82,6 +95,17 @@ public class User {
     /** Not a real BCrypt hash, so no password ever matches it (used for an empty room). */
     public static final String NO_PASSWORD = "!";
 
+    /** A new, empty room account (the hotel checks a guest in to a room the clinic did not know yet). */
+    public static User emptyRoom(String roomId) {
+        User room = new User("Room " + roomId.toUpperCase(), roomId.toLowerCase(), NO_PASSWORD, Role.PATIENT);
+        room.active = false;
+        return room;
+    }
+
+    public String getHotelCode() {
+        return hotelCode;
+    }
+
     public boolean isRoomAccount() {
         return role == Role.PATIENT && phoneNumber == null;
     }
@@ -105,11 +129,34 @@ public class User {
         this.active = false;
     }
 
+    /** The hotel changed the guest's departure day: the login works until the end of that day. */
+    public void changeCheckOutDate(LocalDate departure) {
+        this.checkOutDate = departure;
+    }
+
     /** New password chosen by the user (temporary = false) or a temporary one set by the clinic (temporary = true). */
     public void changePassword(String newPasswordHash, boolean temporary) {
         this.passwordHash = newPasswordHash;
         this.mustChangePassword = temporary;
     }
+
+    /** An employee left (G4, Flyway V27): the login stops, the account row and the patient record are kept. */
+    public void deactivate(Long byUserId, String reason) {
+        this.active = false;
+        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedBy = byUserId;
+        this.deactivationReason = reason == null || reason.isBlank() ? null : reason.trim();
+    }
+
+    public void reactivate() {
+        this.active = true;
+        this.deactivatedAt = null;
+        this.deactivatedBy = null;
+        this.deactivationReason = null;
+    }
+
+    public LocalDateTime getDeactivatedAt() { return deactivatedAt; }
+    public String getDeactivationReason() { return deactivationReason; }
 
     /** Active and (for room accounts) the departure day has not passed. */
     public boolean canLogIn(LocalDate today) {
@@ -124,6 +171,7 @@ public class User {
     public String getPhoneNumber() { return phoneNumber; }
     public Long getPatientId() { return patientId; }
     public boolean isActive() { return active; }
+
     public LocalDate getCheckOutDate() { return checkOutDate; }
     public boolean isMustChangePassword() { return mustChangePassword; }
     public LocalDateTime getCreatedAt() { return createdAt; }

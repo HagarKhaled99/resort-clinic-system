@@ -1,6 +1,6 @@
+import { localISO } from './dates';
 import {
-  login, logout, getCurrentUser, isPatient, createPatientAccount, homePathFor,
-  listRoomAccounts, checkInRoom, checkOutRoom,
+  login, logout, getCurrentUser, isPatient, homePathFor, listRoomAccounts,
 } from './auth';
 import { getToken } from './api';
 
@@ -38,7 +38,8 @@ describe('demo mode (no backend)', () => {
     const result = await login('sr-214', '1234', 'patient');
     expect(result.ok).toBe(true);
     expect(isPatient()).toBe(true);
-    expect(getCurrentUser()).toEqual(expect.objectContaining({ roomId: 'SR-214', patientId: 1, name: 'Anna Müller' }));
+    // the room login is shared by the family in SR-214; Anna is the main guest
+    expect(getCurrentUser()).toEqual(expect.objectContaining({ roomId: 'SR-214', name: 'Anna Müller', role: 'patient' }));
     expect(homePathFor('patient')).toBe('/portal');
   });
 
@@ -53,69 +54,24 @@ describe('demo mode (no backend)', () => {
     expect(getCurrentUser()).toBeNull();
   });
 
-  test('staff patients (no hotel room) get a phone account: phone = username, temporary password works', async () => {
-    const created = await createPatientAccount({ id: 3, name: 'Sara Hassan', phone: '+20 1001234567' });
-    expect(created.ok).toBe(true);
-    expect(created.username).toBe('+201001234567');
-    expect(created.temporaryPassword).toMatch(/^\d{6}$/);
+  test('the hotel account lands on the front desk', async () => {
+    expect((await login('hotel', '1234', 'hotel')).ok).toBe(true);
+    expect(homePathFor('hotel')).toBe('/hotel');
+  });
 
-    const result = await login('+201001234567', created.temporaryPassword, 'patient');
-    expect(result.ok).toBe(true);
-    expect(getCurrentUser().patientId).toBe(3);
+  test('a room whose departure day has passed is checked out automatically', async () => {
+    await listRoomAccounts(); // saves the demo rooms in this browser
+    const rooms = JSON.parse(localStorage.getItem('resortClinicRoomAccounts.v2'));
+    rooms.find((r) => r.roomId === 'SR-214').checkOutDate = localISO(new Date(Date.now() - 86400000)); // ended yesterday
+    localStorage.setItem('resortClinicRoomAccounts.v2', JSON.stringify(rooms));
 
-    const again = await createPatientAccount({ id: 3, name: 'Sara Hassan', phone: '+20 1001234567' });
-    expect(again.ok).toBe(false);
+    expect((await login('SR-214', '1234', 'patient')).ok).toBe(false);
+    expect((await listRoomAccounts()).find((r) => r.roomId === 'SR-214'))
+      .toEqual(expect.objectContaining({ occupied: false, patientIds: [], guestCount: 0 }));
   });
 });
 
-describe('room accounts (check-in / check-out)', () => {
-  const ivan = { id: 2, name: 'Ivan Petrov' };
-  const inDays = (n) => {
-    const d = new Date();
-    d.setDate(d.getDate() + n);
-    return d.toISOString().slice(0, 10);
-  };
-
-  test('check-in links the guest, the guest logs in with the room and the chosen password', async () => {
-    const result = await checkInRoom('cb-108', { patient: ivan, password: 'sunny-sea', checkOutDate: inDays(4) });
-    expect(result).toEqual(expect.objectContaining({ ok: true, roomId: 'CB-108', temporaryPassword: null }));
-    expect((await login('CB-108', 'sunny-sea', 'patient')).user.patientId).toBe(2);
-  });
-
-  test('without a password the clinic generates a temporary one', async () => {
-    const result = await checkInRoom('CB-119', { patient: ivan, checkOutDate: inDays(2) });
-    expect(result.temporaryPassword).toMatch(/^\d{6}$/);
-    expect((await login('cb-119', result.temporaryPassword, 'patient')).ok).toBe(true);
-  });
-
-  test('check-out resets the guest to null and logs the guest out', async () => {
-    await checkInRoom('CB-108', { patient: ivan, password: 'abcd', checkOutDate: inDays(4) });
-    await login('CB-108', 'abcd', 'patient');
-    await checkOutRoom('CB-108');
-
-    expect(getCurrentUser()).toBeNull();
-    expect((await login('CB-108', 'abcd', 'patient')).ok).toBe(false);
-    const room = (await listRoomAccounts()).find((r) => r.roomId === 'CB-108');
-    expect(room).toEqual(expect.objectContaining({ occupied: false, patientId: null }));
-  });
-
-  test('an occupied room and a second room for the same guest are refused', async () => {
-    expect((await checkInRoom('SR-214', { patient: ivan, password: 'abcd', checkOutDate: inDays(3) })).ok).toBe(false);
-    await checkInRoom('CB-108', { patient: ivan, password: 'abcd', checkOutDate: inDays(3) });
-    const again = await checkInRoom('CB-119', { patient: ivan, password: 'abcd', checkOutDate: inDays(3) });
-    expect(again.message).toMatch(/already checked in to room CB-108/);
-  });
-
-  test('after the departure day the room is checked out automatically', async () => {
-    await checkInRoom('DR-101', { patient: ivan, password: 'abcd', checkOutDate: inDays(0) });
-    const rooms = JSON.parse(localStorage.getItem('resortClinicRoomAccounts'));
-    rooms.find((r) => r.roomId === 'DR-101').checkOutDate = inDays(-1); // pretend the stay ended yesterday
-    localStorage.setItem('resortClinicRoomAccounts', JSON.stringify(rooms));
-
-    expect((await login('DR-101', 'abcd', 'patient')).ok).toBe(false);
-    expect((await listRoomAccounts()).find((r) => r.roomId === 'DR-101').patientId).toBeNull();
-  });
-});
+// Check-in, check-out and employee accounts are made by the hotel: see hotel.test.js
 
 describe('backend mode (REACT_APP_API_URL set, fetch mocked)', () => {
   beforeEach(() => {
