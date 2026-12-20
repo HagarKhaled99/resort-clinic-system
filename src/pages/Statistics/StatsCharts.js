@@ -100,3 +100,34 @@ export function GroupTable({ title, groups, unit = 'Cases', empty = 'No data for
     </article>
   );
 }
+
+/** One column per day of the month (SVG, so it also prints). */
+export function DayChart({ month, days, label }) {
+  const [year, m] = month.split('-').map(Number);
+  const length = new Date(year, m, 0).getDate();
+  const counts = Array.from({ length }, (_, i) => {
+    const date = `${month}-${String(i + 1).padStart(2, '0')}`;
+    return days.find((d) => String(d.date).slice(0, 10) === date)?.count || 0;
+  });
+  const max = Math.max(1, ...counts);
+  const width = 1100;
+  const height = 170;
+  const step = width / length;
+  return (
+    <svg className="chart-svg day-chart" viewBox={`0 0 ${width} ${height + 22}`} role="img" aria-label={label}>
+      <line x1="0" x2={width} y1={height} y2={height} style={{ stroke: 'var(--line)' }} />
+      {counts.map((n, i) => {
+        const h = (n / max) * (height - 18);
+        const x = i * step + step * 0.18;
+        return (
+          <g key={i}>
+            <rect x={x} y={height - h} width={step * 0.64} height={Math.max(h, n ? 3 : 0)} rx="3"
+                  style={{ fill: 'var(--lagoon)' }}><title>{`${i + 1}: ${n}`}</title></rect>
+            {n > 0 && <text x={x + step * 0.32} y={height - h - 4} className="day-chart-value">{n}</text>}
+            {(i === 0 || (i + 1) % 5 === 0) && <text x={x + step * 0.32} y={height + 15} className="day-chart-label">{i + 1}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
