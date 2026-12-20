@@ -59,4 +59,10 @@ public class RoomStatistics {
             this.hotel = hotel;
         }
     }
+
+    private final JdbcTemplate jdbc;
+
+    public RoomStatistics(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 }
