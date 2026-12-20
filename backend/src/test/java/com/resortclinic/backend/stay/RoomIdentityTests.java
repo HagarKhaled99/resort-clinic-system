@@ -257,4 +257,13 @@ class RoomIdentityTests {
                 .andExpect(status().isCreated());
     }
 
+    @Test
+    void emergenciesDoNotNeedThePin() throws Exception {
+        // reporting an emergency must never be blocked by a forgotten PIN
+        Number patient = JsonPath.read(mockMvc.perform(post("/api/room/guests/" + nora + "/clinic").header("Authorization", room))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(post("/api/emergencies").header("Authorization", room).header("X-Patient-Id", patient.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"Breathing difficulty\",\"location\":\"Room 121\"}"))
+                .andExpect(status().is2xxSuccessful());
+    }
 }
