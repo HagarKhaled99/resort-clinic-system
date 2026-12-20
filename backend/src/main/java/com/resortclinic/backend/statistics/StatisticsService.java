@@ -23,4 +23,7 @@ public class StatisticsService {
 
     public record Group(String label, long count, BigDecimal percent) {
     }
+
+    public record Day(LocalDate date, long count) {
+    }
 }
