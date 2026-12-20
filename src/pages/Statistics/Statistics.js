@@ -85,3 +85,23 @@ function DonutChart({ groups, total, label }) {
     </div>
   );
 }
+
+function GroupTable({ title, groups, unit = 'Cases' }) {
+  return (
+    <article className="panel report-table">
+      <h2>{title}</h2>
+      {groups.length === 0 ? (
+        <p className="empty-note">No data for this month.</p>
+      ) : (
+        <table className="activity-table">
+          <thead><tr><th>Group</th><th>{unit}</th><th>%</th></tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <tr key={g.label}><td>{g.label}</td><td>{g.count}</td><td>{g.percent}%</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </article>
+  );
+}
