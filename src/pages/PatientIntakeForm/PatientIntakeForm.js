@@ -1,41 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { intakeTranslations } from '../../data/intakeTranslations';
-import { getPatients, getPatient, updatePatient } from '../../utils/patientStore';
+import { getPatients, getPatient, updatePatient, persistPatient } from '../../utils/patientStore';
 import { isBackendEnabled } from '../../utils/api';
 import useClinicData from '../../utils/useClinicData';
 import { submitIntake } from './intakeApi';
+import { ScanUpload, ScanPreview, applyScan, DATE_KEYS, PERSONAL_KEYS, findPatientByName, patientFromScan } from './IntakeScan';
+import { ScanIcon } from '../../components/Icons';
 import {
-  SECTIONS, DETAIL_QUESTIONS, appliesTo, validateAnswers, recordUpdate, safetyWarnings, suggestedClassification,
+  PERSONAL_FIELDS, RECORD_VALUE, SECTIONS, DETAIL_QUESTIONS, appliesTo, validateAnswers, recordUpdate, safetyWarnings, suggestedClassification,
 } from './intakeRules';
 import './PatientIntakeForm.css';
-
-// No hotel name (TA comment 4): the clinic serves several hotels – the place of stay is in the patient record.
-const PERSONAL_FIELDS = [
-  'fullName', 'dateOfBirth', 'nationality', 'roomNumber', 'telephone', 'homeAddress',
-  'arrivalDate', 'departureDate', 'travelCompany', 'tourGuideTelephone',
-];
+import IntakeReviewList from './IntakeReviewList';
+import { localISO } from '../../utils/dates';
+import { listStays } from '../../utils/stayStore';
 
 const FORM_NUMBER = 'RC-INT-02';
-
-// Printed form for a chosen patient: the personal part is filled in from the patient record.
-const RECORD_VALUE = {
-  fullName: (p) => p.name,
-  dateOfBirth: (p) => p.dateOfBirth || p.dob,
-  nationality: (p) => p.nationality,
-  roomNumber: (p) => [p.placeOfStay, p.room].filter(Boolean).join(', '),
-  telephone: (p) => p.phone,
-  homeAddress: (p) => p.address,
-  arrivalDate: (p) => p.arrivalDate,
-  departureDate: (p) => p.departureDate,
-  travelCompany: (p) => p.travelCompany,
-  tourGuideTelephone: (p) => p.guidePhone,
-};
 
 /** Opened from Patient Records: /patient-intake?patient=7&mode=print (or mode=entry). */
 function linkFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const patient = params.get('patient') ? getPatient(params.get('patient')) : null;
-  return { patient, mode: params.get('mode') === 'entry' ? 'entry' : 'print' };
+  return { patient, mode: params.get('mode') === 'entry' ? 'entry' : 'print', isNew: params.get('new') === '1' };
 }
 
 const sexOf = (p) => (p?.gender === 'Male' ? 'male' : p?.gender === 'Female' ? 'female' : '');
@@ -44,6 +29,8 @@ const sexOf = (p) => (p?.gender === 'Male' ? 'male' : p?.gender === 'Female' ? '
  * Multilingual patient intake form (owner: Marvey).
  *  - "Print blank form": the paper form the patient fills in and signs, in their language.
  *  - "Enter answers": the nurse types in the ticked answers of the signed paper form.
+ *  - "Scan completed form": the AI reads the signed form and fills in the answers as suggestions;
+ *    unclear / empty answers are highlighted and must be checked before saving (IntakeScan.js).
  *    Every Yes/No is mandatory (TA comment 2); the answers are saved in the patient record.
  */
 export default function PatientIntakeForm() {
@@ -52,20 +39,112 @@ export default function PatientIntakeForm() {
     link.patient?.language && intakeTranslations[link.patient.language] ? link.patient.language : 'en'));
   const [mode, setMode] = useState(link.mode); // 'print' | 'entry'
   const [patientId, setPatientId] = useState(link.patient ? String(link.patient.id) : '');
+  const [newDismissed, setNewDismissed] = useState(false);
   const [answers, setAnswers] = useState({});
   const [details, setDetails] = useState({});
   const [sex, setSex] = useState(() => sexOf(link.patient));
   const [problems, setProblems] = useState([]);
   const [saved, setSaved] = useState('');
   const [saving, setSaving] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scan, setScan] = useState(null); // { pages: [{ url, isPdf, fileName }], flags, warnings }
+  const [signedDate, setSignedDate] = useState('');
   useClinicData(); // backend on: the patient list arrives from the database
 
   const t = intakeTranslations[language];
   const isArabic = language === 'ar';
   const entry = mode === 'entry';
   const patient = patientId ? getPatient(patientId) : null;
+  // Guests checked in by the hotel come first: their record (name, hotel, room, dates) is already in the clinic
+  const [openStays, setOpenStays] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    listStays('current').then((list) => alive && setOpenStays(Array.isArray(list) ? list : []));
+    return () => { alive = false; };
+  }, []);
+  const inHotelIds = new Set(openStays.map((st) => String(st.patientId)));
+  const inHotel = getPatients().filter((p) => inHotelIds.has(String(p.id)));
+  const otherPatients = getPatients().filter((p) => !inHotelIds.has(String(p.id)));
   const missing = new Set(problems.map((p) => p.index));
   const warnings = entry ? safetyWarnings(answers) : [];
+  const flags = scan && entry ? scan.flags : {};
+  const openFlags = Object.keys(flags).map(Number).filter((index) => appliesTo(index, sex));
+
+  // The preview uses local browser links to the files: free them when the scan is closed
+  const scanPages = scan?.pages;
+  useEffect(() => () => {
+    (scanPages || []).forEach((p) => p.url && window.URL?.revokeObjectURL && window.URL.revokeObjectURL(p.url));
+  }, [scanPages]);
+
+  const resolveFlag = (index) => setScan((current) => {
+    if (!current?.flags[index]) return current;
+    const { [index]: _done, ...rest } = current.flags;
+    return { ...current, flags: rest };
+  });
+
+  const openScanner = () => {
+    setMode('entry');
+    setScanOpen(true);
+    setSaved('');
+  };
+
+  const handleScanResult = (result, files) => {
+    // No patient chosen yet: the name on the form may belong to a patient who is already in Patient Records
+    const match = patient ? null : findPatientByName(result.personal?.fullName || result.fullName, getPatients());
+    const chosen = patient || match;
+    if (match) setPatientId(String(match.id));
+    const applied = applyScan(result, { patient: chosen, sex: match ? sexOf(match) : sex });
+    if (match) applied.warnings.unshift(`The name on the form fits ${match.name} (Room ${match.room}) – this patient was chosen. Change it above if this is wrong.`);
+    setAnswers(applied.answers);
+    setDetails(applied.details);
+    setSex(applied.sex);
+    setSignedDate(applied.signedDate);
+    setProblems([]);
+    setSaved('');
+    setScan({
+      pages: [].concat(files).map((file) => ({
+        url: window.URL?.createObjectURL ? window.URL.createObjectURL(file) : '',
+        isPdf: file.type === 'application/pdf',
+        fileName: file.name,
+      })),
+      flags: applied.flags,
+      warnings: applied.warnings,
+      personal: applied.personal,
+    });
+    setScanOpen(false);
+  };
+
+  const [registering, setRegistering] = useState(false);
+  const [registerProblem, setRegisterProblem] = useState('');
+  const setPersonal = (key, value) => setScan((current) => ({ ...current, personal: { ...current.personal, [key]: value } }));
+
+  // The patient written on the scanned form is not in Patient Records yet: create the record from the form
+  const registerFromScan = async () => {
+    const { patient: fresh, problem } = patientFromScan(scan.personal, sex, language);
+    if (problem) return setRegisterProblem(problem);
+    setRegistering(true);
+    setRegisterProblem('');
+    try {
+      const created = await persistPatient(fresh);
+      setPatientId(String(created.id));
+      setScan((current) => ({
+        ...current,
+        warnings: [`${created.name} was added to Patient Records.${fresh.phone || !scan.personal.telephone ? '' : ' The telephone number did not fit the country – add it in Patient Records.'}`,
+          ...current.warnings.filter((w) => !w.startsWith('The name on the form is'))],
+      }));
+    } catch (error) {
+      setRegisterProblem(error.message);
+    } finally {
+      setRegistering(false);
+    }
+    return undefined;
+  };
+
+  const discardScan = () => {
+    setScan(null);
+    setSignedDate('');
+    handleReset();
+  };
   const suggestion = entry ? suggestedClassification(answers) : '';
 
   const choosePatient = (id) => {
@@ -78,6 +157,7 @@ export default function PatientIntakeForm() {
 
   const updateAnswer = (index, value) => {
     setAnswers((current) => ({ ...current, [index]: value }));
+    resolveFlag(index); // the nurse chose the answer herself
     setSaved('');
   };
 
@@ -94,16 +174,19 @@ export default function PatientIntakeForm() {
       return;
     }
     const found = validateAnswers(answers, details, sex);
-    setProblems(found);
-    if (found.length) return;
+    const unchecked = openFlags
+      .filter((index) => !found.some((p) => p.index === index))
+      .map((index) => ({ index, message: `Question ${index + 1}: compare it with the scan, then correct it or press "Answer checked".` }));
+    setProblems([...found, ...unchecked]);
+    if (found.length || unchecked.length) return;
 
     let update = recordUpdate(answers, details);
-    const signedDate = new Date().toISOString().slice(0, 10);
+    const signedOn = signedDate || localISO();
     if (isBackendEnabled()) {
       // saved in the database; the backend updates the patient record with the same rules
       setSaving(true);
       try {
-        const result = await submitIntake(patient.id, { answers, details, sex, language, signedDate });
+        const result = await submitIntake(patient.id, { answers, details, sex, language, signedDate: signedOn });
         update = {
           allergies: result.allergies ?? update.allergies,
           chronicDiseases: result.chronicDiseases ?? update.chronicDiseases,
@@ -116,12 +199,35 @@ export default function PatientIntakeForm() {
       }
       setSaving(false);
     }
-    updatePatient(patient.id, { ...update, lastIntake: { language, sex, answers, details, signedDate } });
+    updatePatient(patient.id, { ...update, lastIntake: { language, sex, answers, details, signedDate: signedOn, source: scan ? 'scan' : 'manual' } });
     setSaved(`Saved in ${patient.name}'s record: allergies "${update.allergies}"${update.chronicDiseases ? `, chronic diseases "${update.chronicDiseases}"` : ''}.`);
   };
 
   return (
-    <main className={`intake-page ${entry ? 'is-entry' : 'is-print'}`} dir={isArabic ? 'rtl' : 'ltr'}>
+    <main className={`intake-page ${entry ? 'is-entry' : 'is-print'} ${scan && entry ? 'with-scan' : ''}`} dir={isArabic ? 'rtl' : 'ltr'}>
+      <IntakeReviewList />
+      {scan && entry && (
+        <ScanPreview scan={scan} onRescan={() => { setScan(null); setScanOpen(true); }} onDiscard={discardScan} />
+      )}
+      {link.isNew && !newDismissed && (
+        <section className="intake-new no-print" role="status">
+          {link.patient ? (
+            <p>
+              <strong>{link.patient.name} was added.</strong> Next step: print this form for the patient to tick and sign,
+              then press <em>Enter answers</em> or <em>Scan completed form</em>.
+            </p>
+          ) : (
+            <p>
+              <strong>New patient.</strong> Print the blank form for the patient to fill in and sign. To fill it in on
+              screen, register the patient's details first.
+            </p>
+          )}
+          <div className="intake-new-actions">
+            {!link.patient && <a className="btn btn-primary btn-sm" href="/patients?new=1">Register patient details</a>}
+            <button type="button" className="icon-btn" onClick={() => setNewDismissed(true)} aria-label="Close">×</button>
+          </div>
+        </section>
+      )}
       <header className="intake-header no-print">
         <div>
           <span className="intake-eyebrow">RESORT CLINIC</span>
@@ -138,6 +244,9 @@ export default function PatientIntakeForm() {
               Enter answers
             </button>
           </div>
+          <button type="button" className="intake-scan-button" onClick={openScanner}>
+            <ScanIcon size={18} /> Scan completed form
+          </button>
           <select className="intake-language" value={language} onChange={(e) => setLanguage(e.target.value)}
                   aria-label="Select language">
             {Object.entries(intakeTranslations).map(([code, item]) => (
@@ -172,9 +281,14 @@ export default function PatientIntakeForm() {
               <span>Patient (from Patient Records)</span>
               <select value={patientId} onChange={(e) => choosePatient(e.target.value)} aria-label="Patient">
                 <option value="">{entry ? 'Choose the patient…' : 'Blank form (no patient)'}</option>
-                {getPatients().map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} – Room {p.room}</option>
-                ))}
+                {inHotel.length > 0 && (
+                  <optgroup label="In the hotel now">
+                    {inHotel.map((p) => <option key={p.id} value={p.id}>{p.name} – {[p.placeOfStay, p.room && `Room ${p.room}`].filter(Boolean).join(', ')}</option>)}
+                  </optgroup>
+                )}
+                <optgroup label={inHotel.length ? 'Other patients (checked out, staff, non-guests)' : 'Patients'}>
+                  {otherPatients.map((p) => <option key={p.id} value={p.id}>{p.name}{p.patientType === 'Staff' ? ' – resort staff' : ''}</option>)}
+                </optgroup>
               </select>
             </label>
             {entry && (
@@ -191,9 +305,62 @@ export default function PatientIntakeForm() {
           <p className="intake-hint">Not in the list? <a href="/patients?new=1">Add a new patient</a> first.</p>
         </section>
 
-      {!entry && (
-        <section className="intake-card">
+      {entry && scanOpen && (
+        <ScanUpload
+          language={language}
+          languageName={t.languageName}
+          questions={t.questions.map((text, index) => ({ number: index + 1, text, english: intakeTranslations.en.questions[index] }))}
+          onResult={handleScanResult}
+          onClose={() => setScanOpen(false)}
+        />
+      )}
+
+      {scan && entry && (
+        <section className="intake-card intake-scan-summary no-print" aria-live="polite">
+          <h2>Check the scanned answers</h2>
+          <p className="intake-hint">
+            The answers below were read by AI. <strong>Compare every highlighted question with the scan</strong>
+            {openFlags.length ? ` (${openFlags.length} left)` : ' – all highlighted answers are checked'}. Nothing is saved until you press Save.
+          </p>
+          {scan.warnings.map((w) => <p key={w} className="intake-warning">⚠ {w}</p>)}
+
+          {scan.personal && (
+            <div className="intake-scan-personal">
+              <h3>{t.fields.fullName} &amp; {t.fields.nationality} <small>– read from the form, correct it if needed</small></h3>
+              <div className="intake-patient-grid">
+                {PERSONAL_KEYS.map((key) => (
+                  <label className="intake-field" key={key}>
+                    <span>{t.fields[key]}</span>
+                    <input type={DATE_KEYS.includes(key) ? 'date' : 'text'} value={scan.personal[key] || ''}
+                           onChange={(e) => setPersonal(key, e.target.value)} aria-label={`Scanned ${t.fields[key]}`} />
+                  </label>
+                ))}
+              </div>
+              {!patient && (
+                <div className="intake-scan-register">
+                  <p><strong>{scan.personal.fullName || 'This patient'}</strong> is not chosen above. Choose the patient,
+                    or register a new patient with the details read from the form.</p>
+                  <button type="button" className="intake-primary" onClick={registerFromScan} disabled={registering}>
+                    {registering ? 'Saving…' : 'Register as new patient'}
+                  </button>
+                  {registerProblem && <p className="intake-scan-error" role="alert">{registerProblem}</p>}
+                </div>
+              )}
+            </div>
+          )}
+
+          <label className="intake-field intake-signed">
+            <span>Date next to the signature</span>
+            <input type="date" value={signedDate} onChange={(e) => setSignedDate(e.target.value)} aria-label="Signed on" />
+            {!signedDate && <small>No date was written next to the signature – fill it in if you know it.</small>}
+          </label>
+        </section>
+      )}
+
+      {(!entry || patient) && (
+        <section className="intake-card" aria-label="Patient details">
           <h2>{t.fields.fullName} &amp; {t.fields.nationality}</h2>
+          {entry && <p className="intake-hint no-print">From the patient record (hotel check-in) – change them in Patient Records.</p>}
           <div className="intake-patient-grid">
             {PERSONAL_FIELDS.map((key) => (
               <div className="intake-field intake-line-field" key={key}>
@@ -226,8 +393,9 @@ export default function PatientIntakeForm() {
 
             {visible.map(({ question, index }) => {
               const needsDetail = DETAIL_QUESTIONS.includes(index);
+              const flag = flags[index];
               return (
-                <div className={`intake-question ${missing.has(index) ? 'missing' : ''}`} key={index}>
+                <div className={`intake-question ${missing.has(index) ? 'missing' : ''} ${flag ? `scan-${flag.status}` : ''}`} key={index}>
                   <div className="intake-question-text">
                     <span className="intake-number">{index + 1}</span>
                     <span>{question}</span>
@@ -250,6 +418,16 @@ export default function PatientIntakeForm() {
                     <div className="intake-options intake-tick-row">
                       <span className="intake-box" aria-hidden="true" /> {t.yes}
                       <span className="intake-box" aria-hidden="true" /> {t.no}
+                    </div>
+                  )}
+
+                  {flag && (
+                    <div className="intake-scan-flag">
+                      <span>{flag.status === 'empty' ? 'No answer read' : 'Unclear'}{flag.note ? ` – ${flag.note}` : ''}</span>
+                      <button type="button" className="intake-secondary" onClick={() => resolveFlag(index)}
+                              disabled={!answers[index]} title={answers[index] ? '' : 'Choose Yes or No first'}>
+                        Answer checked
+                      </button>
                     </div>
                   )}
 

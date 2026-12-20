@@ -43,7 +43,7 @@ export const appliesTo = (index, sex) => !(WOMEN_ONLY.includes(index) && sex ===
  */
 export function validateAnswers(answers, details, sex) {
   const problems = [];
-  if (!sex) problems.push({ index: -1, message: 'Choose the sex of the patient.' });
+  if (!sex) problems.push({ index: -1, message: 'Choose the gender of the patient.' });
   for (let i = 0; i < QUESTION_COUNT; i += 1) {
     if (!appliesTo(i, sex)) continue;
     if (answers[i] !== 'yes' && answers[i] !== 'no') {
@@ -93,3 +93,23 @@ export function suggestedClassification(answers) {
   const match = CLASSIFICATION_BY_COMPLAINT.find(([i]) => yes(answers, i));
   return match ? match[1] : '';
 }
+
+// No hotel name (TA comment 4): the clinic serves several hotels – the place of stay is in the patient record.
+export const PERSONAL_FIELDS = [
+  'fullName', 'dateOfBirth', 'nationality', 'roomNumber', 'telephone', 'homeAddress',
+  'arrivalDate', 'departureDate', 'travelCompany', 'tourGuideTelephone',
+];
+
+// Printed form for a chosen patient: the personal part is filled in from the patient record.
+export const RECORD_VALUE = {
+  fullName: (p) => p.name,
+  dateOfBirth: (p) => p.dateOfBirth || p.dob,
+  nationality: (p) => p.nationality,
+  roomNumber: (p) => [p.placeOfStay, p.room].filter(Boolean).join(', '),
+  telephone: (p) => p.phone,
+  homeAddress: (p) => p.address,
+  arrivalDate: (p) => p.arrivalDate,
+  departureDate: (p) => p.departureDate,
+  travelCompany: (p) => p.travelCompany,
+  tourGuideTelephone: (p) => p.guidePhone,
+};
