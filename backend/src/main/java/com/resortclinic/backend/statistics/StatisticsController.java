@@ -30,4 +30,10 @@ public class StatisticsController {
                                 long followUpsCompleted, long followUpsMissed, long emergencies,
                                 List<Group> topMedicines) {
     }
+
+    private final JdbcTemplate jdbc;
+
+    public StatisticsController(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 }
