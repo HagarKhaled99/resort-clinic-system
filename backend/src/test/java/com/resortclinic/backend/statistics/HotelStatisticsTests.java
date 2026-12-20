@@ -30,4 +30,23 @@ class HotelStatisticsTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    void theHotelsSeeTheClinicFiguresWithoutAnyName() throws Exception {
+        Long id = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Anna Müller'", Long.class);
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"patientId\":" + id + ",\"complaint\":\"x\",\"classification\":\"Respiratory\","
+                                + "\"diagnosis\":\"secret diagnosis\"}"))
+                .andExpect(status().isCreated());
+
+        String body = mockMvc.perform(get("/api/hotel/statistics").param("month", YearMonth.now().toString())
+                        .header("Authorization", tokens.hotel()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCases").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.casesPerDay").isArray())
+                .andExpect(jsonPath("$.ownHotel").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("Anna").doesNotContain("secret diagnosis");
+    }
 }
