@@ -3,3 +3,19 @@
 // (the database when the backend is on). Texts can be translated (the hotel page passes Arabic).
 import React from 'react';
 import { BarChart, DayChart, DonutChart, GroupTable, MetricCard } from './StatsCharts';
+
+export const REPORT_TEXT = {
+  keyFigures: 'Monthly key figures',
+  totalCases: 'Total cases', differentPatients: 'different patients',
+  followUps: 'Follow-ups completed', missed: 'missed',
+  emergencies: 'Emergencies', reportedThisMonth: 'Reported this month',
+  guestsStaff: 'Guests / staff', casesByType: 'Cases by patient type',
+  perDay: 'Clinic visits per day', perDayHint: 'Every visit to the clinic this month',
+  byClassification: 'Cases by classification', byClassificationHint: 'Number and percentage of all cases',
+  byNationality: 'Cases by nationality', share: 'Share of all cases', casesUnit: 'cases',
+  placeOfStay: 'Place of stay', patientType: 'Patient type (guest / staff / non-guest)',
+  topMedicines: 'Top prescribed medicines', units: 'Units', cases: 'Cases', group: 'Group',
+  noVisits: 'No visits in this month.',
+  yourGuests: 'Your guests', ofAllVisits: 'of all clinic visits', yourGuestsByClassification: 'Your guests by classification',
+  typeNames: {},
+};
