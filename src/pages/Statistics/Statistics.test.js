@@ -58,4 +58,12 @@ describe('page', () => {
     expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole('button', { name: /print report/i })).toBeInTheDocument();
   });
+
+  test('changing the month recalculates', () => {
+    render(<Statistics />);
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2020-01' } });
+    expect(screen.getByText('January 2020 Clinic Report')).toBeInTheDocument();
+    expect(screen.getAllByText(/no visits in this month/i).length).toBe(2);
+    expect(currentMonth()).toMatch(/^\d{4}-\d{2}$/);
+  });
 });
