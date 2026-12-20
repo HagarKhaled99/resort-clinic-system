@@ -79,3 +79,6 @@ export function buildMonthlyStats(month, { encounters, patients, followUps, emer
     ownHotelByClassification: ownHotel ? groupCount(ownCases, (e) => e.classification, ownCases.length) : [],
   };
 }
+
+const TYPE_LABEL = { GUEST: 'Guest', STAFF: 'Staff', NON_GUEST: 'Non-guest' };
+const numbered = (groups) => (groups || []).map((g) => ({ ...g, percent: Number(g.percent) }));
