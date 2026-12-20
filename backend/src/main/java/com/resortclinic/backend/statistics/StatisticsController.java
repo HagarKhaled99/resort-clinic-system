@@ -42,4 +42,60 @@ public class StatisticsController {
         if (total == 0) return BigDecimal.ZERO.setScale(1);
         return BigDecimal.valueOf(part * 100.0 / total).setScale(1, RoundingMode.HALF_UP);
     }
+
+    @GetMapping("/api/statistics/monthly")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public MonthlyReport monthly(@RequestParam(required = false) String month) {
+        YearMonth ym = month == null ? YearMonth.now() : YearMonth.parse(month);
+        Date from = Date.valueOf(ym.atDay(1));
+        Date to = Date.valueOf(ym.plusMonths(1).atDay(1));
+
+        long total = count("SELECT COUNT(*) FROM encounters WHERE visit_datetime >= ? AND visit_datetime < ?", from, to);
+
+        List<Group> byClassification = groups("""
+                SELECT c.name AS label, COUNT(*) AS n FROM encounters e
+                JOIN classifications c ON c.id = e.classification_id
+                WHERE e.visit_datetime >= ? AND e.visit_datetime < ?
+                GROUP BY c.name ORDER BY n DESC, label""", total, from, to);
+        List<Group> byNationality = groups("""
+                SELECT p.nationality AS label, COUNT(*) AS n FROM encounters e
+                JOIN patients p ON p.id = e.patient_id
+                WHERE e.visit_datetime >= ? AND e.visit_datetime < ?
+                GROUP BY p.nationality ORDER BY n DESC, label""", total, from, to);
+        List<Group> byPlace = groups("""
+                SELECT COALESCE(p.place_of_stay, 'Unknown') AS label, COUNT(*) AS n FROM encounters e
+                JOIN patients p ON p.id = e.patient_id
+                WHERE e.visit_datetime >= ? AND e.visit_datetime < ?
+                GROUP BY COALESCE(p.place_of_stay, 'Unknown') ORDER BY n DESC, label""", total, from, to);
+        List<Group> byType = groups("""
+                SELECT p.patient_type AS label, COUNT(*) AS n FROM encounters e
+                JOIN patients p ON p.id = e.patient_id
+                WHERE e.visit_datetime >= ? AND e.visit_datetime < ?
+                GROUP BY p.patient_type ORDER BY n DESC, label""", total, from, to);
+
+        long completed = count("""
+                SELECT COUNT(*) FROM follow_ups
+                WHERE status = 'COMPLETED' AND appointment_date >= ? AND appointment_date < ?""", from, to);
+        long missed = count("""
+                SELECT COUNT(*) FROM follow_ups
+                WHERE status = 'MISSED' AND appointment_date >= ? AND appointment_date < ?""", from, to);
+        long emergencies = count("SELECT COUNT(*) FROM emergency_alerts WHERE created_at >= ? AND created_at < ?",
+                from, to);
+
+        long unitsPrescribed = count("""
+                SELECT COALESCE(SUM(pr.quantity), 0) FROM prescriptions pr
+                JOIN encounters e ON e.id = pr.encounter_id
+                WHERE e.visit_datetime >= ? AND e.visit_datetime < ?""", from, to);
+        List<Group> topMedicines = groups("""
+                SELECT m.name AS label, SUM(pr.quantity) AS n FROM prescriptions pr
+                JOIN encounters e ON e.id = pr.encounter_id
+                JOIN medications m ON m.id = pr.medication_id
+                WHERE e.visit_datetime >= ? AND e.visit_datetime < ?
+                GROUP BY m.name ORDER BY n DESC, label LIMIT 5""", unitsPrescribed, from, to);
+
+        String title = ym.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + ym.getYear()
+                + " Clinic Report";
+        return new MonthlyReport(ym.toString(), title, total, byClassification, byNationality, byPlace, byType,
+                completed, missed, emergencies, topMedicines);
+    }
 }
