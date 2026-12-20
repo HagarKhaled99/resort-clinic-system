@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { getCurrentUser, logout, hasRole, isDoctor, isNurse, ROLE_LABELS, listPasswordResetRequests } from '../../utils/auth';
+import { getCurrentUser, logout, hasRole, isDoctor, isNurse, ROLE_LABELS, listPasswordResetRequests, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import { getActiveEmergencies, getReportsToReview } from '../../utils/emergencyStorage';
 import { DATA_CHANGED, SYNC_ERROR, isBackendEnabled } from '../../utils/api';
 import { SYNC_EVERY_MS, syncAll } from '../../utils/syncAll';
@@ -22,6 +22,8 @@ export const navItems = [
   { to: '/encounter', label: 'Visits', icon: EncounterIcon, roles: STAFF },
   { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarIcon, roles: STAFF },
   { to: '/medications', label: 'Medications', icon: PillIcon, roles: STAFF },
+  // Room logins of the guests: password requests, new guests, check-out
+  { to: '/guest-accounts', label: 'Guest Accounts', icon: KeyIcon, roles: STAFF },
   // Doctor receives, nurse reports and reviews, patient reports
   { to: '/emergency', label: 'Emergencies', labels: { patient: 'Report emergency' }, icon: AlertIcon },
   { to: '/statistics', label: 'Monthly Statistics', icon: ChartIcon, roles: ['doctor'] },
@@ -78,11 +80,8 @@ function EmergencyCount({ role }) {
   return null;
 }
 
-/**
- * Doctor / nurse: "Forgot password" requests waiting for them (checked every 10 s).
- * A key pill in the top bar that leads to the dashboard panel where they give the temporary password.
- */
-function ResetRequestsBadge() {
+/** Number of "Forgot password" requests waiting for this doctor / nurse (checked every 10 s). */
+function useResetRequestCount() {
   const [count, setCount] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -92,18 +91,30 @@ function ResetRequestsBadge() {
     };
     refresh();
     window.addEventListener('storage', refresh);
-    window.addEventListener('password-reset-requests-changed', refresh);
+    window.addEventListener(RESET_REQUESTS_CHANGED, refresh);
     const timer = setInterval(refresh, 10000);
     return () => {
       alive = false;
       window.removeEventListener('storage', refresh);
-      window.removeEventListener('password-reset-requests-changed', refresh);
+      window.removeEventListener(RESET_REQUESTS_CHANGED, refresh);
       clearInterval(timer);
     };
   }, []);
+  return count;
+}
+
+/** Count next to "Guest Accounts" in the menu. */
+function ResetRequestsCount() {
+  const count = useResetRequestCount();
+  return count ? <span className="nav-count" aria-label={`${count} password requests`}>{count}</span> : null;
+}
+
+/** Key pill in the top bar that leads to the Guest Accounts page, where the temporary password is given. */
+function ResetRequestsBadge() {
+  const count = useResetRequestCount();
   if (!count) return null;
   return (
-    <Link to="/dashboard#password-requests" className="btn btn-sun btn-sm reset-badge"
+    <Link to="/guest-accounts" className="btn btn-sun btn-sm reset-badge"
           title="Forgot-password requests waiting for you">
       <KeyIcon size={16} />
       <span>{count} password request{count === 1 ? '' : 's'}</span>
@@ -214,6 +225,7 @@ function Layout() {
               <Icon size={19} />
               <span>{labels?.[user?.role] || label}</span>
               {to === '/emergency' && <EmergencyCount role={user?.role} />}
+              {to === '/guest-accounts' && <ResetRequestsCount />}
             </NavLink>
           ))}
         </nav>

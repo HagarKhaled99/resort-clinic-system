@@ -24,6 +24,7 @@ import PatientIntakeForm from './pages/PatientIntakeForm/PatientIntakeForm';
 
 // ---- Ahmed ----
 import FollowUps from './pages/FollowUps/FollowUps';
+import GuestAccounts from './pages/GuestAccounts/GuestAccounts';
 
 const STAFF = ['doctor', 'nurse'];
 
@@ -71,6 +72,7 @@ function App() {
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/statistics" element={only(['doctor'], <Statistics />)} />
           <Route path="/patient-intake" element={only(STAFF, <PatientIntakeForm />)} />
+          <Route path="/guest-accounts" element={only(STAFF, <GuestAccounts />)} />
         </Route>
 
         {/* Anything else → the user's home page (or login if not logged in) */}
