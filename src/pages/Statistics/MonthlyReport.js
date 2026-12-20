@@ -19,3 +19,13 @@ export const REPORT_TEXT = {
   yourGuests: 'Your guests', ofAllVisits: 'of all clinic visits', yourGuestsByClassification: 'Your guests by classification',
   typeNames: {},
 };
+
+export default function MonthlyReport({ stats, text }) {
+  const t = { ...REPORT_TEXT, ...text };
+  const count = (label) => stats.byPatientType.find((g) => g.label === label)?.count || 0;
+  const empty = stats.totalCases === 0;
+  const typeGroups = stats.byPatientType.map((g) => ({ ...g, label: t.typeNames[g.label] || g.label }));
+  const share = stats.totalCases ? Math.round(((stats.ownHotelCases || 0) * 1000) / stats.totalCases) / 10 : 0;
+
+  return null;
+}
