@@ -26,12 +26,12 @@
   padding: 14px 18px;
   border-radius: var(--radius);
   background: var(--danger-soft);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--danger-soft);
+  color: var(--danger-ink);
 }
 .emergency-banner div { flex: 1; min-width: 0; }
 .emergency-banner strong { display: block; font-size: 15px; }
-.emergency-banner div span { font-size: 13.5px; color: #991b1b; }
+.emergency-banner div span { font-size: 13.5px; color: var(--danger-ink); }
 .banner-cta {
   display: flex;
   align-items: center;
@@ -49,7 +49,7 @@
   display: grid;
   place-items: center;
   background: var(--danger);
-  color: #fff;
+  color: var(--surface);
   animation: pulse 1.6s infinite;
 }
 @keyframes pulse {
@@ -86,7 +86,7 @@
 
 .tone-teal .stat-icon  { background: var(--primary-soft); color: var(--primary); }
 .tone-blue .stat-icon  { background: var(--info-soft); color: var(--info); }
-.tone-amber .stat-icon { background: var(--accent-soft); color: #b45309; }
+.tone-amber .stat-icon { background: var(--accent-soft); color: var(--sun-ink); }
 .tone-red .stat-icon   { background: var(--danger-soft); color: var(--danger); }
 
 /* ---------- Panels ---------- */
@@ -96,7 +96,7 @@
   gap: 16px;
 }
 .panel { padding: 18px 20px; display: flex; flex-direction: column; min-width: 0; }
-.list-row .row-main > .row-badge { display: inline-flex; margin-top: 6px; color: #b45309; }
+.list-row .row-main > .row-badge { display: inline-flex; margin-top: 6px; color: var(--sun-ink); }
 .panel-wide { grid-column: 1 / -1; }
 .panel-head {
   display: flex;
@@ -166,13 +166,13 @@
   letter-spacing: 0.05em;
   color: var(--text-muted);
   padding: 10px 20px;
-  background: #f7f9fc;
+  background: var(--surface-sunken);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 .table td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .table tr:last-child td { border-bottom: none; }
-.table tbody tr:hover { background: #f9fbfe; }
+.table tbody tr:hover { background: var(--surface); }
 .table .sub { display: block; font-size: 12.5px; color: var(--text-muted); }
 .table .muted { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
@@ -198,3 +198,6 @@
   .stat-card { flex-direction: column; gap: 10px; padding: 14px; }
   .emergency-banner .banner-cta { display: none; }
 }
+
+/* ---- Consistent look: cards keep their own height (no big empty boxes) ---- */
+.dash-grid { align-items: start; }

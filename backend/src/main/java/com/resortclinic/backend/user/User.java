@@ -1,5 +1,6 @@
 package com.resortclinic.backend.user;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -44,6 +45,18 @@ public class User {
     @Column(name = "patient_id")
     private Long patientId;
 
+    /** Room accounts are switched off between guests (check-out). Staff accounts are always active. */
+    @Column(nullable = false)
+    private boolean active = true;
+
+    /** Room accounts: the guest's departure day – after it the account stops working by itself. */
+    @Column(name = "check_out_date")
+    private LocalDate checkOutDate;
+
+    /** After a reset by the clinic the user signs in with a temporary password and must choose a new one. */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -66,6 +79,43 @@ public class User {
         return user;
     }
 
+    /** Not a real BCrypt hash, so no password ever matches it (used for an empty room). */
+    public static final String NO_PASSWORD = "!";
+
+    public boolean isRoomAccount() {
+        return role == Role.PATIENT && phoneNumber == null;
+    }
+
+    /** Check-in: link the guest, set the password chosen at the desk, remember the departure day. */
+    public void checkIn(Long guestPatientId, String guestName, String passwordHash, LocalDate departure) {
+        this.patientId = guestPatientId;
+        this.fullName = guestName;
+        this.passwordHash = passwordHash;
+        this.checkOutDate = departure;
+        this.active = true;
+        this.mustChangePassword = false;
+    }
+
+    /** Check-out: account off, guest link back to NULL, password cleared – the next guest starts clean. */
+    public void checkOut() {
+        this.patientId = null;
+        this.fullName = "Room " + username.toUpperCase();
+        this.passwordHash = NO_PASSWORD;
+        this.checkOutDate = null;
+        this.active = false;
+    }
+
+    /** New password chosen by the user (temporary = false) or a temporary one set by the clinic (temporary = true). */
+    public void changePassword(String newPasswordHash, boolean temporary) {
+        this.passwordHash = newPasswordHash;
+        this.mustChangePassword = temporary;
+    }
+
+    /** Active and (for room accounts) the departure day has not passed. */
+    public boolean canLogIn(LocalDate today) {
+        return active && (checkOutDate == null || !today.isAfter(checkOutDate));
+    }
+
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
     public String getUsername() { return username; }
@@ -73,5 +123,8 @@ public class User {
     public Role getRole() { return role; }
     public String getPhoneNumber() { return phoneNumber; }
     public Long getPatientId() { return patientId; }
+    public boolean isActive() { return active; }
+    public LocalDate getCheckOutDate() { return checkOutDate; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

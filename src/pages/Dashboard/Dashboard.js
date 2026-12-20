@@ -1,19 +1,20 @@
-
 import { Link, useNavigate } from 'react-router-dom';
 import { getCurrentUser, isDoctor, isNurse } from '../../utils/auth';
-import {
-  visits, followUps, medications, emergencyAlerts, getPatient, todayISO,
-} from '../../data/mockData';
+import { todayISO } from '../../data/mockData';
+import { getPatient } from '../../utils/patientStore';
+import { getEncountersOnDate } from '../../utils/encounterStore';
+import { getFollowUps, displayStatus } from '../../utils/followUpStore';
+import { getMedicationAlerts } from '../../utils/medicationStore';
+import { getEmergencyAlerts, getReportsToReview, isActive, isForDoctor } from '../../utils/emergencyStorage';
 import {
   EncounterIcon, CalendarIcon, PillIcon, AlertIcon, PlusIcon,
   ClockIcon, PinIcon, ArrowRightIcon, PatientsIcon,
 } from '../../components/Icons';
+import PasswordResetRequests from '../../components/PasswordResetRequests/PasswordResetRequests';
 import './Dashboard.css';
+import useClinicData from '../../utils/useClinicData';
 
-const daysFromToday = (iso) => {
-  const t = new Date(todayISO());
-  return Math.round((new Date(iso) - t) / 86400000);
-};
+const daysFromToday = (iso) => Math.round((new Date(iso) - new Date(todayISO())) / 86400000);
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -22,64 +23,66 @@ const greeting = () => {
   return 'Good evening';
 };
 
-const medicationStatus = (med) => {
-  const days = daysFromToday(med.expiryDate);
-  if (days < 0) return { label: 'Expired', tone: 'danger', order: 0 };
-  if (days <= 180) return { label: `Expires in ${days} day${days === 1 ? '' : 's'}`, tone: 'warning', order: 1 };
-  if (med.quantity < med.minQuantity) return { label: `Low stock · ${med.quantity} left`, tone: 'warning', order: 2 };
-  return null;
-};
+const alertTone = { Expired: 'danger', 'Expiring Soon': 'warning', 'Low Stock': 'warning' };
+const visitBadge = { Completed: 'success', 'In progress': 'info', Waiting: 'warning' };
 
-const visitBadge = {
-  Completed: 'success',
-  'In progress': 'info',
-  Waiting: 'warning'
-};
-
-// Load saved follow-up appointments
-function getSavedFollowUps() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('clinic-follow-ups'));
-    return Array.isArray(saved) ? saved : followUps;
-  } catch {
-    return followUps;
-  }
-}
-
+/**
+ * One screen with what needs attention now (owner: Hagar).
+ * Every number comes from the shared stores – the same data as the other pages,
+ * never a separate copy (TA comment 9). With the backend on, the stores hold the database data (syncAll).
+ */
 function Dashboard() {
+  useClinicData(); // backend on: draw again when new data arrives from the database
   const navigate = useNavigate();
   const user = getCurrentUser();
   const today = todayISO();
 
-  const todaysVisits = visits.filter((v) => v.date === today);
-
-  const todaysFollowUps = getSavedFollowUps()
-    .filter((f) => f.date === today &&
-      !['Completed', 'Missed'].includes(f.status))
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  const medAlerts = medications
-    .map((m) => ({ ...m, status: medicationStatus(m) }))
-    .filter((m) => m.status)
-    .sort((a, b) => a.status.order - b.status.order);
-
-  const activeEmergencies = emergencyAlerts.filter((a) => a.status === 'Active');
-  const recentAlerts = [...emergencyAlerts].slice(0, 3);
+  const todaysVisits = getEncountersOnDate(today);
+  const followUps = getFollowUps();
+  const todaysFollowUps = followUps.filter((f) => displayStatus(f) === 'Today');
+  const overdueFollowUps = followUps.filter((f) => displayStatus(f) === 'Overdue');
+  const pendingRequests = followUps.filter((f) => f.status === 'Requested');
+  const medAlerts = getMedicationAlerts();
+  // The doctor only sees what was sent to him; the nurse also sees patient reports waiting for her
+  const alerts = isDoctor() ? getEmergencyAlerts().filter(isForDoctor) : getEmergencyAlerts();
+  const activeEmergencies = alerts.filter(isActive);
+  const reportsToReview = isNurse() ? getReportsToReview() : [];
 
   const stats = [
     { label: "Today's visits", value: todaysVisits.length, hint: `${todaysVisits.filter((v) => v.status !== 'Completed').length} still open`, icon: EncounterIcon, tone: 'teal', to: '/encounter' },
-    { label: 'Follow-ups today', value: todaysFollowUps.length, hint: 'Before guests check out', icon: CalendarIcon, tone: 'blue', to: '/follow-ups' },
-    { label: 'Medication alerts', value: medAlerts.length, hint: `${medAlerts.filter((m) => m.status.tone === 'danger').length} expired`, icon: PillIcon, tone: 'amber', to: '/medications' },
-    { label: 'Active emergencies', value: activeEmergencies.length, hint: activeEmergencies.length ? 'Needs attention' : 'All clear', icon: AlertIcon, tone: 'red', to: '/emergency' },
+    { label: 'Follow-ups today', value: todaysFollowUps.length, hint: `${overdueFollowUps.length} overdue`, icon: CalendarIcon, tone: 'blue', to: '/follow-ups?tab=Today' },
+    { label: 'Medication alerts', value: medAlerts.length, hint: `${medAlerts.filter((m) => m.status === 'Expired').length} expired`, icon: PillIcon, tone: 'amber', to: '/medications' },
+    isNurse()
+      ? { label: 'Reports to review', value: reportsToReview.length, hint: `${activeEmergencies.length} active with the doctor`, icon: AlertIcon, tone: 'red', to: '/emergency' }
+      : { label: 'Active emergencies', value: activeEmergencies.length, hint: activeEmergencies.length ? 'Needs attention' : 'All clear', icon: AlertIcon, tone: 'red', to: '/emergency' },
   ];
+
+  const followUpRow = (f) => {
+    const p = getPatient(f.patientId);
+    const leaving = p?.departureDate ? daysFromToday(p.departureDate) : null;
+    return (
+      <li key={f.id} className="list-row">
+        <span className="time-chip">{displayStatus(f) === 'Overdue' ? f.date.slice(5) : f.time}</span>
+        <div className="row-main">
+          <strong>{p?.name || 'Unknown patient'}</strong>
+          <span>Room {p?.room} · {f.reason}</span>
+          {leaving !== null && leaving <= 1 && (
+            <span className="badge badge-warning row-badge">
+              {leaving <= 0 ? 'Checks out today' : 'Checks out tomorrow'}
+            </span>
+          )}
+        </div>
+        {displayStatus(f) === 'Overdue' && <span className="badge badge-danger">Overdue</span>}
+      </li>
+    );
+  };
 
   return (
     <div className="dashboard">
-      {/* Welcome */}
       <section className="dash-welcome">
         <div>
-          <h2>{greeting()}, {user?.name?.split(' ').slice(0, 2).join(' ')} 👋</h2>
-          <p>Here is what's happening in the clinic today.</p>
+          <h2>{greeting()}, {user?.name?.split(' ').slice(0, 2).join(' ')}</h2>
+          <p>Here is what needs attention in the clinic today.</p>
         </div>
         <div className="dash-actions">
           <button className="btn btn-outline" onClick={() => navigate('/patients')}>
@@ -93,17 +96,8 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Active emergency banner */}
-      {activeEmergencies.map((a) => (
-        <Link to="/emergency" key={a.id} className="emergency-banner">
-          <span className="pulse"><AlertIcon size={20} /></span>
-          <div>
-            <strong>Emergency: {a.type}</strong>
-            <span>{a.location} · {a.details} · {a.time}</span>
-          </div>
-          <span className="banner-cta">Open <ArrowRightIcon size={16} /></span>
-        </Link>
-      ))}
+      {/* "Forgot password" requests – only shown when one is waiting */}
+      <PasswordResetRequests />
 
       {/* Stat cards */}
       <section className="stat-grid">
@@ -120,62 +114,69 @@ function Dashboard() {
       </section>
 
       <section className="dash-grid">
+        {/* Nurse: appointment requests from the patient portal */}
+        {isNurse() && (
+          <article className="card panel">
+            <header className="panel-head">
+              <h3><CalendarIcon size={18} /> Appointment requests</h3>
+              <Link to="/follow-ups?tab=Requested" className="panel-link">Confirm / decline</Link>
+            </header>
+            {pendingRequests.length === 0 ? (
+              <p className="empty">No requests waiting.</p>
+            ) : (
+              <ul className="list">
+                {pendingRequests.map((f) => {
+                  const p = getPatient(f.patientId);
+                  return (
+                    <li key={f.id} className="list-row">
+                      <span className="time-chip">{f.time}</span>
+                      <div className="row-main">
+                        <strong>{p?.name || 'Unknown patient'}</strong>
+                        <span>{f.date} · {f.reason}</span>
+                      </div>
+                      <span className="badge badge-warning">Requested</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </article>
+        )}
 
-        {/* Today's follow-ups */}
+        {/* Today's and overdue follow-ups */}
         <article className="card panel">
           <header className="panel-head">
-            <h3><CalendarIcon size={18} /> Today's follow-ups</h3>
+            <h3><CalendarIcon size={18} /> Follow-ups today &amp; overdue</h3>
             <Link to="/follow-ups" className="panel-link">View all</Link>
           </header>
-
-          {todaysFollowUps.length === 0 ? (
-            <p className="empty">No pending follow-ups for today.</p>
+          {todaysFollowUps.length + overdueFollowUps.length === 0 ? (
+            <p className="empty">No follow-ups for today.</p>
           ) : (
             <ul className="list">
-              {todaysFollowUps.map((f) => {
-                const p = getPatient(f.patientId);
-                if (!p) return null;
-
-                const leaving = daysFromToday(p.checkOut);
-
-                return (
-                  <li key={f.id} className="list-row">
-                    <span className="time-chip">{f.time}</span>
-                    <div className="row-main">
-                      <strong>{p.name}</strong>
-                      <span>Room {p.room} · {f.reason}</span>
-                      {leaving <= 1 && (
-                        <span className="badge badge-warning row-badge">
-                          {leaving <= 0 ? 'Checks out today' : 'Checks out tomorrow'}
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
+              {overdueFollowUps.map(followUpRow)}
+              {todaysFollowUps.map(followUpRow)}
             </ul>
           )}
         </article>
 
-        {/* Medication alerts */}
+        {/* Medication alerts – the same inventory as the Medications page */}
         <article className="card panel">
           <header className="panel-head">
             <h3><PillIcon size={18} /> Medication alerts</h3>
             <Link to="/medications" className="panel-link">Inventory</Link>
           </header>
-
           {medAlerts.length === 0 ? (
             <p className="empty">All medications are in stock and valid.</p>
           ) : (
             <ul className="list">
               {medAlerts.map((m) => (
                 <li key={m.id} className="list-row">
-                  <span className={`dot dot-${m.status.tone}`} />
+                  <span className={`dot dot-${alertTone[m.status]}`} />
                   <div className="row-main">
                     <strong>{m.name}</strong>
-                    <span>{m.quantity} {m.form.toLowerCase()} · exp. {m.expiryDate}</span>
+                    <span>{m.quantity} units · batch {m.batch} · exp. {m.expiry}</span>
                   </div>
-                  <span className={`badge badge-${m.status.tone}`}>{m.status.label}</span>
+                  <span className={`badge badge-${alertTone[m.status]}`}>{m.status}</span>
                 </li>
               ))}
             </ul>
@@ -188,69 +189,59 @@ function Dashboard() {
             <h3><AlertIcon size={18} /> Emergency alerts</h3>
             <Link to="/emergency" className="panel-link">All alerts</Link>
           </header>
-
           <ul className="list">
-            {recentAlerts.map((a) => (
+            {alerts.slice(0, 3).map((a) => (
               <li key={a.id} className="list-row align-start">
-                <span className={`dot dot-${a.status === 'Active' ? 'danger' : 'success'}`} />
+                <span className={`dot dot-${isActive(a) ? 'danger' : 'success'}`} />
                 <div className="row-main">
                   <strong>{a.type}</strong>
                   <span className="meta">
                     <PinIcon size={13} /> {a.location}
-                    <ClockIcon size={13} /> {a.date === today ? a.time : `Yesterday ${a.time}`}
+                    <ClockIcon size={13} /> {a.date === today ? a.time : `${a.date} ${a.time}`}
                   </span>
                 </div>
-                <span className={`badge badge-${a.status === 'Active' ? 'danger' : 'success'}`}>{a.status}</span>
+                <span className={`badge badge-${isActive(a) ? 'danger' : 'success'}`}>{a.status}</span>
               </li>
             ))}
           </ul>
-
-          {isNurse() && (
-            <button className="btn btn-danger panel-btn" onClick={() => navigate('/emergency')}>
-              <AlertIcon size={16} /> Send emergency alert
-            </button>
-          )}
+          <button className="btn btn-danger panel-btn" onClick={() => navigate('/emergency')}>
+            <AlertIcon size={16} /> {isDoctor() ? 'Open emergency cases' : 'Send emergency alert'}
+            <ArrowRightIcon size={16} />
+          </button>
         </article>
 
-        {/* Recent visits */}
+        {/* Today's visits */}
         <article className="card panel panel-wide">
           <header className="panel-head">
             <h3><PatientsIcon size={18} /> Today's visits</h3>
             <Link to="/patients" className="panel-link">Patient records</Link>
           </header>
-
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Patient</th>
-                  <th>Room</th>
-                  <th>Complaint</th>
-                  <th>Classification</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {todaysVisits.map((v) => {
-                  const p = getPatient(v.patientId);
-                  return (
-                    <tr key={v.id}>
-                      <td className="muted">{v.time}</td>
-                      <td>
-                        <strong>{p.name}</strong>
-                        <span className="sub">{p.nationality}</span>
-                      </td>
-                      <td>{p.room}</td>
-                      <td>{v.complaint}</td>
-                      <td><span className="badge badge-muted">{v.classification}</span></td>
-                      <td><span className={`badge badge-${visitBadge[v.status]}`}>{v.status}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {todaysVisits.length === 0 ? (
+            <p className="empty">No visits yet today.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr><th>Time</th><th>Patient</th><th>Room</th><th>Complaint</th><th>Classification</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {todaysVisits.map((v) => {
+                    const p = getPatient(v.patientId);
+                    return (
+                      <tr key={v.id}>
+                        <td className="muted">{v.time}</td>
+                        <td><strong>{p?.name}</strong><span className="sub">{p?.nationality}</span></td>
+                        <td>{p?.room}</td>
+                        <td>{v.complaint}</td>
+                        <td><span className="badge badge-muted">{v.classification}</span></td>
+                        <td><span className={`badge badge-${visitBadge[v.status] || 'muted'}`}>{v.status}</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </article>
       </section>
     </div>
