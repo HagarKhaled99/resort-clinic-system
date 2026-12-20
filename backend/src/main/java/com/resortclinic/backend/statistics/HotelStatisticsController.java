@@ -34,4 +34,12 @@ public class HotelStatisticsController {
         this.rooms = rooms;
         this.currentUser = currentUser;
     }
+
+    @GetMapping("/api/hotel/statistics")
+    @PreAuthorize("hasRole('HOTEL')")
+    public Report statistics(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
+        String code = currentUser.require(jwt).getHotelCode();
+        String ownHotel = code == null ? null : Hotels.NAMES.get(code);
+        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), ownHotel);
+    }
 }
