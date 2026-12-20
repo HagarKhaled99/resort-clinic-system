@@ -7,18 +7,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.resortclinic.backend.stay.GuestStayRepository;
+
 @Service
 public class PatientService {
 
     private final PatientRepository patients;
+    private final GuestStayRepository stays;
 
-    public PatientService(PatientRepository patients) {
+    public PatientService(PatientRepository patients, GuestStayRepository stays) {
         this.patients = patients;
+        this.stays = stays;
     }
 
     @Transactional(readOnly = true)
     public List<Patient> search(String q) {
-        return (q == null || q.isBlank()) ? patients.findAllByOrderByFullNameAsc() : patients.search(q.trim());
+        return (q == null || q.isBlank()) ? patients.findByMergedIntoIdIsNullOrderByFullNameAsc() : patients.search(q.trim());
     }
 
     /** Used by other modules too (encounters, follow-ups, intake forms): 404 if the patient does not exist. */
@@ -33,10 +37,19 @@ public class PatientService {
         return patients.save(new Patient(request));
     }
 
+    /**
+     * The clinic edits the record. While the guest is checked in, the stay belongs to the hotel (user decision, Dec 2026):
+     * patient type, hotel, room, arrival and departure stay as the hotel sent them – the hotel changes them, and
+     * HotelService writes the change into this record at once.
+     */
     @Transactional
     public Patient update(Long id, PatientRequest request) {
         Patient patient = get(id);
-        patient.update(request);
+        if (stays.existsByPatientIdAndCheckedOutAtIsNull(id)) {
+            patient.updateKeepingHotelStay(request);
+        } else {
+            patient.update(request);
+        }
         return patients.save(patient);
     }
 

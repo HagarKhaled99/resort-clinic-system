@@ -11,11 +11,19 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
     /** Search by name, room or nationality (same as the search box on the React page). */
     @Query("""
             SELECT p FROM Patient p
-            WHERE LOWER(p.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
+            WHERE p.mergedIntoId IS NULL AND (LOWER(p.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
                OR LOWER(p.room) LIKE LOWER(CONCAT('%', :q, '%'))
-               OR LOWER(p.nationality) LIKE LOWER(CONCAT('%', :q, '%'))
+               OR LOWER(p.nationality) LIKE LOWER(CONCAT('%', :q, '%')))
             ORDER BY p.fullName""")
     List<Patient> search(@Param("q") String q);
 
-    List<Patient> findAllByOrderByFullNameAsc();
+    /** Records merged into another one (G1, staff decision) are not listed. */
+    List<Patient> findByMergedIntoIdIsNullOrderByFullNameAsc();
+
+    List<Patient> findByPhone(String phone);
+
+    /** Used by the hotel connection to find a person the clinic already knows (same name and date of birth). */
+    List<Patient> findByDateOfBirth(java.time.LocalDate dateOfBirth);
+
+    List<Patient> findByPassportNumber(String passportNumber);
 }
