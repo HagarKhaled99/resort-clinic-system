@@ -16,47 +16,18 @@
 }
 .dash-welcome h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
 .dash-welcome p { color: var(--text-muted); margin-top: 4px; }
-.dash-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-
-/* ---------- Emergency banner ---------- */
-.emergency-banner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: var(--radius);
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-soft);
-  color: var(--danger-ink);
-}
-.emergency-banner div { flex: 1; min-width: 0; }
-.emergency-banner strong { display: block; font-size: 15px; }
-.emergency-banner div span { font-size: 13.5px; color: var(--danger-ink); }
-.banner-cta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
+.dash-urgent { color: var(--danger); font-weight: 700; }
+.dash-urgent:hover { text-decoration: underline; }
+.dash-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--palm-soft);
+  color: var(--palm-ink);
   font-size: 14px;
-  color: var(--danger);
-  white-space: nowrap;
 }
-.pulse {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--danger);
-  color: var(--surface);
-  animation: pulse 1.6s infinite;
-}
-@keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
-  70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-}
+.dash-message.is-error { background: var(--danger-soft); color: var(--danger-ink); }
+.dash-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- Stat cards ---------- */
 .stat-grid {
@@ -92,12 +63,10 @@
 /* ---------- Panels ---------- */
 .dash-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 16px;
 }
 .panel { padding: 18px 20px; display: flex; flex-direction: column; min-width: 0; }
-.list-row .row-main > .row-badge { display: inline-flex; margin-top: 6px; color: var(--sun-ink); }
-.panel-wide { grid-column: 1 / -1; }
 .panel-head {
   display: flex;
   align-items: center;
@@ -115,6 +84,7 @@
 .panel-link { font-size: 13.5px; font-weight: 600; color: var(--primary); }
 .panel-link:hover { text-decoration: underline; }
 .panel-btn { margin-top: auto; width: 100%; }
+.row-main > .row-status { display: inline-flex; margin-top: 6px; }
 
 .empty { color: var(--text-muted); padding: 20px 0; text-align: center; }
 
@@ -129,7 +99,6 @@
 .list-row:last-child { border-bottom: none; }
 .list-row.align-start { align-items: flex-start; }
 .list-row.align-start .dot { margin-top: 6px; }
-.list-row:has(.row-badge) { align-items: flex-start; }
 .row-main { flex: 1; min-width: 0; }
 .row-main strong { display: block; font-size: 14.5px; }
 .row-main > span {
@@ -155,36 +124,9 @@
 .dot-warning { background: var(--accent); }
 .dot-success { background: var(--success); }
 
-/* ---------- Table ---------- */
-.table-wrap { overflow-x: auto; margin: 0 -20px -18px; }
-.table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
-.table th {
-  text-align: left;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  padding: 10px 20px;
-  background: var(--surface-sunken);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.table td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-.table tr:last-child td { border-bottom: none; }
-.table tbody tr:hover { background: var(--surface); }
-.table .sub { display: block; font-size: 12.5px; color: var(--text-muted); }
-.table .muted { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-
 /* ---------- Responsive ---------- */
 @media (max-width: 1200px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 1201px) {
-  .dash-grid { grid-template-columns: 1fr 1fr 1fr; }
-}
-@media (min-width: 761px) and (max-width: 1200px) {
-  .panel-emergency { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   .dash-grid { grid-template-columns: 1fr; }
@@ -196,8 +138,245 @@
 }
 @media (max-width: 460px) {
   .stat-card { flex-direction: column; gap: 10px; padding: 14px; }
-  .emergency-banner .banner-cta { display: none; }
 }
 
 /* ---- Consistent look: cards keep their own height (no big empty boxes) ---- */
 .dash-grid { align-items: start; }
+
+/* ---------- Schedule (week / day) + selected visit ---------- */
+.dash-schedule-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+.sched-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.sched-head h3 { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; margin-right: auto; }
+.sched-head h3 svg { color: var(--primary); }
+.sched-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+.sched-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sched-toggle button.is-on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card); }
+.sched-nav { display: flex; align-items: center; gap: 6px; }
+.sched-next svg { transform: scaleX(-1); }
+.sched-range { font-size: 14px; margin-left: 6px; white-space: nowrap; }
+
+.sched-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.sched-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.sched-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+/* status colours – one place for the legend, the blocks and the chips */
+.is-waiting   { --st-bg: var(--lagoon-soft); --st-ink: var(--lagoon-ink); --st-edge: var(--lagoon); }
+.is-in-visit  { --st-bg: var(--orchid-soft); --st-ink: var(--orchid-ink); --st-edge: var(--orchid); }
+.is-late      { --st-bg: var(--danger-soft); --st-ink: var(--danger-ink); --st-edge: var(--danger); }
+.is-done      { --st-bg: var(--palm-soft);   --st-ink: var(--palm-ink);   --st-edge: var(--palm); }
+.is-requested { --st-bg: var(--sun-soft);    --st-ink: var(--sun-ink);    --st-edge: var(--sun); }
+.is-missed    { --st-bg: var(--surface-sunken); --st-ink: var(--ink-muted); --st-edge: var(--line-strong); }
+.sched-dot { background: var(--st-edge); }
+.sched-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--st-bg);
+  color: var(--st-ink);
+}
+
+.sched-scroll {
+  overflow: auto;
+  max-height: 680px; /* about 9 hours; earlier/later hours are reached by scrolling */
+  padding-bottom: 10px; /* room for the last hour label */
+}
+.sched-grid {
+  --hour: 72px; /* 30 min = 36 px: room for the time and the name */
+  display: grid;
+  grid-template-columns: 52px repeat(var(--days), minmax(96px, 1fr));
+  /* days · a small gap so the first hour label is not under the days · the hours */
+  grid-template-rows: auto 10px calc(var(--hours) * var(--hour));
+  min-width: 720px;
+}
+.sched-grid.is-day { min-width: 0; grid-template-columns: 52px minmax(0, 1fr); }
+.sched-corner, .sched-day-head {
+  position: sticky; /* the days stay visible while scrolling through the hours */
+  top: 0;
+  z-index: 5;
+  background: var(--surface);
+}
+.sched-corner { border-bottom: 1px solid var(--line); }
+.sched-day-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.sched-day-head strong { font-size: 17px; color: var(--ink); }
+.sched-day-head.is-today strong {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--lagoon);
+  color: var(--on-lagoon);
+}
+.sched-hours, .sched-col { grid-row: 3; }
+.sched-hours { position: relative; }
+.sched-hours span {
+  position: absolute;
+  right: 8px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.sched-hours span { top: calc((var(--i, 0)) * var(--hour)); }
+.sched-col {
+  position: relative;
+  border-left: 1px solid var(--line);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px), var(--line) var(--hour));
+}
+.sched-col.is-today { background-color: color-mix(in srgb, var(--lagoon-soft) 45%, transparent); }
+.sched-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid var(--st-edge);
+  border-radius: 6px;
+  background: var(--st-bg);
+  color: var(--st-ink);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  outline-offset: 1px;
+}
+.sched-block:hover { filter: brightness(0.97); z-index: 2; }
+.sched-block.is-selected { outline: 2px solid var(--st-edge); z-index: 3; }
+.sched-block.is-missed .sched-block-name { text-decoration: line-through; }
+.sched-block-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sched-block-name, .sched-block-reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sched-block-name { font-weight: 600; }
+.sched-grid.is-day .sched-block { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; }
+.sched-block-reason { opacity: 0.85; }
+.sched-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px solid var(--danger);
+  z-index: 4;
+  pointer-events: none;
+}
+.sched-now::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.sched-now span {
+  position: absolute;
+  right: 4px;
+  top: -18px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.sched-empty { padding: 10px 0 0; }
+
+/* Selected visit */
+.sv { position: sticky; top: 16px; gap: 12px; }
+.sv .panel-head { margin-bottom: 0; }
+.sv-person { display: flex; align-items: center; gap: 12px; }
+.sv-person strong { display: block; font-size: 16px; }
+.sv-person span { font-size: 13px; color: var(--ink-muted); }
+.sv-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--lagoon-soft);
+  color: var(--lagoon-ink);
+  font-weight: 800;
+}
+.sv-person .sv-avatar { font-size: 14px; color: var(--lagoon-ink); }
+.sv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-facts { display: grid; gap: 4px; margin: 0; font-size: 14px; }
+.sv-facts dt { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-top: 6px; }
+.sv-facts dd { margin: 0; }
+.sv-facts .sv-allergy { display: flex; align-items: center; gap: 6px; color: var(--danger-ink); font-weight: 700; }
+.sv-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.sv-actions .btn { flex: 1 1 auto; }
+
+@media (max-width: 1100px) {
+  .dash-schedule-row { grid-template-columns: 1fr; }
+  .sv { position: static; }
+}
+
+/* ---- Clinic hours (clinic settings): closed hours grey, visits outside them = emergencies ---- */
+.sched-closed {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-muted) 9%, transparent) 0 6px, transparent 6px 12px);
+  pointer-events: none;
+}
+.sched-closed span {
+  position: sticky;
+  top: 6px;
+  display: inline-block;
+  margin: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.sched-block.is-after-hours { box-shadow: inset 0 0 0 2px var(--danger); }
+
+/* Fewer alerts: the rest of the list and the not-urgent expiries are one quiet line */
+.panel-more { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--primary); }
+.panel-note { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
