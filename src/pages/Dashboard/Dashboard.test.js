@@ -39,7 +39,9 @@ test('the schedule shows the week; a click opens the visit with the patient\'s a
   await login('doctor', '1234', 'doctor');
   renderDashboard();
   expect(screen.getByRole('button', { name: 'Week', pressed: true })).toBeInTheDocument();
-  // Seed data: Anna Müller (Penicillin allergy) has an ankle review tomorrow
+  // Seed data: Anna Müller (Penicillin allergy) has an ankle review tomorrow.
+  // The week runs Monday to Sunday: on a Sunday, tomorrow is in the next week.
+  if (new Date().getDay() === 0) fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
   fireEvent.click(screen.getByRole('button', { name: /10:00 AM Anna Müller – Waiting/ }));
   const panel = screen.getByRole('complementary', { name: 'Selected visit' });
   expect(within(panel).getByText('Ankle swelling review')).toBeInTheDocument();
