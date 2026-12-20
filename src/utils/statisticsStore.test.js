@@ -41,4 +41,14 @@ describe('with the backend: the figures come from the database', () => {
   };
   let api;
   afterEach(() => api.stop());
+
+  test('the doctor loads /api/statistics/monthly – not the visits kept in the browser', async () => {
+    sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'doctor', role: 'doctor' }));
+    api = fakeBackend({ 'GET /api/statistics/monthly': fromDatabase });
+    const s = await loadMonthlyStats('2026-12');
+    expect(api.calls[0].path).toBe('/api/statistics/monthly?month=2026-12');
+    expect(s.totalCases).toBe(19);
+    expect(s.emergencies).toBe(9);
+    expect(s.byPatientType[0]).toEqual({ label: 'Guest', count: 15, percent: 78.9 });
+  });
 });
