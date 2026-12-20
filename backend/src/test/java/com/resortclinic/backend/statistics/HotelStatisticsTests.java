@@ -72,4 +72,10 @@ class HotelStatisticsTests {
                 .andExpect(jsonPath("$.ownHotel").value("Sunrise Resort"))
                 .andExpect(jsonPath("$.ownHotelCases").isNumber());
     }
+
+    @Test
+    void clinicStaffUseTheirOwnStatisticsPage() throws Exception {
+        mockMvc.perform(get("/api/hotel/statistics").header("Authorization", tokens.nurse()))
+                .andExpect(status().isForbidden());
+    }
 }
