@@ -26,5 +26,10 @@ public class RoomStatistics {
 
     public record Room(String room, String hotel, long guests, long clinicPatients, long visits, long emergencies,
                        long appointments, long missed) {
+
+        /** Somebody in this room used the clinic this month (a visit, an emergency, an appointment or the portal). */
+        public boolean usedClinic() {
+            return clinicPatients + visits + emergencies + appointments > 0;
+        }
     }
 }
