@@ -16,3 +16,10 @@ test('the clinic sees only rooms whose guests used the clinic, and no hotel gues
   expect(screen.getByRole('columnheader', { name: 'Patients' })).toBeInTheDocument();
   expect(screen.queryByLabelText(/Only rooms with clinic activity/)).not.toBeInTheDocument();
 });
+
+test('the hotel still sees every room with its guests', () => {
+  render(<RoomStats month="2026-12" />);
+  expect(screen.getByRole('columnheader', { name: 'Guests' })).toBeInTheDocument();
+  screen.getByLabelText(/Only rooms with clinic activity/).click();
+  expect(screen.getByText('CB-101')).toBeInTheDocument();
+});
