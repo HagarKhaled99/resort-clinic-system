@@ -13,3 +13,8 @@ import { getEncounters } from './encounterStore';
 import { getFollowUps } from './followUpStore';
 import { getEmergencyAlerts } from './emergencyStorage';
 import { HOTELS } from './hotel';
+
+const monthEnd = (month) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+};
