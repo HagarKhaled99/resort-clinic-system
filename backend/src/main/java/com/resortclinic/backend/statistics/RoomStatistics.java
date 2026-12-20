@@ -43,4 +43,20 @@ public class RoomStatistics {
 
     private record Stay(String room, String hotel, Long patientId, LocalDate from, LocalDate to) {
     }
+
+    private static final class Counts {
+        final String room;
+        final String hotel;
+        long guests;
+        final Set<Long> patients = new HashSet<>();
+        long visits;
+        long emergencies;
+        long appointments;
+        long missed;
+
+        Counts(String room, String hotel) {
+            this.room = room;
+            this.hotel = hotel;
+        }
+    }
 }
