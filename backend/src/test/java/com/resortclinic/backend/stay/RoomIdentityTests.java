@@ -240,6 +240,40 @@ class RoomIdentityTests {
     }
 
     @Test
+    void visitReportsShowTheConfirmedDiagnosisMedicinesInstructionsAndFollowUpOnlyWithThePin() throws Exception {
+        String verified = setUp(nora, "1977-12-01", "SE7712001", "1234").andReturn().getResponse().getContentAsString();
+        String noraToken = JsonPath.read(verified, "$.token");
+        Number patient = JsonPath.read(verified, "$.patientId");
+        // the visit is started from Nora's own booking, which is then linked to the visit as well
+        Number booking = JsonPath.read(mockMvc.perform(post("/api/appointments").header("Authorization", room)
+                        .header("X-Patient-Id", patient.toString()).header("X-Identity-Token", noraToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"" + TODAY.plusDays(1) + "\",\"time\":\"10:00\",\"reason\":\"Sore throat\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"patientId":%d,"complaint":"Sore throat","classification":"Respiratory","diagnosis":"Pharyngitis",
+                                 "diagnosisStatus":"CONFIRMED","treatment":"Rest","instructions":"Drink warm fluids",
+                                 "notes":"internal note","examination":"red throat","fromFollowUpId":%d,
+                                 "followUp":{"date":"%s","time":"09:30","reason":"Throat check"}}"""
+                                .formatted(patient.longValue(), booking.longValue(), TODAY.plusDays(2))))
+                .andExpect(status().isCreated());
+        // without the PIN: nothing
+        mockMvc.perform(get("/api/patients/me/visit-reports").header("Authorization", room).header("X-Patient-Id", patient.toString()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/patients/me/visit-reports").header("Authorization", room).header("X-Patient-Id", patient.toString())
+                        .header("X-Identity-Token", noraToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].diagnosis").value("Pharyngitis"))
+                .andExpect(jsonPath("$[0].diagnosisFinal").value(true))
+                .andExpect(jsonPath("$[0].instructions").value("Drink warm fluids"))
+                .andExpect(jsonPath("$[0].followUpReason").value("Throat check"))   // the planned follow-up, not the booking
+                .andExpect(jsonPath("$[0].followUpDate").value(TODAY.plusDays(2).toString()))
+                .andExpect(jsonPath("$[0].notes").doesNotExist())
+                .andExpect(jsonPath("$[0].examination").doesNotExist());
+    }
+
+    @Test
     void bookingForAnotherAdultNeedsTheirPin() throws Exception {
         Number erikPatient = JsonPath.read(mockMvc.perform(post("/api/room/guests/" + erik + "/clinic").header("Authorization", room))
                 .andReturn().getResponse().getContentAsString(), "$.id");
