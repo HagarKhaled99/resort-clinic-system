@@ -36,4 +36,25 @@ class RoomStatisticsTests {
 
     private long anna;
     private long hans;
+
+    @BeforeEach
+    void twoRoomsAndAGuestWhoMoved() {
+        anna = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Anna Müller'", Long.class);
+        hans = jdbc.queryForObject("SELECT MIN(id) FROM patients WHERE id <> ?", Long.class, anna);
+        // Anna: SR-901 from 1 to 10 March, then SR-902 from 10 to 20 March; Hans: SR-902 the whole month
+        stay(anna, "SR-901", "Sunrise Resort", "2031-03-01", "2031-03-09");
+        stay(anna, "SR-902", "Sunrise Resort", "2031-03-10", "2031-03-20");
+        stay(hans, "SR-902", "Sunrise Resort", "2031-03-01", "2031-03-31");
+        stay(null, "SR-902", "Sunrise Resort", "2031-03-01", "2031-03-31");           // his child: never used the clinic
+        stay(null, "CB-903", "Coral Bay Hotel", "2031-03-05", "2031-03-12");
+        stay(anna, "SR-899", "Sunrise Resort", "2031-01-01", "2031-01-10");           // another month: not counted
+
+        visit(anna, "2031-03-03 10:00:00");   // in SR-901
+        visit(anna, "2031-03-15 18:30:00");   // in SR-902
+        visit(hans, "2031-03-16 09:00:00");   // in SR-902
+        jdbc.update("INSERT INTO emergency_alerts (type, location, reporter_role, reporter_patient_id, created_at)"
+                + " VALUES ('Fall', 'pool', 'PATIENT', ?, TIMESTAMP '2031-03-12 20:00:00')", anna);  // in SR-902
+        jdbc.update("INSERT INTO follow_ups (patient_id, source, appointment_date, appointment_time, reason, status)"
+                + " VALUES (?, 'STAFF', DATE '2031-03-05', TIME '10:00:00', 'x', 'MISSED')", anna);  // in SR-901
+    }
 }
