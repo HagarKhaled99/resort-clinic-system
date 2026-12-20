@@ -11,26 +11,6 @@
 
 export const OTHER = 'Other (specify)';
 
-// Classification names must match caseClassifications in mockData.js.
-export const commonComplaints = [
-  { label: 'Abdominal pain', classification: 'Gastrointestinal' },
-  { label: 'Diarrhoea / vomiting', classification: 'Gastrointestinal' },
-  { label: 'Sore throat / cough', classification: 'Respiratory' },
-  { label: 'Fever', classification: 'Respiratory' },
-  { label: 'Shortness of breath', classification: 'Respiratory' },
-  { label: 'Chest pain', classification: 'Cardiac' },
-  { label: 'High blood pressure', classification: 'Cardiac' },
-  { label: 'Sunburn', classification: 'Heat-related' },
-  { label: 'Dizziness after heat / sun', classification: 'Heat-related' },
-  { label: 'Rash / itching', classification: 'Skin & Allergy' },
-  { label: 'Insect bite / jellyfish sting', classification: 'Skin & Allergy' },
-  { label: 'Fall / sprain', classification: 'Injury / Trauma' },
-  { label: 'Cut / wound', classification: 'Injury / Trauma' },
-  { label: 'Ear pain', classification: 'Other' },
-  { label: 'Eye redness / pain', classification: 'Other' },
-  { label: OTHER, classification: 'Other' },
-];
-
 export const examinationOptions = {
   chest: ['Clear, equal air entry', 'Wheeze', 'Crackles', 'Reduced air entry', OTHER],
   heart: ['S1 + S2 normal, no murmur', 'Tachycardia', 'Irregular rhythm', 'Murmur', OTHER],
@@ -69,12 +49,3 @@ export const dispositionOptions = [
   'Referred to hospital',
 ];
 
-// Number inputs (not dropdowns) with sensible limits for validation.
-export const vitalSignLimits = {
-  systolic: { label: 'BP systolic (mmHg)', min: 50, max: 260 },
-  diastolic: { label: 'BP diastolic (mmHg)', min: 30, max: 160 },
-  pulse: { label: 'Pulse (bpm)', min: 20, max: 250 },
-  temperature: { label: 'Temp (°C)', min: 30, max: 44, step: 0.1 },
-  respiratoryRate: { label: 'Resp. rate (/min)', min: 5, max: 60 },
-  oxygenSaturation: { label: 'SpO₂ (%)', min: 50, max: 100 },
-};

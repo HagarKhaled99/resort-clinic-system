@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { patients, visits, getPatient, todayISO, caseClassifications } from "../../data/mockData";
+import { todayISO, caseClassifications } from "../../data/mockData";
+import { getPatients, getPatient } from "../../utils/patientStore";
+import { addEncounter, getEncountersOnDate, submitEncounter, updateEncounter } from "../../utils/encounterStore";
+import { getAvailableMedications, getUsableStock, dispense, syncMedications } from "../../utils/medicationStore";
+import { isBackendEnabled } from "../../utils/api";
+import useClinicData from "../../utils/useClinicData";
+import { addFollowUp, completeFollowUp, getFollowUp, isSlotTaken, syncFollowUps } from "../../utils/followUpStore";
+import { allergyWarning, hasAllergy } from "../../utils/allergyCheck";
+import { formatAge } from "../../utils/age";
+import { getCurrentUser, isDoctor } from "../../utils/auth";
 import {
   examinationOptions,
   diagnosesByClassification,
@@ -8,7 +17,7 @@ import {
   dispositionOptions,
   OTHER,
 } from "../../data/encounterOptions";
-import { EncounterIcon, AlertIcon, ClockIcon, PinIcon } from "../../components/Icons";
+import { EncounterIcon, AlertIcon, ClockIcon, PinIcon, ChevronDownIcon } from "../../components/Icons";
 import "./Encounter.css";
 
 const SYMPTOMS = [
@@ -76,13 +85,16 @@ const emptyForm = {
   followUpReason: "",
 };
 
-const hasAllergy = (a) => a && String(a).toLowerCase() !== "none";
 const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
-const hasVitals = (v) =>
-  v.systolic || v.diastolic || v.pulse || v.temperature ||
-  v.respiratoryRate || v.oxygenSaturation || v.weight;
+const VITAL_FIELDS = ["systolic", "diastolic", "pulse", "temperature", "respiratoryRate", "oxygenSaturation", "weight"];
+const pickVitals = (f) => Object.fromEntries(VITAL_FIELDS.filter((k) => f[k] !== "").map((k) => [k, f[k]]));
+// The follow-up planned in a visit: saved on the visit (demo) or looked up by its id (database)
+const plannedOf = (v) => v.plannedFollowUp || (v.plannedFollowUpId ? getFollowUp(v.plannedFollowUpId) : null);
+const hasVitals = (v) => v && VITAL_FIELDS.some((k) => v[k]);
+
+const emptyRx = { medicationId: "", quantity: "", dose: "", frequency: "", durationDays: "" };
 
 const buildComplaint = (f) =>
   [f.symptoms.join(", "), f.complaintExtra.trim()].filter(Boolean).join(" — ");
@@ -108,18 +120,50 @@ const buildExamination = (f) => {
   return parts.join("; ");
 };
 
+/**
+ * One part of the visit form. The arrow next to the title opens or closes it, so the doctor
+ * finds the part she needs quickly. Closed parts keep what was typed in them.
+ */
+function Section({ title, open, onToggle, children }) {
+  const id = `enc-sec-${title.replace(/[^a-z]+/gi, "-").toLowerCase()}`;
+  return (
+    <fieldset className={`enc-section${open ? "" : " is-closed"}`}>
+      <legend>
+        <button type="button" className="enc-section-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <ChevronDownIcon size={16} />
+          {title}
+        </button>
+      </legend>
+      <div className="enc-section-body" id={id} hidden={!open}>
+        {children}
+      </div>
+    </fieldset>
+  );
+}
+
 function Encounter() {
   const [searchParams] = useSearchParams();
   const [patientId, setPatientId] = useState(searchParams.get("patient") || "");
+  // Opened with "Start visit" on the Follow-Ups page: this visit completes that follow-up
+  const [fromFollowUpId, setFromFollowUpId] = useState(searchParams.get("followUp") || "");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [symptomQuery, setSymptomQuery] = useState("");
   const [form, setForm] = useState(emptyForm);
-  const [sessionVisits, setSessionVisits] = useState([]);
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [rx, setRx] = useState(emptyRx);
+  const [rxError, setRxError] = useState("");
+  const [, setSavedCount] = useState(0); // re-read today's list after a save
   const [message, setMessage] = useState({ text: "", type: "" });
+  const [saving, setSaving] = useState(false);
+  useClinicData(); // backend on: draw again when patients, stock or visits arrive from the database
 
+  const doctor = isDoctor(); // only the doctor creates encounters (role table)
   const today = todayISO();
-  const selectedPatient = patients.find((p) => String(p.id) === String(patientId));
+  const patients = getPatients();
+  const selectedPatient = getPatient(patientId);
+  const fromFollowUp = fromFollowUpId ? getFollowUp(fromFollowUpId) : null;
+  const availableMeds = getAvailableMedications();
 
   const matches = patients.filter((p) => {
     const q = query.trim().toLowerCase();
@@ -131,10 +175,7 @@ function Encounter() {
     );
   });
 
-  const todaysVisits = [
-    ...sessionVisits,
-    ...visits.filter((v) => v.date === today),
-  ];
+  const todaysVisits = getEncountersOnDate(today);
 
   const visibleSymptoms = SYMPTOMS.filter((s) =>
     s.toLowerCase().includes(symptomQuery.trim().toLowerCase())
@@ -151,6 +192,7 @@ function Encounter() {
 
   const clearPatient = () => {
     setPatientId("");
+    setFromFollowUpId("");
     setQuery("");
     setOpen(true);
   };
@@ -187,52 +229,144 @@ function Encounter() {
   const handleClassification = (e) =>
     setForm({ ...form, classification: e.target.value, diagnosis: "", diagnosisOther: "" });
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!selectedPatient) {
-      setMessage({ text: "Please select a patient first.", type: "error" });
-      return;
-    }
-    const complaint = buildComplaint(form);
-    if (!complaint) {
-      setMessage({ text: "Select at least one symptom or describe the complaint.", type: "error" });
-      return;
-    }
-    const finalDiagnosis =
-      form.diagnosis === OTHER ? form.diagnosisOther.trim() : form.diagnosis;
-    const followUp = form.needsFollowUp === "yes";
+  // ---------- Prescription box (TA comments 7 and 9) ----------
+  const rxMed = availableMeds.find((m) => String(m.id) === String(rx.medicationId));
+  const rxWarning = selectedPatient && rxMed ? allergyWarning(selectedPatient.allergies, rxMed.name) : "";
 
-    setSessionVisits([
-      {
-        ...form,
-        complaint,
-        history: buildHistory(form),
-        examination: buildExamination(form),
-        diagnosis: finalDiagnosis,
-        instructions: [...form.procedures, form.instructionsExtra.trim()]
-          .filter(Boolean)
-          .join(", "),
-        followUpDate: followUp ? form.followUpDate : "",
-        followUpTime: followUp ? form.followUpTime : "",
-        followUpReason: followUp ? form.followUpReason.trim() : "",
-        id: `new-${Date.now()}`,
-        patientId: selectedPatient.id,
-        date: today,
-        time: new Date().toTimeString().slice(0, 5),
-        status: "In progress",
-        isNew: true,
-      },
-      ...sessionVisits,
-    ]);
+  const addPrescription = () => {
+    const qty = Number(rx.quantity);
+    if (!rxMed) return setRxError("Choose a medicine from the inventory.");
+    if (!Number.isInteger(qty) || qty < 1) return setRxError("Enter the quantity (units).");
+    const alreadyPrescribed = prescriptions
+      .filter((p) => String(p.medicationId) === String(rxMed.id))
+      .reduce((sum, p) => sum + p.quantity, 0);
+    if (qty + alreadyPrescribed > rxMed.available) {
+      return setRxError(`Only ${rxMed.available} units of ${rxMed.name} in stock.`);
+    }
+    setPrescriptions([...prescriptions, {
+      medicationId: rxMed.id, name: rxMed.name, quantity: qty, dose: rx.dose.trim(),
+      frequency: rx.frequency.trim(), durationDays: rx.durationDays ? Number(rx.durationDays) : "",
+      warning: rxWarning,
+    }]);
+    setRx(emptyRx);
+    return setRxError("");
+  };
+
+  const removePrescription = (index) => setPrescriptions(prescriptions.filter((_, i) => i !== index));
+
+  // Parts of the form the doctor closed (all open at the start)
+  const [closed, setClosed] = useState(() => new Set());
+  const toggleSection = (title) => setClosed((now) => {
+    const next = new Set(now);
+    if (next.has(title)) next.delete(title);
+    else next.add(title);
+    return next;
+  });
+  const SECTION_TITLES = ["Chief complaint", "History of present illness", "Vital signs (optional)", "Examination", "Classification & diagnosis", "Treatment & instructions", "Follow-up"];
+
+  // A message about a missing field: open every part so the field can be seen
+  const fail = (text) => {
+    setClosed(new Set());
+    setMessage({ text, type: "error" });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!doctor) return fail("Only the doctor can save a visit.");
+    if (!selectedPatient) return fail("Please select a patient first.");
+    const complaint = buildComplaint(form);
+    if (!complaint) return fail("Select at least one symptom or describe the complaint.");
+    if (!form.classification) return fail("Choose the case classification.");
+    const finalDiagnosis = form.diagnosis === OTHER ? form.diagnosisOther.trim() : form.diagnosis;
+    if (!finalDiagnosis) return fail("Choose or describe the diagnosis.");
+
+    const followUp = form.needsFollowUp === "yes";
+    if (followUp) {
+      if (!form.followUpDate || !form.followUpTime || !form.followUpReason.trim()) {
+        return fail("Follow-up: enter the date, time and reason.");
+      }
+      if (isSlotTaken(form.followUpDate, form.followUpTime)) {
+        return fail(`The follow-up time ${form.followUpDate} ${form.followUpTime} is already booked. Choose another time.`);
+      }
+    }
+    // Check the whole prescription first, so that nothing is taken from stock if one line fails
+    for (const p of prescriptions) {
+      const total = prescriptions.filter((x) => x.medicationId === p.medicationId).reduce((s2, x) => s2 + x.quantity, 0);
+      if (total > getUsableStock(p.medicationId)) return fail(`Not enough ${p.name} in stock any more.`);
+    }
+
+    const user = getCurrentUser();
+    const visit = {
+      patientId: selectedPatient.id,
+      doctor: user?.name,
+      complaint,
+      history: buildHistory(form),
+      vitals: pickVitals(form),
+      examination: buildExamination(form),
+      classification: form.classification,
+      diagnosis: finalDiagnosis,
+      diagnosisStatus: form.diagnosisStatus,
+      investigation: form.investigation,
+      disposition: form.disposition,
+      treatment: form.treatment.trim(),
+      instructions: [...form.procedures, form.instructionsExtra.trim()].filter(Boolean).join(", "),
+      prescriptions: prescriptions.map(({ warning, ...p }) => p),
+      status: "Completed",
+    };
+
+    if (isBackendEnabled()) {
+      // ONE request: visit + stock + planned follow-up + completed follow-up, all or nothing (database transaction)
+      setSaving(true);
+      try {
+        await submitEncounter(visit, {
+          followUp: followUp ? { date: form.followUpDate, time: form.followUpTime, reason: form.followUpReason.trim() } : null,
+          fromFollowUpId: fromFollowUp?.id,
+        });
+        await Promise.all([syncMedications(), syncFollowUps("staff")]);
+      } catch (error) {
+        setSaving(false);
+        return fail(error.message);
+      }
+      setSaving(false);
+    } else {
+      // Demo mode (no backend): the same steps, one after the other, in this browser
+      const encounter = addEncounter(visit);
+
+      // Prescribing reduces the stock (earliest-expiring batch first) – TA comment 7
+      prescriptions.forEach((p) => dispense(p.medicationId, p.quantity, { user: user?.name, encounterId: encounter.id }));
+
+      const links = {};
+      if (followUp) {
+        // Saved ONCE, in the shared follow-up list (TA comment 5)
+        const result = addFollowUp({
+          patientId: selectedPatient.id, date: form.followUpDate, time: form.followUpTime,
+          reason: form.followUpReason, source: "ENCOUNTER", encounterId: encounter.id,
+        });
+        if (result.ok) links.plannedFollowUp = { id: result.followUp.id, date: form.followUpDate, time: form.followUpTime, reason: form.followUpReason.trim() };
+      }
+      if (fromFollowUp) {
+        completeFollowUp(fromFollowUp.id, encounter.id);
+        links.followUpId = fromFollowUp.id;
+      }
+      if (Object.keys(links).length) updateEncounter(encounter.id, links);
+    }
+
     setForm(emptyForm);
+    setPrescriptions([]);
+    setRx(emptyRx);
+    setFromFollowUpId("");
     setSymptomQuery("");
-    setMessage({ text: "Encounter saved successfully.", type: "success" });
+    setSavedCount((n) => n + 1);
+    return setMessage({
+      text: `Visit saved${prescriptions.length ? " – stock updated" : ""}${followUp ? " – follow-up planned" : ""}${fromFollowUp ? " – follow-up completed" : ""}.`,
+      type: "success",
+    });
   };
 
   return (
     <div className="enc-page">
       <section className="enc-head">
-        <h2>Clinical Encounter</h2>
+        <h2>Visits</h2>
         <p>Record complaint, history, examination, diagnosis and treatment.</p>
       </section>
 
@@ -240,7 +374,7 @@ function Encounter() {
         {/* ---------- Form ---------- */}
         <form className="card enc-panel enc-form" onSubmit={handleSubmit}>
           <header className="enc-panel-head">
-            <h3><EncounterIcon size={18} /> New encounter</h3>
+            <h3><EncounterIcon size={18} /> New visit</h3>
           </header>
 
           {/* ---------- Patient bar (stays visible while scrolling) ---------- */}
@@ -253,7 +387,9 @@ function Encounter() {
                   <span className="enc-avatar">{initials(selectedPatient.name)}</span>
                   <div className="enc-selected-main">
                     <strong>{selectedPatient.name}</strong>
-                    <span>Room {selectedPatient.room} · {selectedPatient.nationality}</span>
+                    <span>
+                      {formatAge(selectedPatient.dateOfBirth)} · Room {selectedPatient.room} · {selectedPatient.nationality}
+                    </span>
                   </div>
                   <button type="button" className="btn btn-outline" onClick={clearPatient}>
                     Change
@@ -299,6 +435,13 @@ function Encounter() {
               )}
             </div>
 
+            {fromFollowUp && (
+              <p className="enc-followup-link">
+                Follow-up visit: {fromFollowUp.reason} ({fromFollowUp.date} {fromFollowUp.time}).
+                Saving this visit marks the follow-up as completed.
+              </p>
+            )}
+
             {selectedPatient && hasAllergy(selectedPatient.allergies) && (
               <div className="enc-alert">
                 <AlertIcon size={18} />
@@ -310,9 +453,13 @@ function Encounter() {
             )}
           </div>
 
+          <div className="enc-sections-bar">
+            <button type="button" className="enc-link" onClick={() => setClosed(new Set())}>Open all</button>
+            <button type="button" className="enc-link" onClick={() => setClosed(new Set(SECTION_TITLES))}>Close all</button>
+          </div>
+
           {/* ---------- 1. Chief complaint ---------- */}
-          <fieldset className="enc-section">
-            <legend>Chief complaint</legend>
+          <Section title="Chief complaint" open={!closed.has("Chief complaint")} onToggle={() => toggleSection("Chief complaint")}>
             <input
               type="search"
               placeholder="Search symptoms..."
@@ -340,11 +487,10 @@ function Encounter() {
               Additional complaints (optional)
               <input name="complaintExtra" value={form.complaintExtra} onChange={handleChange} />
             </label>
-          </fieldset>
+          </Section>
 
           {/* ---------- 2. History ---------- */}
-          <fieldset className="enc-section">
-            <legend>History of present illness</legend>
+          <Section title="History of present illness" open={!closed.has("History of present illness")} onToggle={() => toggleSection("History of present illness")}>
             <div className="enc-grid enc-grid-2">
               <label>
                 Onset
@@ -389,11 +535,10 @@ function Encounter() {
               Additional history (optional)
               <textarea name="historyExtra" value={form.historyExtra} onChange={handleChange} />
             </label>
-          </fieldset>
+          </Section>
 
           {/* ---------- Vital signs ---------- */}
-          <fieldset className="enc-section">
-            <legend>Vital signs (optional)</legend>
+          <Section title="Vital signs (optional)" open={!closed.has("Vital signs (optional)")} onToggle={() => toggleSection("Vital signs (optional)")}>
             <div className="enc-grid">
               <label>
                 BP systolic (mmHg)
@@ -437,11 +582,10 @@ function Encounter() {
                        value={form.weight} onChange={handleChange} />
               </label>
             </div>
-          </fieldset>
+          </Section>
 
           {/* ---------- 3. Examination ---------- */}
-          <fieldset className="enc-section">
-            <legend>Examination</legend>
+          <Section title="Examination" open={!closed.has("Examination")} onToggle={() => toggleSection("Examination")}>
             <div className="enc-grid enc-grid-2">
               {EXAM_SYSTEMS.map(({ key, label }) => (
                 <div key={key} className="enc-exam-item">
@@ -487,11 +631,10 @@ function Encounter() {
               <input name="local" placeholder="Local examination findings"
                      value={form.local} onChange={handleChange} />
             </label>
-          </fieldset>
+          </Section>
 
           {/* ---------- 4. Classification & diagnosis ---------- */}
-          <fieldset className="enc-section">
-            <legend>Classification & diagnosis</legend>
+          <Section title="Classification & diagnosis" open={!closed.has("Classification & diagnosis")} onToggle={() => toggleSection("Classification & diagnosis")}>
 
             <label>
               Classification
@@ -530,11 +673,10 @@ function Encounter() {
                 required
               />
             )}
-          </fieldset>
+          </Section>
 
           {/* ---------- 5. Treatment ---------- */}
-          <fieldset className="enc-section">
-            <legend>Treatment & instructions</legend>
+          <Section title="Treatment & instructions" open={!closed.has("Treatment & instructions")} onToggle={() => toggleSection("Treatment & instructions")}>
 
             <div className="enc-grid enc-grid-2">
               <label>
@@ -557,8 +699,59 @@ function Encounter() {
               </label>
             </div>
 
+            {/* ---------- Prescription box: linked to the medication inventory ---------- */}
+            <div className="enc-rx">
+              <span className="enc-label">Prescription (from the clinic stock)</span>
+              <div className="enc-grid enc-rx-grid">
+                <label>
+                  Medicine
+                  <select value={rx.medicationId} onChange={(e) => setRx({ ...rx, medicationId: e.target.value })}>
+                    <option value="">Select…</option>
+                    {availableMeds.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name} ({m.available} left)</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Quantity (units)
+                  <input type="number" min="1" value={rx.quantity} onChange={(e) => setRx({ ...rx, quantity: e.target.value })} />
+                </label>
+                <label>
+                  Dose
+                  <input placeholder="e.g. 500 mg" value={rx.dose} onChange={(e) => setRx({ ...rx, dose: e.target.value })} />
+                </label>
+                <label>
+                  Frequency
+                  <input placeholder="e.g. 3x daily" value={rx.frequency} onChange={(e) => setRx({ ...rx, frequency: e.target.value })} />
+                </label>
+                <label>
+                  Days
+                  <input type="number" min="1" value={rx.durationDays} onChange={(e) => setRx({ ...rx, durationDays: e.target.value })} />
+                </label>
+                <button type="button" className="btn btn-outline enc-rx-add" onClick={addPrescription}>
+                  Add medicine
+                </button>
+              </div>
+              {rxWarning && <p className="enc-warn enc-rx-warning" role="alert">⚠ {rxWarning}</p>}
+              {rxError && <p className="enc-message error">{rxError}</p>}
+
+              {prescriptions.length > 0 && (
+                <ul className="enc-rx-list">
+                  {prescriptions.map((p, i) => (
+                    <li key={`${p.medicationId}-${i}`}>
+                      <strong>{p.name}</strong> × {p.quantity}
+                      {p.dose && <> · {p.dose}</>}{p.frequency && <> · {p.frequency}</>}
+                      {p.durationDays && <> · {p.durationDays} days</>}
+                      {p.warning && <span className="badge badge-danger">Allergy warning</span>}
+                      <button type="button" className="enc-link" onClick={() => removePrescription(i)}>Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
             <label>
-              Treatment / medication
+              Other treatment notes (optional)
               <textarea name="treatment" value={form.treatment} onChange={handleChange} />
             </label>
 
@@ -581,11 +774,10 @@ function Encounter() {
               Additional instructions (optional)
               <textarea name="instructionsExtra" value={form.instructionsExtra} onChange={handleChange} />
             </label>
-          </fieldset>
+          </Section>
 
           {/* ---------- 6. Follow-up ---------- */}
-          <fieldset className="enc-section">
-            <legend>Follow-up</legend>
+          <Section title="Follow-up" open={!closed.has("Follow-up")} onToggle={() => toggleSection("Follow-up")}>
             <span className="enc-label">Does the patient require a follow-up?</span>
             <div className="enc-radios">
               <label className="enc-radio">
@@ -620,21 +812,24 @@ function Encounter() {
                 </label>
               </>
             )}
-          </fieldset>
+          </Section>
 
-          <button type="submit" className="btn btn-primary">Save encounter</button>
+          {!doctor && (
+            <p className="enc-message error">Only the doctor can save a visit. Nurses can prepare the form and hand over.</p>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={!doctor || saving}>{saving ? "Saving…" : "Save visit"}</button>
           {message.text && <p className={`enc-message ${message.type}`}>{message.text}</p>}
         </form>
 
-        {/* ---------- Today's encounters ---------- */}
+        {/* ---------- Today's visits ---------- */}
         <article className="card enc-panel">
           <header className="enc-panel-head">
-            <h3><ClockIcon size={18} /> Today's encounters</h3>
+            <h3><ClockIcon size={18} /> Today's visits</h3>
             <span className="badge badge-muted">{todaysVisits.length}</span>
           </header>
 
           {todaysVisits.length === 0 ? (
-            <p className="enc-empty">No encounters today.</p>
+            <p className="enc-empty">No visits today.</p>
           ) : (
             <ul className="enc-list">
               {todaysVisits.map((v) => {
@@ -647,18 +842,18 @@ function Encounter() {
                         <PinIcon size={13} /> Room {p?.room} · {v.time}
                       </span>
                       <span className="enc-complaint">{v.complaint}</span>
-                      {v.isNew && (
+                      {(v.history || hasVitals(v.vitals) || v.prescriptions?.length > 0) && (
                         <div className="enc-details">
                           {v.history && <p><b>History:</b> {v.history}</p>}
-                          {hasVitals(v) && (
+                          {hasVitals(v.vitals) && (
                             <p>
                               <b>Vitals:</b>{" "}
-                              {(v.systolic || v.diastolic) && <>BP {v.systolic || "?"}/{v.diastolic || "?"}</>}
-                              {v.pulse && <> · Pulse {v.pulse}</>}
-                              {v.temperature && <> · Temp {v.temperature}°C</>}
-                              {v.respiratoryRate && <> · RR {v.respiratoryRate}</>}
-                              {v.oxygenSaturation && <> · SpO₂ {v.oxygenSaturation}%</>}
-                              {v.weight && <> · Weight {v.weight} kg</>}
+                              {(v.vitals.systolic || v.vitals.diastolic) && <>BP {v.vitals.systolic || "?"}/{v.vitals.diastolic || "?"}</>}
+                              {v.vitals.pulse && <> · Pulse {v.vitals.pulse}</>}
+                              {v.vitals.temperature && <> · Temp {v.vitals.temperature}°C</>}
+                              {v.vitals.respiratoryRate && <> · RR {v.vitals.respiratoryRate}</>}
+                              {v.vitals.oxygenSaturation && <> · SpO₂ {v.vitals.oxygenSaturation}%</>}
+                              {v.vitals.weight && <> · Weight {v.vitals.weight} kg</>}
                             </p>
                           )}
                           {v.examination && <p><b>Examination:</b> {v.examination}</p>}
@@ -668,13 +863,18 @@ function Encounter() {
                           </p>
                           {v.investigation && <p><b>Investigations:</b> {v.investigation}</p>}
                           {v.disposition && <p><b>Management:</b> {v.disposition}</p>}
+                          {v.prescriptions?.length > 0 && (
+                            <p>
+                              <b>Prescription:</b>{" "}
+                              {v.prescriptions.map((p) => `${p.name} × ${p.quantity}${p.dose ? ` (${p.dose}${p.frequency ? `, ${p.frequency}` : ""})` : ""}`).join("; ")}
+                            </p>
+                          )}
                           {v.treatment && <p><b>Treatment:</b> {v.treatment}</p>}
                           {v.instructions && <p><b>Instructions:</b> {v.instructions}</p>}
-                          {v.followUpDate && (
+                          {plannedOf(v) && (
                             <p>
-                              <b>Follow-up:</b> {v.followUpDate}
-                              {v.followUpTime && <> at {v.followUpTime}</>}
-                              {v.followUpReason && <> — {v.followUpReason}</>}
+                              <b>Follow-up:</b> {plannedOf(v).date} at {plannedOf(v).time}
+                              {plannedOf(v).reason && <> — {plannedOf(v).reason}</>}
                             </p>
                           )}
                         </div>
