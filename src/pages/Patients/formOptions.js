@@ -64,7 +64,30 @@ export const DIAL_CODES = [...byDial.entries()]
 export const findCountry = (nationality = "") =>
   COUNTRIES.find((c) => c.nationality.toLowerCase() === nationality.trim().toLowerCase());
 
-export const AGES = Array.from({ length: 121 }, (_, i) => i);
+// Age is never typed (TA comment 3) – it is calculated from the date of birth (src/utils/age.js).
+
+// Number of digits after the country code for common guest countries; others: 6 to 12 digits.
+const PHONE_DIGITS = {
+  "+20": [10], "+49": [10, 11], "+7": [10], "+44": [10], "+39": [9, 10], "+48": [9],
+  "+380": [9], "+420": [9], "+33": [9], "+34": [9], "+31": [9], "+43": [10, 11, 12], "+1": [10],
+};
+
+/** The phone number must match the country code format (e.g. Egypt +20: 10 digits). */
+export const isValidPhone = (code, number = "") => {
+  if (!number) return true; // phone is optional
+  if (!code) return false;
+  const digits = String(number).replace(/\D/g, "");
+  const allowed = PHONE_DIGITS[code];
+  return allowed ? allowed.includes(digits.length) : digits.length >= 6 && digits.length <= 12;
+};
+
+export const phoneHint = (code) => {
+  const allowed = PHONE_DIGITS[code];
+  return allowed ? `${allowed.join(" or ")} digits after ${code}` : "6 to 12 digits";
+};
+
+// Places of stay already known to the clinic (the nurse can type a new one)
+export const PLACES_OF_STAY = ["Sunrise Resort", "Coral Bay Hotel", "Desert Rose Hotel", "Staff housing"];
 
 // "+20 100 123 4567" -> { code: "+20", number: "1001234567" }
 const CODES_LONGEST_FIRST = [...new Set(COUNTRIES.map((c) => c.dial))].sort(
