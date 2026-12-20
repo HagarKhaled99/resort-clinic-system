@@ -90,7 +90,7 @@ test('"Forgot password?" sends a reset request that the doctor sees', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
   fireEvent.change(screen.getByLabelText('Username or room number'), { target: { value: 'nurse' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
-  expect(await screen.findByRole('status')).toHaveTextContent(/sent to the clinic/i);
+  expect(await screen.findByRole('status')).toHaveTextContent(/request was sent/i);
   // the user sees what happens next, and can go back to the sign-in
   expect(screen.getByText(/6-digit temporary password/i)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
