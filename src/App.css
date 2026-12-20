@@ -33,6 +33,7 @@
   --danger-soft: #f8e6e2;
   --danger-ink: #93332c;
   --palm: #2e7a4f;
+  --on-palm: #ffffff;
   --palm-soft: #e2f1e7;
   --palm-ink: #23603d;
   --orchid: #6c4596;
@@ -69,6 +70,7 @@
   --danger-soft: #3d1a18;
   --danger-ink: #f0b0a8;
   --palm: #7ccb98;
+  --on-palm: #0f2418;
   --palm-soft: #18301f;
   --palm-ink: #a6dcb8;
   --orchid: #c7a3e8;
@@ -240,6 +242,9 @@ code, .mono {
 .badge-orchid  { background: var(--orchid-soft); color: var(--orchid-ink); }
 .badge-muted   { background: var(--surface-sunken); color: var(--ink-muted); }
 
+/* The red * of a field that must be filled (all forms use this one class) */
+.required { color: var(--danger); font-weight: 700; }
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -247,4 +252,30 @@ code, .mono {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Phones (feedback Dec 2026: mobile / Android) ---------- */
+@media (max-width: 600px) {
+  /* wide tables: one card per row, every value with its column name (data-label: utils/phoneTables.js) */
+  table.phone-cards, table.phone-cards tbody, table.phone-cards tfoot, table.phone-cards tr, table.phone-cards td { display: block; width: 100%; }
+  table.phone-cards { min-width: 0 !important; border-collapse: separate; }
+  table.phone-cards thead { display: none; }
+  table.phone-cards tr {
+    border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px; margin-bottom: 10px; background: var(--surface);
+  }
+  table.phone-cards td {
+    display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+    padding: 7px 0 !important; border: 0 !important; border-bottom: 1px dashed var(--line) !important;
+    text-align: end; min-height: 0; white-space: normal;
+  }
+  table.phone-cards td:last-child { border-bottom: 0 !important; }
+  table.phone-cards td::before {
+    content: attr(data-label); flex: 0 0 auto; max-width: 45%; margin-inline-end: auto;
+    font-size: 12px; font-weight: 600; color: var(--ink-muted); text-align: start;
+  }
+  table.phone-cards td[data-label=""]::before, table.phone-cards td:not([data-label])::before { content: none; }
+  table.phone-cards td[data-label=""], table.phone-cards td:not([data-label]) { justify-content: flex-start; }
+
+  /* buttons with long text wrap instead of running out of their box (e.g. "Call Dr. Mena · +20 …") */
+  .btn { white-space: normal; text-align: center; line-height: 1.25; max-width: 100%; }
 }
