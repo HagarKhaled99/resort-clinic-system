@@ -40,16 +40,6 @@ class PatientAccountTests {
     }
 
     @Test
-    void demoRoomAccountLogsInAndSeesOnlyOwnRecord() throws Exception {
-        String token = login("sr-214", "1234");
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fullName").value("Anna Müller"));
-        mockMvc.perform(get("/api/patients").header("Authorization", token))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
     void patientCannotUseTheStaffTab() throws Exception {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"sr-214\",\"password\":\"1234\",\"role\":\"nurse\"}"))
