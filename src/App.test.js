@@ -30,5 +30,5 @@ test('a nurse cannot open the monthly statistics', async () => {
   window.history.replaceState({}, '', '/statistics');
   render(<App />);
 
-  expect(await screen.findByText(/what needs attention/i, {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(await screen.findByText(/planned today/i, {}, { timeout: 5000 })).toBeInTheDocument();
 });
