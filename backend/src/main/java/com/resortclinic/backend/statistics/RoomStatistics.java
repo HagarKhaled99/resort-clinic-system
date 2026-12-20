@@ -1,0 +1,30 @@
+package com.resortclinic.backend.statistics;
+
+import java.sql.Date;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+/**
+ * Statistics per hotel room for a month (owner: Hagar; feedback Dec 2026: "individual statistics for each room").
+ * A room's figures are what happened to the guests WHILE they stayed in that room: every visit, emergency report and
+ * appointment is counted for the stay (guest_stays) that covers its date – a guest who moved rooms or came back later
+ * is counted in the right room each time.
+ * Counts only, never a diagnosis or a name: a room is often one family, so anything more would identify a guest.
+ */
+@Service
+public class RoomStatistics {
+
+    public record Room(String room, String hotel, long guests, long clinicPatients, long visits, long emergencies,
+                       long appointments, long missed) {
+    }
+}
