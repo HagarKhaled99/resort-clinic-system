@@ -115,4 +115,9 @@ public class StatisticsService {
         return new Report(ym.toString(), title, total, patientsSeen, byClassification, byNationality, byPlace, byType,
                 perDay, completed, missed, emergencies, topMedicines, ownHotel, ownCases, ownByClassification);
     }
+
+    private long count(String sql, Object... args) {
+        Long n = jdbc.queryForObject(sql, Long.class, args);
+        return n == null ? 0 : n;
+    }
 }
