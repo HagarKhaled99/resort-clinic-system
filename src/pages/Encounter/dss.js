@@ -1,0 +1,206 @@
+import { apiFetch } from "../../utils/api";
+import { encounterToApi } from "../../utils/encounterStore";
+
+/**
+ * Decision support for the visit form – shared by the automatic (reactive) panel, its Recheck button and the check when the
+ * doctor saves. The rules run in the backend (/api/dss/clinical and /api/dss/medication); this file only sends the form
+ * as it is now and arranges the answer for the screen.
+ */
+
+const RANK = ["INFO", "WARNING", "HIGH", "CRITICAL"];
+const rank = (severity) => RANK.indexOf(severity);
+
+export const GROUPS = [
+  { id: "critical", label: "Critical", severities: ["CRITICAL"] },
+  { id: "warning", label: "Warning", severities: ["HIGH", "WARNING"] },
+  { id: "info", label: "Information", severities: ["INFO"] },
+];
+
+// alert subject -> form field (to highlight it) and a readable name
+const SUBJECTS = {
+  rr: ["respiratoryRate", "Respiration rate"], spo2: ["oxygenSaturation", "SpO₂"], sbp: ["systolic", "Systolic BP"],
+  pulse: ["pulse", "Pulse"], temp: ["temperature", "Temperature"], temperature: ["temperature", "Temperature"],
+  consciousness: ["consciousness", "Consciousness"], air: ["oxygen", "Air or oxygen"], "SpO2 scale": ["spo2Scale", "SpO₂ scale"],
+  pregnancy: ["pregnancyStatus", "Pregnancy"],
+};
+export const subjectLabel = (subject) => SUBJECTS[subject]?.[1] || subject || "";
+
+/** The request body of the clinical check: the visit form as it is now (nothing is filled in with "normal"). */
+const clinicalBody = (visit) => {
+  const b = encounterToApi(visit);
+  return { patientId: b.patientId, vitalSigns: b.vitalSigns, complaint: b.complaint || null,
+    pregnancyStatus: b.pregnancyStatus, gestationWeeks: b.gestationWeeks };
+};
+
+/** Identifies the form contents a result belongs to – a different key means the form changed since the check. */
+export const checkKey = (visit, prescriptions) =>
+  JSON.stringify({ ...clinicalBody(visit), meds: prescriptions.map((p) => Number(p.medicationId)) });
+
+/**
+ * Runs both checks on the current form and prescription lines. A line with `selected: true` is the medicine chosen in the
+ * prescription box but not added yet – it is checked straight away, so a conflict shows before it is prescribed.
+ */
+export async function runDssCheck(visit, prescriptions) {
+  const body = clinicalBody(visit);
+  const ids = [...new Set(prescriptions.map((p) => Number(p.medicationId)))];
+  const [clinical, medication] = await Promise.all([
+    apiFetch("/api/dss/clinical", { method: "POST", body }),
+    ids.length
+      ? apiFetch("/api/dss/medication", { method: "POST", body: { patientId: body.patientId, medicationIds: ids,
+          pregnancyStatus: body.pregnancyStatus, gestationWeeks: body.gestationWeeks } })
+      : null,
+  ]);
+  const result = summarize({ clinical, medication }, checkKey(visit, prescriptions));
+  return { ...result, selected: prescriptions.filter((p) => p.selected).map((p) => p.name) };
+}
+
+/**
+ * One card per rule and subject: the same rule for the same thing (e.g. two allergy entries naming the same ingredient)
+ * is shown once, with every message kept in its details.
+ */
+export function summarize({ clinical, medication }, key) {
+  const lines = medication?.lines || [];
+  const cards = [];
+  const byKey = new Map();
+  [...clinical.alerts, ...lines.flatMap((l) => l.alerts)].forEach((a) => {
+    const id = `${a.ruleCode}|${a.subject ?? ""}`;
+    const card = byKey.get(id);
+    if (!card) {
+      const fresh = { ...a, key: id, messages: [a.message] };
+      byKey.set(id, fresh);
+      cards.push(fresh);
+      return;
+    }
+    if (!card.messages.includes(a.message)) card.messages.push(a.message);
+    if (rank(a.severity) > rank(card.severity)) card.severity = a.severity;
+  });
+  cards.sort((x, y) => rank(y.severity) - rank(x.severity));
+  return {
+    key, demoMode: Boolean(clinical.demoMode), news2: clinical.news2, alerts: cards, history: clinical.history || null,
+    pregnancy: clinical.pregnancyStatusUsed || null,
+    incomplete: lines.flatMap((l) => (l.incomplete || []).map((i) => `${l.medicationName}: ${i}`)),
+    medicineChecks: lines.filter((l) => l.incomplete?.length).map((l) => ({ name: l.medicationName, reasons: l.incomplete })),
+    withheld: [...new Set([...(clinical.withheldRules || []), ...(medication?.withheldRules || [])])],
+  };
+}
+
+/*
+ * Presentation only – the rules, their severities and what must be acknowledged are unchanged (backend).
+ * Rules that report MISSING information (a measurement, the pregnancy or allergy status, label data) are shown apart from
+ * real clinical warnings, in one compact assessment card. CDS-01 is the NEWS2 score itself and is shown in that card.
+ */
+const MISSING_RULES = ["CDS-08", "CDS-11", "CDS-13", "MED-11", "MED-12", "MED-13", "MED-14"];
+export const isMissingInfo = (a) => MISSING_RULES.includes(a.ruleCode);
+const isNews2Score = (a) => a.ruleCode === "CDS-01";
+/** Real clinical and medication-safety findings (no missing-data notes, not the NEWS2 score itself). */
+export const clinicalAlerts = (result) => (result?.alerts || []).filter((a) => !isMissingInfo(a) && !isNews2Score(a));
+export const missingAlerts = (result) => (result?.alerts || []).filter(isMissingInfo);
+export const news2Alert = (result) => (result?.alerts || []).find(isNews2Score) || null;
+
+const MISSING_LABEL = {
+  "CDS-11": () => "Pregnancy status not recorded",
+  "CDS-13": () => "Allergy status unknown",
+  "MED-11": (s) => `${s}: interaction check not complete`,
+  "MED-12": (s) => `${s}: no product label to check against`,
+  "MED-13": (s) => `${s}: medicine check incomplete – allergy status unknown`,
+  "MED-14": (s) => `${s}: medicine check incomplete – pregnancy status or gestation unknown`,
+};
+/** One short line per missing item (CDS-08 is covered by the NEWS2 line of the assessment card). */
+export const missingLabel = (a) => (MISSING_LABEL[a.ruleCode] ? MISSING_LABEL[a.ruleCode](a.subject) : a.title);
+
+/**
+ * Medicine checks that could not be completed (no product label, unknown allergy or pregnancy status …), one entry per
+ * medicine. With a documented allergy this is the case the doctor must not miss: the allergy could not be fully checked
+ * against this medicine, so it is said explicitly – never summarised as "no warnings".
+ */
+export function incompleteMedicines(result) {
+  const allergies = result?.history?.allergyStatus === "DOCUMENTED" ? result.history.allergies : "";
+  return (result?.medicineChecks || []).map((m) => {
+    const noLabel = m.reasons.some((r) => r.startsWith("no label"));
+    return {
+      name: m.name, selected: (result.selected || []).includes(m.name), reasons: m.reasons,
+      allergyNote: noLabel && allergies
+        ? `No product label: allergy classes and contraindications could not be checked. Documented allergy: ${allergies} – check it yourself before prescribing.`
+        : "",
+    };
+  });
+}
+
+/** Everything that keeps the assessment incomplete, said once (medicine checks are listed apart, per medicine). */
+export function incompleteItems(result) {
+  if (!result) return [];
+  const items = [];
+  const news2 = result.news2;
+  if (news2?.status === "INCOMPLETE" && news2.missing?.length) items.push(`NEWS2 measurements: ${news2.missing.join(", ")}`);
+  missingAlerts(result).filter((a) => !a.ruleCode.startsWith("MED") && a.ruleCode !== "CDS-08")
+    .forEach((a) => items.push(missingLabel(a)));
+  return [...new Set(items)];
+}
+
+const PREGNANCY = { PREGNANT: "pregnant", RECENTLY_PREGNANT: "recently pregnant", NOT_PREGNANT: "not pregnant",
+  UNKNOWN: "not recorded", NOT_APPLICABLE: "not applicable" };
+
+/** The patient data that triggered a warning, as far as the result tells it (never invented). */
+export function triggerText(a, result) {
+  if (a.ruleCode.startsWith("MED")) {
+    const parts = [`${(result?.selected || []).includes(a.subject) ? "Selected (not added yet)" : "Prescribed"}: ${a.subject}`];
+    if (["MED-01", "MED-02"].includes(a.ruleCode) && result?.history?.allergies) parts.push(`Recorded allergy: ${result.history.allergies}`);
+    if (["MED-04", "MED-05", "MED-06"].includes(a.ruleCode) && result?.pregnancy) parts.push(`Pregnancy: ${PREGNANCY[result.pregnancy] || result.pregnancy}`);
+    return parts.join(" · ");
+  }
+  // the measured value as the NEWS2 part reports it (with its unit); "temperature" and "temp" are the same field
+  const field = SUBJECTS[a.subject]?.[0];
+  const part = (result?.news2?.parts || []).find((p) => p.parameter === a.subject || (field && SUBJECTS[p.parameter]?.[0] === field));
+  if (part?.value != null) return `${part.label}: ${part.value}`;
+  if (a.subject === "NEWS2 aggregate" && a.score != null) {
+    return `NEWS2 total ${a.score}${result?.news2?.status === "INCOMPLETE" ? " (partial – some measurements missing)" : ""}`;
+  }
+  return a.subject ? subjectLabel(a.subject) : "";
+}
+
+/** The NEWS2 text for the collapsed header: an incomplete score is never shown as a plain number. */
+export function news2Label(news2) {
+  if (!news2) return "";
+  if (news2.status === "CALCULATED") return `NEWS2 ${news2.total}`;
+  if (news2.status === "INCOMPLETE") return news2.total > 0 ? `NEWS2 ≥ ${news2.total} (partial)` : "NEWS2 incomplete";
+  return "";
+}
+
+/** Warnings the doctor must acknowledge before saving (the backend checks the same). Repeats shown earlier are not. */
+export const unresolved = (result) =>
+  (result?.alerts || []).filter((a) => rank(a.severity) >= 1 && !String(a.repeatNote || "").startsWith("Already"));
+
+/** form field -> "critical" | "warning" | "missing", to highlight the fields the result is about. */
+export function fieldFlags(result) {
+  const flags = {};
+  const set = (field, flag) => {
+    const order = ["missing", "warning", "critical"];
+    if (field && order.indexOf(flag) > order.indexOf(flags[field])) flags[field] = flag;
+  };
+  (result?.news2?.parts || []).forEach((p) => {
+    if (p.status === "MISSING" || p.status === "IMPOSSIBLE") set(SUBJECTS[p.parameter]?.[0], "missing");
+  });
+  (result?.alerts || []).forEach((a) => {
+    if (rank(a.severity) < 1) return;
+    set(SUBJECTS[a.subject]?.[0], isMissingInfo(a) ? "missing" : a.severity === "CRITICAL" ? "critical" : "warning");
+  });
+  return flags;
+}
+
+/** Medicine name -> highest severity among its alerts (to mark the prescription line). */
+export function medicineFlags(result) {
+  const flags = {};
+  (result?.alerts || []).forEach((a) => {
+    if (a.ruleCode.startsWith("MED") && a.subject && rank(a.severity) >= 1 && !isMissingInfo(a)) {
+      if (!flags[a.subject] || rank(a.severity) > rank(flags[a.subject])) flags[a.subject] = a.severity;
+    }
+  });
+  return flags;
+}
+
+/** First sentence of a message – the short line on a card; the full text is in the details. */
+export const shortText = (text = "") => {
+  const m = String(text).match(/^.+?[.!?](\s|$)/);
+  const first = (m ? m[0] : String(text)).trim();
+  return first.length > 160 ? `${first.slice(0, 157)}…` : first;
+};

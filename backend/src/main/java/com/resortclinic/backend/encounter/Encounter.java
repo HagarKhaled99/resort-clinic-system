@@ -68,6 +68,19 @@ public class Encounter {
     private String instructions;
     private String notes;
 
+    public enum PregnancyStatus { NOT_PREGNANT, PREGNANT, RECENTLY_PREGNANT, UNKNOWN, NOT_APPLICABLE }
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "pregnancy_status")
+    private PregnancyStatus pregnancyStatus;
+
+    @Column(name = "gestation_weeks")
+    private Integer gestationWeeks;
+
+    /** One-time id of the visit form (Flyway V32): the same form is never saved twice. */
+    @Column(name = "submission_id")
+    private String submissionId;
+
     @OneToOne(mappedBy = "encounter", cascade = CascadeType.ALL)
     private VitalSigns vitalSigns;
 
@@ -95,6 +108,14 @@ public class Encounter {
     }
 
     public void setVitalSigns(VitalSigns vitalSigns) { this.vitalSigns = vitalSigns; }
+    public void setSubmissionId(String submissionId) { this.submissionId = submissionId; }
+    /** Pregnancy changes from visit to visit, so it is recorded on the visit (Flyway V25; used by the DSS). */
+    public void setPregnancy(PregnancyStatus status, Integer weeks) {
+        this.pregnancyStatus = status;
+        this.gestationWeeks = status == PregnancyStatus.PREGNANT ? weeks : null;
+    }
+    public PregnancyStatus getPregnancyStatus() { return pregnancyStatus; }
+    public Integer getGestationWeeks() { return gestationWeeks; }
     public void addPrescription(Prescription p) { prescriptions.add(p); }
     public void linkFollowUp(Long followUpId) { this.followUpId = followUpId; }
 

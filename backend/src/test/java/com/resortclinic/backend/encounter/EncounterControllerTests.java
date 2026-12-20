@@ -108,6 +108,19 @@ class EncounterControllerTests {
     }
 
     @Test
+    void startVisitLinksTheEncounterAndCompletesTheFollowUp() throws Exception {
+        FollowUp planned = followUps.createByStaff(anna, LocalDate.now(), LocalTime.of(9, 0), "Review");
+
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(encounterJson(", \"fromFollowUpId\":" + planned.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fromFollowUpId").value(planned.getId()));
+
+        assertThat(followUps.get(planned.getId()).getStatus()).isEqualTo(FollowUp.Status.COMPLETED);
+    }
+
+    @Test
     void diagnosisAndClassificationAreMandatory() throws Exception {
         mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -131,6 +144,26 @@ class EncounterControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].diagnosis").value("Pharyngitis"))
                 .andExpect(jsonPath("$[0].classification").value("Respiratory"));
+    }
+
+    @Test
+    void recentVisitsCanBeLoadedForADateRange() throws Exception {
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON).content(encounterJson("")))
+                .andExpect(status().isCreated());
+        LocalDate today = LocalDate.now();
+        mockMvc.perform(get("/api/encounters").param("from", today.minusDays(30).toString())
+                        .header("Authorization", tokens.nurse()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.diagnosis == 'Pharyngitis')]").exists());
+        // the end before the start, or more than a year, is refused
+        mockMvc.perform(get("/api/encounters").param("from", today.toString())
+                        .param("to", today.minusDays(1).toString())
+                        .header("Authorization", tokens.nurse()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/encounters").param("from", today.minusYears(2).toString())
+                        .header("Authorization", tokens.nurse()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

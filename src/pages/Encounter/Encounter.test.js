@@ -1,3 +1,4 @@
+import { localISO } from '../../utils/dates';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Encounter from './Encounter';
@@ -9,7 +10,7 @@ import { addFollowUp, getFollowUp, getFollowUpsForPatient } from '../../utils/fo
 const inDays = (n) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };
 
 function renderAt(url) {
@@ -69,6 +70,23 @@ test('the doctor is warned about an allergy (Anna is allergic to penicillin)', (
   expect(screen.getByRole('alert')).toHaveTextContent(/penicillin/i);
 });
 
+test('the follow-up is saved once, in the shared list, and double booking is refused', () => {
+  addFollowUp({ patientId: 4, date: inDays(9), time: '10:00', reason: 'Taken slot' });
+  const { container } = renderAt('/encounter?patient=2');
+  fillMinimum(container);
+  fireEvent.click(screen.getByLabelText('Yes'));
+  fireEvent.change(container.querySelector('input[name="followUpDate"]'), { target: { value: inDays(9) } });
+  fireEvent.change(container.querySelector('select[name="followUpTime"]'), { target: { value: '10:00' } });
+  fireEvent.change(container.querySelector('input[name="followUpReason"]'), { target: { value: 'Throat re-check' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+  expect(screen.getByText(/already booked/i)).toBeInTheDocument();
+
+  fireEvent.change(container.querySelector('select[name="followUpTime"]'), { target: { value: '10:30' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+  const planned = getFollowUpsForPatient(2).find((f) => f.reason === 'Throat re-check');
+  expect(planned).toEqual(expect.objectContaining({ source: 'ENCOUNTER', status: 'Upcoming', time: '10:30' }));
+});
+
 test('"Start visit" link: saving the encounter completes the follow-up', () => {
   const { container } = renderAt('/encounter?patient=2&followUp=1');
   expect(screen.getByText(/saving this visit marks the follow-up as completed/i)).toBeInTheDocument();
@@ -77,11 +95,11 @@ test('"Start visit" link: saving the encounter completes the follow-up', () => {
   expect(getFollowUp(1).status).toBe('Completed');
 });
 
-test('a nurse cannot save a visit', async () => {
+test('a nurse cannot save a visit (instructor feedback: visits are the doctor\'s)', async () => {
   sessionStorage.clear();
   await login('nurse', '1234', 'nurse');
   renderAt('/encounter?patient=2');
-  expect(screen.getByRole('button', { name: 'Save visit' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Save visit' })).not.toBeInTheDocument();
 });
 
 test('each part of the form opens and closes with the arrow next to its title', async () => {
@@ -97,4 +115,25 @@ test('each part of the form opens and closes with the arrow next to its title', 
   expect(screen.getByRole('button', { name: 'Chief complaint' })).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(screen.getByRole('button', { name: 'Open all' }));
   expect(screen.getByRole('button', { name: 'Add medicine' })).toBeInTheDocument();
+});
+
+test('the nurse sees no complaint, examination, diagnosis, treatment or prescription fields', async () => {
+  await login('nurse', '1234', 'nurse');
+  const { container } = renderAt('/encounter?patient=1');
+  expect(container.querySelector('select[name="diagnosis"]')).toBeNull();
+  expect(container.querySelector('select[name="investigation"]')).toBeNull();
+  expect(container.querySelector('select[name="classification"]')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Chief complaint' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add medicine' })).not.toBeInTheDocument();
+  // without the clinic server there is nowhere to keep the measurement for the doctor
+  expect(screen.getByText(/needs the clinic server/)).toBeInTheDocument();
+});
+
+test('"Other" in investigations and management lets the doctor write the detail', async () => {
+  await login('doctor', '1234', 'doctor');
+  const { container } = renderAt('/encounter?patient=1');
+  fireEvent.change(container.querySelector('select[name="investigation"]'), { target: { value: 'Other (specify)' } });
+  fireEvent.change(container.querySelector('select[name="disposition"]'), { target: { value: 'Other (specify)' } });
+  expect(screen.getByLabelText('Investigations - other')).toBeInTheDocument();
+  expect(screen.getByLabelText('Management - other')).toBeInTheDocument();
 });

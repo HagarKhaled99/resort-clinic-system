@@ -9,5 +9,7 @@ public interface EncounterRepository extends JpaRepository<Encounter, Long> {
 
     List<Encounter> findByPatientIdOrderByVisitDateTimeDesc(Long patientId);
 
+    boolean existsBySubmissionId(String submissionId);
+
     List<Encounter> findByVisitDateTimeBetweenOrderByVisitDateTimeDesc(LocalDateTime from, LocalDateTime to);
 }

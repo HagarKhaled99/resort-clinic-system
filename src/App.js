@@ -15,6 +15,7 @@ import Interpreter from './pages/Interpreter/Interpreter';
 import Patients from './pages/Patients/Patients';
 import HotelFrontDesk from './pages/Hotel/HotelFrontDesk';
 import Encounter from './pages/Encounter/Encounter';
+import DssRules from './pages/DssRules/DssRules';
 
 // ---- Salma ----
 import Medications from './pages/Medications/Medications';
@@ -74,6 +75,7 @@ function App() {
           <Route path="/emergency" element={<Emergency />} />
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/statistics" element={only(['doctor'], <Statistics />)} />
+          <Route path="/dss-rules" element={only(['doctor'], <DssRules />)} />
           <Route path="/patient-intake" element={only(STAFF, <PatientIntakeForm />)} />
           <Route path="/sila" element={only(STAFF, <Interpreter />)} />
           <Route path="/interpreter" element={<Navigate to={`/sila${window.location.search}`} replace />} />
