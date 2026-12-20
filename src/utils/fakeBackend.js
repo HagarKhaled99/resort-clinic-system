@@ -7,6 +7,16 @@
 //    expect(api.calls).toContainEqual({ method: 'POST', path: '/api/patients', body: {...} });
 //    api.stop();
 // =============================================================
+/** FormData -> object; a name used more than once (several files) becomes an array. */
+function formToObject(form) {
+  const out = {};
+  for (const [key, value] of form.entries()) {
+    if (key in out) out[key] = [].concat(out[key], value);
+    else out[key] = value;
+  }
+  return out;
+}
+
 export default function fakeBackend(routes) {
   const calls = [];
   const before = process.env.REACT_APP_API_URL;
@@ -16,7 +26,8 @@ export default function fakeBackend(routes) {
   global.fetch = async (url, options = {}) => {
     const method = options.method || 'GET';
     const path = url.replace('http://backend.test', '');
-    const body = options.body ? JSON.parse(options.body) : undefined;
+    const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    const body = isForm ? formToObject(options.body) : options.body ? JSON.parse(options.body) : undefined;
     calls.push({ method, path, body });
     const key = `${method} ${path.split('?')[0]}`;
     if (!(key in routes)) {

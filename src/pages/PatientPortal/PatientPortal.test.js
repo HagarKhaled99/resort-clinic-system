@@ -99,3 +99,19 @@ test('a request that is not confirmed yet is not shown as the next visit', () =>
   expect(screen.queryByRole('region', { name: 'Your next visit' })).not.toBeInTheDocument();
 });
 
+test('the intake form starts with the guest\'s own details from the hotel check-in', async () => {
+  const { intakeTranslations } = await import('../../data/intakeTranslations');
+  renderPortal();
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(intakeTranslations.en.title) }));
+  const details = screen.getByRole('region', { name: 'Full name & Nationality' });
+  expect(details).toHaveTextContent('Anna Müller');
+  expect(details).toHaveTextContent(/Sunrise Resort, 214/);
+  expect(details).toHaveTextContent(/from the hotel check-in/);
+});
+
+test('the intake form of a child says who filled it in', () => {
+  renderPortal();
+  fireEvent.click(screen.getByRole('button', { name: /^Lena Müller/ }));
+  fireEvent.click(screen.getByRole('button', { name: /intake|health form/i }));
+  expect(screen.getByText('Filled in by Anna Müller for Lena Müller.')).toBeInTheDocument();
+});

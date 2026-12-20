@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import MyIntakeForm from './MyIntakeForm';
 import IdentityGate from './IdentityGate';
+import { intakeTranslations } from '../../data/intakeTranslations';
 import { getCurrentUser } from '../../utils/auth';
 import { setActingPatient } from '../../utils/api';
 import { forgetIdentity, loadRoomGuests, needsIdentity, roomGuestsNow, startClinicFor } from '../../utils/roomGuests';
@@ -12,7 +14,7 @@ import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
 import MyVisitReports from './MyVisitReports';
 import BeachScene from '../Login/BeachScene';
-import { AlertIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, KeyIcon, UserIcon } from '../../components/Icons';
+import { AlertIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, EncounterIcon, KeyIcon, UserIcon } from '../../components/Icons';
 import { DATE_LOCALE, PORTAL_LANGUAGES, PORTAL_TEXT, savedLanguage, saveLanguage } from './portalText';
 import './PatientPortal.css';
 import useClinicData from '../../utils/useClinicData';
@@ -173,6 +175,27 @@ function PatientPortal() {
     );
   }
 
+  if (screen === 'intake') {
+    return (
+      <div className="portal portal-single" dir={dir} lang={lang}>
+        {header}
+        <section className="card portal-screen">
+          <header className="portal-screen-head">
+            <button type="button" className="portal-back" onClick={home} aria-label={t.back}><ChevronLeftIcon /></button>
+            <div>
+              <h2>{intakeTranslations[lang]?.title || intakeTranslations.en.title}</h2>
+              {forWhom(t) && <p>{forWhom(t)}</p>}
+            </div>
+          </header>
+          <MyIntakeForm key={`${lang}-${selected?.stayId ?? ''}`} patientId={patientId} guest={selected} lang={lang}
+                        resolvePatientId={resolvePatientId}
+                        note={selected?.child ? t.filledBy(guardianOf(selected), selected.name) : ''}
+                        defaultSex={(patient?.gender || selected?.gender || '').toLowerCase()} />
+        </section>
+      </div>
+    );
+  }
+
   if (screen === 'emergency') {
     return (
       <div className="portal portal-single" dir={dir} lang={lang}>
@@ -263,6 +286,13 @@ function PatientPortal() {
               <span>
                 <strong>{t.book}</strong>
                 <small>{t.bookHint}</small>
+              </span>
+            </button>
+            <button type="button" className="portal-action" onClick={() => open('intake')}>
+              <EncounterIcon size={26} />
+              <span>
+                <strong>{intakeTranslations[lang]?.title || intakeTranslations.en.title}</strong>
+                <small>{intakeTranslations[lang]?.instruction || intakeTranslations.en.instruction}</small>
               </span>
             </button>
             <button type="button" className="portal-action is-danger" onClick={() => open('emergency')}>
