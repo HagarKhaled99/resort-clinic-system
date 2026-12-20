@@ -66,3 +66,15 @@ export async function loadRoomStats(month) {
   const ownHotel = hotelAccount && me?.hotelCode ? HOTELS[me.hotelCode] || null : null;
   return buildRoomStats(month, { stays, encounters: getEncounters(), followUps: getFollowUps(), emergencies: getEmergencyAlerts() }, ownHotel);
 }
+
+/** undefined while loading, null when the database cannot be reached, otherwise the list of rooms. */
+export function useRoomStats(month) {
+  const version = useClinicData();
+  const [loaded, setLoaded] = useState({ month: null, rooms: undefined });
+  useEffect(() => {
+    let live = true;
+    loadRoomStats(month).then((rooms) => live && setLoaded({ month, rooms }));
+    return () => { live = false; };
+  }, [month, version]);
+  return loaded.month === month ? loaded.rooms : undefined;
+}
