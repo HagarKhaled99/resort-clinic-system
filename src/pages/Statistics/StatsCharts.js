@@ -17,3 +17,34 @@ export function MetricCard({ title, value, caption, tone }) {
     </article>
   );
 }
+
+/**
+ * Bar chart drawn as SVG: SVG shapes are printed by every browser,
+ * unlike CSS backgrounds (this is why the old graphs disappeared – TA comment 8).
+ */
+export function BarChart({ groups, label = 'cases per classification' }) {
+  const width = 520;
+  const barHeight = 26;
+  const labelWidth = 150;
+  const max = Math.max(1, ...groups.map((g) => g.count));
+  const height = Math.max(1, groups.length) * (barHeight + 10);
+
+  return (
+    <svg className="chart-svg bar-svg" viewBox={`0 0 ${width} ${height}`} role="img"
+         aria-label={`Bar chart of ${label}`}>
+      {groups.map((g, i) => {
+        const y = i * (barHeight + 10);
+        const w = ((width - labelWidth - 70) * g.count) / max;
+        return (
+          <g key={g.label}>
+            <text x="0" y={y + barHeight / 1.5} className="chart-label">{g.label}</text>
+            <rect x={labelWidth} y={y} width={Math.max(w, 2)} height={barHeight} rx="5" style={{ fill: COLORS[i % COLORS.length] }} />
+            <text x={labelWidth + w + 8} y={y + barHeight / 1.5} className="chart-value">
+              {g.count} ({g.percent}%)
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
