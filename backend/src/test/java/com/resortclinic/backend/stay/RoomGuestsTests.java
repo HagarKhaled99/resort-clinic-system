@@ -115,6 +115,57 @@ class RoomGuestsTests {
     }
 
     @Test
+    void theMotherBooksForHerDaughterWhoBecomesAPatientOnlyThen() throws Exception {
+        checkIn(MOTHER, FATHER + "," + CHILD).andExpect(status().isOk());
+        String token = roomToken();
+        Number giulia = stayOf(guests(token), "Giulia Bianchi");
+
+        // several people share the room: a booking must say for whom
+        String booking = "{\"date\":\"%s\",\"time\":\"18:30\",\"reason\":\"Ear ache since last night\"}".formatted(TODAY.plusDays(1));
+        mockMvc.perform(post("/api/appointments").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(booking))
+                .andExpect(status().isBadRequest());
+
+        String patient = mockMvc.perform(post("/api/room/guests/" + giulia + "/clinic").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Giulia Bianchi"))
+                .andExpect(jsonPath("$.phone").value("+39 3471234567")) // reached through her mother
+                .andExpect(jsonPath("$.placeOfStay").value("Sunrise Resort"))
+                .andReturn().getResponse().getContentAsString();
+        Number giuliaPatient = JsonPath.read(patient, "$.id");
+
+        mockMvc.perform(post("/api/appointments").header("Authorization", token).header("X-Patient-Id", giuliaPatient.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content(booking))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.patientId").value(giuliaPatient.longValue()));
+        // G2: reading needs the reader's own PIN – without it the shared room login shows nothing
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token)).andExpect(jsonPath("$").isEmpty());
+        String guests = guests(token);
+        String sofia = identity(token, stayOf(guests, "Sofia Bianchi"), "1988-05-03", "IT8805031");
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token).header("X-Identity-Token", sofia))
+                .andExpect(jsonPath("$[0].patientId").value(giuliaPatient.longValue())); // her daughter's booking
+        mockMvc.perform(get("/api/patients/mine").header("Authorization", token).header("X-Identity-Token", sofia))
+                .andExpect(jsonPath("$.length()").value(2)) // herself and the child she is the guardian of
+                .andExpect(jsonPath("$[?(@.fullName == 'Giulia Bianchi')]").isNotEmpty());
+
+        // the father is another adult: with his own PIN he sees only himself – not his wife, and not the child she guards
+        String marco = identity(token, stayOf(guests, "Marco Bianchi"), "1986-01-20", "IT8601201");
+        mockMvc.perform(get("/api/patients/mine").header("Authorization", token).header("X-Identity-Token", marco))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].fullName").value("Marco Bianchi"));
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token).header("X-Identity-Token", marco))
+                .andExpect(jsonPath("$").isEmpty());
+
+        // an identity token is never a login token
+        mockMvc.perform(get("/api/room/guests").header("Authorization", "Bearer " + sofia)).andExpect(status().is4xxClientError());
+
+        // a patient who is not in this room cannot be chosen
+        Long anna = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Anna Müller'", Long.class);
+        mockMvc.perform(post("/api/appointments").header("Authorization", token).header("X-Patient-Id", anna.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content(booking))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void theNurseRegistersAWalkInFromTheRoom() throws Exception {
         checkIn(MOTHER, FATHER + "," + CHILD).andExpect(status().isOk());
         String guests = mockMvc.perform(get("/api/rooms/sr 121/guests").header("Authorization", tokens.nurse()))

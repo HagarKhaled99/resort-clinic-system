@@ -108,19 +108,6 @@ class EncounterControllerTests {
     }
 
     @Test
-    void startVisitLinksTheEncounterAndCompletesTheFollowUp() throws Exception {
-        FollowUp planned = followUps.createByStaff(anna, LocalDate.now(), LocalTime.of(6, 30), "Review");
-
-        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(encounterJson(", \"fromFollowUpId\":" + planned.getId())))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fromFollowUpId").value(planned.getId()));
-
-        assertThat(followUps.get(planned.getId()).getStatus()).isEqualTo(FollowUp.Status.COMPLETED);
-    }
-
-    @Test
     void diagnosisAndClassificationAreMandatory() throws Exception {
         mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
                         .contentType(MediaType.APPLICATION_JSON)

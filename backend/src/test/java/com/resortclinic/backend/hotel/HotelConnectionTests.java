@@ -307,6 +307,33 @@ class HotelConnectionTests {
 
     /** A walk-in the clinic registered and treated first: the hotel check-in shows the planned follow-up in the room. */
     @Test
+    void aFollowUpPlannedAtTheFirstVisitShowsInTheRoomLogin() throws Exception {
+        String record = mockMvc.perform(post("/api/patients").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Lea Wagner\",\"passportNumber\":\"AT9001234\",\"dateOfBirth\":\"1990-04-12\",\"sex\":\"FEMALE\",\"nationality\":\"Austrian\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Integer leaId = JsonPath.read(record, "$.id");
+        LocalDate followUpDay = TODAY.plusDays(2);
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON)
+                        .content(("{\"patientId\":%d,\"complaint\":\"Sunburn on the shoulders\",\"classification\":\"Heat-related\","
+                                + "\"diagnosis\":\"First-degree sunburn\",\"followUp\":{\"date\":\"%s\",\"time\":\"19:00\","
+                                + "\"reason\":\"Check the skin\"}}").formatted(leaId, followUpDay)))
+                .andExpect(status().isCreated());
+
+        checkIn("SR-220", newGuest(), TODAY.plusDays(6), "lea-2026").andExpect(jsonPath("$.knownToClinic[0]").value("Lea Wagner"));
+
+        String token = tokenOf(login("SR-220", "lea-2026"));
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token)).andExpect(jsonPath("$").isEmpty()); // G2
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token)
+                        .header("X-Identity-Token", identity(token, "1990-04-12", "AT9001234")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].date").value(followUpDay.toString()))
+                .andExpect(jsonPath("$[0].time").value("19:00"))
+                .andExpect(jsonPath("$[0].reason").value("Check the skin"))
+                .andExpect(jsonPath("$[0].source").value("ENCOUNTER"));
+    }
+
+    @Test
     void theHotelRegistersAnEmployeeWithAPhoneAccount() throws Exception {
         String sara = "{\"person\":{\"fullName\":\"Sara Hassan\",\"passportNumber\":\"EG9911201\",\"dateOfBirth\":\"1999-11-20\",\"sex\":\"FEMALE\","
                 + "\"nationality\":\"Egyptian\",\"phone\":\"+20 1001234567\"},\"housing\":\"Staff housing\",\"room\":\"305\"}";
