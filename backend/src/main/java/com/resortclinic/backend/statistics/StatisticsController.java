@@ -25,4 +25,10 @@ public class StatisticsController {
         this.statistics = statistics;
         this.rooms = rooms;
     }
+
+    @GetMapping("/api/statistics/monthly")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public Report monthly(@RequestParam(required = false) String month) {
+        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), null);
+    }
 }
