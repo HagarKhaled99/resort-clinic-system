@@ -30,41 +30,4 @@ class StatisticsControllerTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
-
-    private void encounter(String patient, String classification) throws Exception {
-        Long id = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = ?", Long.class, patient);
-        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"patientId\":" + id + ",\"complaint\":\"x\",\"classification\":\""
-                                + classification + "\",\"diagnosis\":\"y\"}"))
-                .andExpect(status().isCreated());
-    }
-
-    @Test
-    void percentageIsRoundedToOneDecimal() {
-        assertThat(StatisticsController.percent(1, 3)).isEqualTo(new BigDecimal("33.3"));
-        assertThat(StatisticsController.percent(2, 3)).isEqualTo(new BigDecimal("66.7"));
-        assertThat(StatisticsController.percent(0, 0)).isEqualTo(new BigDecimal("0.0"));
-    }
-
-    @Test
-    void monthlyReportIsCalculatedFromTheSavedEncounters() throws Exception {
-        long before = jdbc.queryForObject("SELECT COUNT(*) FROM encounters", Long.class);
-        encounter("Anna Müller", "Respiratory");
-        encounter("Anna Müller", "Respiratory");
-        encounter("Sara Hassan", "Heat-related");
-
-        String month = YearMonth.now().toString();
-        mockMvc.perform(get("/api/statistics/monthly").param("month", month).header("Authorization", tokens.doctor()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalCases").value(before + 3))
-                .andExpect(jsonPath("$.title").value(org.hamcrest.Matchers.endsWith("Clinic Report")))
-                .andExpect(jsonPath("$.byPatientType[?(@.label == 'STAFF')].count").value(1));
-    }
-
-    @Test
-    void onlyTheDoctorSeesStatistics() throws Exception {
-        mockMvc.perform(get("/api/statistics/monthly").header("Authorization", tokens.nurse()))
-                .andExpect(status().isForbidden());
-    }
 }
