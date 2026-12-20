@@ -14,3 +14,16 @@ import { getPatients } from './patientStore';
 import { getFollowUps } from './followUpStore';
 import { getEmergencyAlerts } from './emergencyStorage';
 import { buildMonthlyStats, reportFromApi } from '../pages/Statistics/statisticsUtils';
+
+/** Promise of the report for "2026-12", or null when the database cannot be reached. */
+export async function loadMonthlyStats(month) {
+  const me = getCurrentUser();
+  const hotel = me?.role === 'hotel';
+  if (!isBackendEnabled()) return demoStats(month);
+  try {
+    const path = hotel ? '/api/hotel/statistics' : '/api/statistics/monthly';
+    return reportFromApi(await apiFetch(`${path}?month=${encodeURIComponent(month)}`));
+  } catch {
+    return null;
+  }
+}
