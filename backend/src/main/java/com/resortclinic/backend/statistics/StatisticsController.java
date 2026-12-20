@@ -103,4 +103,9 @@ public class StatisticsController {
         Long n = jdbc.queryForObject(sql, Long.class, args);
         return n == null ? 0 : n;
     }
+
+    private List<Group> groups(String sql, long total, Object... args) {
+        return jdbc.query(sql, (rs, i) -> new Group(rs.getString("label"), rs.getLong("n"),
+                percent(rs.getLong("n"), total)), args);
+    }
 }
