@@ -10,3 +10,5 @@ export const ROOM_STATS_TEXT = {
   noneClinic: 'No guest from a hotel room used the clinic this month.',
   none: 'No guests stayed in a room this month.', loading: 'Loading the rooms…', error: 'The room figures could not be loaded.',
 };
+
+const usedClinic = (r) => r.clinicPatients + r.visits + r.emergencies + r.appointments > 0;
