@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { patients as initialPatients, visits } from "../../data/mockData";
+import { getPatients, persistPatient } from "../../utils/patientStore";
+import useClinicData from "../../utils/useClinicData";
+import { getEncountersForPatient } from "../../utils/encounterStore";
+import { getFollowUpsForPatient, displayStatus } from "../../utils/followUpStore";
+import { ageFromDob, formatAge, isFutureDate } from "../../utils/age";
+import { hasAllergy } from "../../utils/allergyCheck";
+import { isDoctor } from "../../utils/auth";
 import {
   PlusIcon, EncounterIcon, PinIcon, AlertIcon, PatientsIcon, CalendarIcon,
 } from "../../components/Icons";
 import {
-  NATIONALITIES, DIAL_CODES, AGES, SUGGESTIONS, findCountry, splitPhone, joinPhone,
+  NATIONALITIES, DIAL_CODES, SUGGESTIONS, PLACES_OF_STAY, findCountry, splitPhone, joinPhone,
+  isValidPhone, phoneHint,
 } from "./formOptions";
 import "./Patients.css";
 
@@ -38,9 +45,10 @@ const HISTORY_FLAGS = [
 
 const emptyPatient = {
   // identity & stay
-  name: "", dob: "", age: "", gender: "Female", nationality: "", passport: "",
+  // no "age" field: it is calculated from dateOfBirth (TA comment 3)
+  name: "", dateOfBirth: "", gender: "Female", nationality: "", passport: "",
   phone: "", phoneCode: "+20", phoneNumber: "", emergencyContact: "",
-  hotel: "", room: "", address: "",
+  patientType: "Guest", placeOfStay: "", room: "", address: "",
   arrivalDate: "", departureDate: "", travelCompany: "",
   guidePhone: "", guideCode: "+20", guideNumber: "",
   // today's complaint (questions 1-13)
@@ -59,26 +67,19 @@ const emptyPatient = {
   pregnant: false, breastfeeding: false,
   insurance: false, insuranceDetails: "",
   // summary text kept for the other pages (built on save)
-  allergies: "", medicalHistory: "",
+  allergies: "", chronicDiseases: "",
 };
 
 const visitBadge = { Completed: "success", "In progress": "info", Waiting: "warning" };
+const followUpBadge = {
+  Today: "info", Upcoming: "info", Overdue: "danger", Requested: "warning",
+  Completed: "success", Missed: "muted", Declined: "muted",
+};
 
 const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
-const hasAllergy = (a) => a && String(a).toLowerCase() !== "none";
 const yesNo = (v) => (v === undefined ? "-" : v ? "Yes" : "No");
-
-const ageFromDob = (dob) => {
-  const d = new Date(dob);
-  if (Number.isNaN(d.getTime())) return "";
-  const now = new Date();
-  let age = now.getFullYear() - d.getFullYear();
-  const m = now.getMonth() - d.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
-  return age;
-};
 
 // One readable line, because Encounter and the other pages read these as plain text
 const buildAllergies = (f) => {
@@ -101,11 +102,10 @@ const buildHistory = (f) => {
 const buildPatient = (f, id) => ({
   ...f,
   id,
-  age: f.dob ? ageFromDob(f.dob) : Number(f.age),
   phone: joinPhone(f.phoneCode, f.phoneNumber),
   guidePhone: joinPhone(f.guideCode, f.guideNumber),
   allergies: buildAllergies(f),
-  medicalHistory: buildHistory(f),
+  chronicDiseases: buildHistory(f),
   medications: f.takingMedicines ? f.medications : "",
   pregnant: f.gender === "Female" ? f.pregnant : false,
   breastfeeding: f.gender === "Female" ? f.breastfeeding : false,
@@ -130,21 +130,37 @@ const toForm = (p) => {
     form.guideNumber = number;
   }
   if (p.takingMedicines === undefined && p.medications) form.takingMedicines = true;
-  if (p.otherIllness === undefined && p.medicalHistory) {
+  const history = p.chronicDiseases || p.medicalHistory;
+  if (p.otherIllness === undefined && history) {
     form.otherIllness = true;
-    form.otherIllnessDetails = p.medicalHistory;
+    form.otherIllnessDetails = history;
   }
+  // older records used "dob" and "hotel"
+  if (!form.dateOfBirth && p.dob) form.dateOfBirth = p.dob;
+  if (!form.placeOfStay && p.hotel) form.placeOfStay = p.hotel;
   return form;
 };
 
 function Patients() {
-  const [list, setList] = useState(initialPatients);
+  const [list, setList] = useState(() => getPatients());
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState(initialPatients[0]?.id);
+  const [selectedId, setSelectedId] = useState(() => getPatients()[0]?.id);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyPatient);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
+
+  // New data from the database (backend on): show it, keep the chosen patient
+  const dataVersion = useClinicData();
+  useEffect(() => {
+    if (!dataVersion) return;
+    const fresh = getPatients();
+    setList(fresh);
+    setSelectedId((id) => (fresh.some((p) => p.id === id) ? id : fresh[0]?.id));
+  }, [dataVersion]);
+  const today = new Date().toISOString().slice(0, 10);
 
   const filtered = list.filter((p) => {
     const q = search.toLowerCase();
@@ -156,11 +172,9 @@ function Patients() {
   });
 
   const selected = list.find((p) => p.id === selectedId);
-  const patientVisits = selected
-    ? visits
-        .filter((v) => v.patientId === selected.id)
-        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
-    : [];
+  // Linked data: visit history and follow-ups of this patient (shared stores)
+  const patientVisits = selected ? getEncountersForPatient(selected.id) : [];
+  const patientFollowUps = selected ? getFollowUpsForPatient(selected.id) : [];
 
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
   const handleChange = (e) => set(e.target.name, e.target.value);
@@ -178,7 +192,7 @@ function Patients() {
 
   // Suggestions taken from patients already in the list
   const uniqueValues = (key) => [...new Set(list.map((p) => p[key]).filter(Boolean))];
-  const hotels = uniqueValues("hotel");
+  const places = [...new Set([...PLACES_OF_STAY, ...uniqueValues("placeOfStay")])];
   const companies = uniqueValues("travelCompany");
 
   const toggleComplaint = (c) =>
@@ -193,6 +207,7 @@ function Patients() {
     setShowForm(false);
     setEditingId(null);
     setForm(emptyPatient);
+    setFormError("");
   };
 
   const toggleForm = () => {
@@ -211,12 +226,26 @@ function Patients() {
     setShowForm(true);
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    const patient = buildPatient(form, editingId || Date.now());
-    setList(editingId ? list.map((p) => (p.id === editingId ? patient : p)) : [patient, ...list]);
-    setSelectedId(patient.id);
-    closeForm();
+    if (!form.dateOfBirth) return setFormError("Enter the date of birth – the age is calculated from it.");
+    if (isFutureDate(form.dateOfBirth)) return setFormError("The date of birth cannot be in the future.");
+    if (!isValidPhone(form.phoneCode, form.phoneNumber)) {
+      return setFormError(`The phone number does not match ${form.phoneCode || "the country code"} (${phoneHint(form.phoneCode)}).`);
+    }
+    setSaving(true);
+    setFormError("");
+    let saved;
+    try {
+      saved = await persistPatient(buildPatient(form, editingId || undefined));
+    } catch (error) {
+      setSaving(false);
+      return setFormError(error.message);
+    }
+    setSaving(false);
+    setList(getPatients());
+    setSelectedId(saved.id);
+    return closeForm();
   };
 
   return (
@@ -248,20 +277,15 @@ function Patients() {
                 <input name="name" value={form.name} onChange={handleChange} required />
               </label>
               <label>Date of birth
-                <input name="dob" type="date" value={form.dob} onChange={handleChange} />
+                <input name="dateOfBirth" type="date" max={today} value={form.dateOfBirth}
+                       onChange={handleChange} required />
               </label>
-              <label>Age {form.dob ? "(from date of birth)" : ""}
-                <select
-                  name="age"
-                  value={form.dob ? ageFromDob(form.dob) : form.age}
-                  onChange={handleChange}
-                  disabled={Boolean(form.dob)}
-                  required={!form.dob}
-                >
-                  <option value="">Select…</option>
-                  {AGES.map((a) => <option key={a} value={a}>{a}</option>)}
-                </select>
-              </label>
+              <div className="pt-age-calculated">
+                <span>Age</span>
+                <strong aria-label="Calculated age">
+                  {form.dateOfBirth ? `${ageFromDob(form.dateOfBirth)} (calculated)` : "From the date of birth"}
+                </strong>
+              </div>
               <label>Sex
                 <select name="gender" value={form.gender} onChange={handleChange}>
                   <option>Female</option>
@@ -280,8 +304,15 @@ function Patients() {
               <label>Emergency contact
                 <input name="emergencyContact" value={form.emergencyContact} onChange={handleChange} />
               </label>
-              <label>Hotel name
-                <input name="hotel" list="pt-hotels" value={form.hotel} onChange={handleChange} />
+              <label>Guest or staff
+                <select name="patientType" value={form.patientType} onChange={handleChange}>
+                  <option>Guest</option>
+                  <option>Staff</option>
+                </select>
+              </label>
+              <label>Place of stay
+                <input name="placeOfStay" list="pt-places" placeholder="Hotel or staff housing"
+                       value={form.placeOfStay} onChange={handleChange} />
               </label>
               <label>Room number
                 <input name="room" value={form.room} onChange={handleChange} required />
@@ -428,8 +459,8 @@ function Patients() {
           <datalist id="pt-nationalities">
             {NATIONALITIES.map((n) => <option key={n} value={n} />)}
           </datalist>
-          <datalist id="pt-hotels">
-            {hotels.map((h) => <option key={h} value={h} />)}
+          <datalist id="pt-places">
+            {places.map((h) => <option key={h} value={h} />)}
           </datalist>
           <datalist id="pt-companies">
             {companies.map((c) => <option key={c} value={c} />)}
@@ -450,9 +481,11 @@ function Patients() {
             {SUGGESTIONS.surgeries.map((o) => <option key={o} value={o} />)}
           </datalist>
 
+          {formError && <p className="pt-form-error" role="alert">{formError}</p>}
+
           <div className="pt-form-actions">
-            <button type="submit" className="btn btn-primary">
-              {editingId ? "Save changes" : "Save patient"}
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "Saving…" : editingId ? "Save changes" : "Save patient"}
             </button>
             <button type="button" className="btn btn-outline" onClick={closeForm}>
               Cancel
@@ -513,13 +546,17 @@ function Patients() {
                 <button className="btn btn-outline" onClick={startEdit}>
                   Edit
                 </button>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => navigate(`/encounter?patient=${selected.id}`)}
-                >
-                  <EncounterIcon size={17} /> New encounter
-                </button>
+                {isDoctor() && (
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => navigate(`/encounter?patient=${selected.id}`)}
+                  >
+                    <EncounterIcon size={17} /> New visit
+                  </button>
+                )}
               </header>
+
+
 
               {hasAllergy(selected.allergies) && (
                 <div className="pt-alert">
@@ -533,9 +570,9 @@ function Patients() {
 
               <h4 className="pt-sub">Personal information</h4>
               <div className="pt-grid">
-                <Field label="Age" value={selected.age} />
+                <Field label="Age" value={formatAge(selected.dateOfBirth || selected.dob)} />
                 <Field label="Sex" value={selected.gender} />
-                <Field label="Date of birth" value={selected.dob} />
+                <Field label="Date of birth" value={selected.dateOfBirth || selected.dob} />
                 <Field label="Nationality" value={selected.nationality} />
                 <Field label="Passport / ID" value={selected.passport} />
                 <Field label="Phone" value={selected.phone} />
@@ -544,7 +581,8 @@ function Patients() {
 
               <h4 className="pt-sub">Stay & insurance</h4>
               <div className="pt-grid">
-                <Field label="Hotel" value={selected.hotel} />
+                <Field label="Guest or staff" value={selected.patientType} />
+                <Field label="Place of stay" value={selected.placeOfStay || selected.hotel} />
                 <Field label="Room" value={selected.room} />
                 <Field label="Arrival" value={selected.arrivalDate} />
                 <Field label="Departure" value={selected.departureDate} />
@@ -564,7 +602,7 @@ function Patients() {
 
               <h4 className="pt-sub">Medical information</h4>
               <div className="pt-grid">
-                <Field label="Medical history" value={selected.medicalHistory} wide />
+                <Field label="Chronic diseases" value={selected.chronicDiseases || selected.medicalHistory} wide />
                 <Field label="Current medications" value={selected.medications} wide />
                 <Field label="Blood thinners" value={yesNo(selected.bloodThinners)} />
                 {selected.gender === "Female" && (
@@ -604,7 +642,9 @@ function Patients() {
                       <tr>
                         <th>Date</th>
                         <th>Complaint</th>
+                        <th>Diagnosis</th>
                         <th>Classification</th>
+                        <th>Prescriptions</th>
                         <th>Status</th>
                       </tr>
                     </thead>
@@ -613,7 +653,13 @@ function Patients() {
                         <tr key={v.id}>
                           <td className="muted">{v.date} {v.time}</td>
                           <td>{v.complaint}</td>
+                          <td>{v.diagnosis || "-"}</td>
                           <td><span className="badge badge-muted">{v.classification}</span></td>
+                          <td>
+                            {(v.prescriptions || []).length === 0
+                              ? "-"
+                              : v.prescriptions.map((rx) => `${rx.name} × ${rx.quantity}`).join(", ")}
+                          </td>
                           <td>
                             <span className={`badge badge-${visitBadge[v.status] || "muted"}`}>{v.status}</span>
                           </td>
@@ -622,6 +668,23 @@ function Patients() {
                     </tbody>
                   </table>
                 </div>
+              )}
+
+              <h4 className="pt-sub"><CalendarIcon size={16} /> Follow-ups</h4>
+              {patientFollowUps.length === 0 ? (
+                <p className="pt-empty">No follow-ups planned.</p>
+              ) : (
+                <ul className="pt-followups">
+                  {patientFollowUps.map((f) => {
+                    const status = displayStatus(f);
+                    return (
+                      <li key={f.id}>
+                        <span className="muted">{f.date} {f.time}</span> · {f.reason}{" "}
+                        <span className={`badge badge-${followUpBadge[status] || "muted"}`}>{status}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </>
           ) : (

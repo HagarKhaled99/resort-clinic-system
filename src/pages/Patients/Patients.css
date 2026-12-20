@@ -70,7 +70,7 @@
   font-family: inherit;
   color: inherit;
 }
-.pt-item:hover { background: #f7f9fc; }
+.pt-item:hover { background: var(--surface-sunken); }
 .pt-item.active { background: var(--primary-soft); }
 .pt-item-main { flex: 1; min-width: 0; }
 .pt-item-main strong { display: block; font-size: 14.5px; }
@@ -89,7 +89,7 @@
   font-weight: 800;
   font-size: 14px;
 }
-.pt-item.active .pt-avatar { background: var(--primary); color: #fff; }
+.pt-item.active .pt-avatar { background: var(--primary); color: var(--surface); }
 .pt-avatar.lg { width: 48px; height: 48px; font-size: 17px; }
 
 /* ---------- Record ---------- */
@@ -121,12 +121,12 @@
   margin-bottom: 4px;
   border-radius: var(--radius);
   background: var(--danger-soft);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--danger-soft);
+  color: var(--danger-ink);
 }
 .pt-alert svg { color: var(--danger); flex-shrink: 0; }
 .pt-alert strong { display: block; font-size: 14px; }
-.pt-alert span { font-size: 13.5px; color: #991b1b; }
+.pt-alert span { font-size: 13.5px; color: var(--danger-ink); }
 
 .pt-sub {
   display: flex;
@@ -148,7 +148,7 @@
   flex-direction: column;
   gap: 3px;
   padding: 10px 14px;
-  background: #f7f9fc;
+  background: var(--surface-sunken);
   border-radius: 10px;
 }
 .pt-field.wide { grid-column: 1 / -1; }
@@ -172,13 +172,13 @@
   letter-spacing: 0.05em;
   color: var(--text-muted);
   padding: 10px 20px;
-  background: #f7f9fc;
+  background: var(--surface-sunken);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 .pt-table td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .pt-table tr:last-child td { border-bottom: none; }
-.pt-table tbody tr:hover { background: #f9fbfe; }
+.pt-table tbody tr:hover { background: var(--surface); }
 .pt-table .muted { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 .pt-empty { color: var(--text-muted); padding: 20px 0; text-align: center; }
@@ -284,3 +284,57 @@
   .pt-grid, .pt-form-grid, .pt-checks { grid-template-columns: 1fr; }
   .pt-record-head .btn { width: 100%; }
 }
+
+/* ---- Phase 2: calculated age, validation, portal account, follow-ups ---- */
+.pt-age-calculated {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.pt-age-calculated strong {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+
+.pt-form-error,
+.pt-account.error {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-size: 14px;
+}
+
+.pt-account.success {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--palm-soft);
+  color: var(--palm-ink);
+  font-size: 14px;
+}
+
+.pt-followups {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 2;
+}
+
+/* ---- Portal access: room check-in / check-out (doctor feedback) ---- */
+.pt-access-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.pt-access-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+.pt-access-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.pt-access-form select, .pt-access-form input { padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; }
+@media (max-width: 760px) { .pt-access-form { grid-template-columns: 1fr; } }
+
+/* ---- After "New patient": go on to the intake form ---- */
+.pt-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; margin-bottom: 18px; border-left: 4px solid var(--palm); }
+.pt-next strong { display: block; }
+.pt-next span { color: var(--ink-muted); font-size: 14px; }
+.pt-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
