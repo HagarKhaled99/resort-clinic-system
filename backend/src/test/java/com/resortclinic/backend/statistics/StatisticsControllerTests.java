@@ -39,4 +39,11 @@ class StatisticsControllerTests {
                                 + classification + "\",\"diagnosis\":\"y\"}"))
                 .andExpect(status().isCreated());
     }
+
+    @Test
+    void percentageIsRoundedToOneDecimal() {
+        assertThat(StatisticsController.percent(1, 3)).isEqualTo(new BigDecimal("33.3"));
+        assertThat(StatisticsController.percent(2, 3)).isEqualTo(new BigDecimal("66.7"));
+        assertThat(StatisticsController.percent(0, 0)).isEqualTo(new BigDecimal("0.0"));
+    }
 }
