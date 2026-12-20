@@ -7,7 +7,9 @@ public enum Role {
     DOCTOR,
     NURSE,
     /** A patient with a limited account (booking + emergency reporting only). */
-    PATIENT;
+    PATIENT,
+    /** The hotel's system: checks guests in and out (creates and closes the room logins). */
+    HOTEL;
 
     /** Accepts "doctor", "Doctor" or "DOCTOR" from the frontend. */
     @JsonCreator
