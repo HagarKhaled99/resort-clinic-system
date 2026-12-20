@@ -51,4 +51,13 @@ describe('with the backend: the figures come from the database', () => {
     expect(s.emergencies).toBe(9);
     expect(s.byPatientType[0]).toEqual({ label: 'Guest', count: 15, percent: 78.9 });
   });
+
+  test('a hotel loads /api/hotel/statistics – the same report', async () => {
+    sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'hotel', role: 'hotel' }));
+    api = fakeBackend({ 'GET /api/hotel/statistics': fromDatabase });
+    const s = await loadMonthlyStats('2026-12');
+    expect(api.calls[0].path).toBe('/api/hotel/statistics?month=2026-12');
+    expect(s.totalCases).toBe(19);
+    expect(s.topMedicines[0].label).toBe('Paracetamol 500mg');
+  });
 });
