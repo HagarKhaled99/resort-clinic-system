@@ -42,4 +42,16 @@ public class HotelStatisticsController {
         String ownHotel = code == null ? null : Hotels.NAMES.get(code);
         return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), ownHotel);
     }
+
+    /**
+     * GET /api/hotel/statistics/rooms?month=2026-12 – the figures per room (counts only, no diagnoses).
+     * A reception sees its own hotel's rooms only; the central hotel system sees all rooms.
+     */
+    @GetMapping("/api/hotel/statistics/rooms")
+    @PreAuthorize("hasRole('HOTEL')")
+    public List<RoomStatistics.Room> rooms(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
+        String code = currentUser.require(jwt).getHotelCode();
+        String ownHotel = code == null ? null : Hotels.NAMES.get(code);
+        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month), ownHotel);
+    }
 }
