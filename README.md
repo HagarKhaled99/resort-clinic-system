@@ -1,50 +1,113 @@
 # Resort Clinic System
 
 A clinical information and analytics system for the small medical clinic inside a hotel/resort
-(one doctor and three nurses). It replaces paper-only workflows with electronic patient records, while the
-signed paper intake form stays part of the process. Hotel guests can use a patient portal with their room login.
+(1 doctor, 2 nurses). It replaces paper-only workflows with electronic patient records, while the
+signed paper intake form stays part of the process.
 
 ## What it does
 
 | Module | Description |
 |---|---|
-| Login & roles | Doctor, nurse, hotel reception and hotel guest accounts, each with its own permissions. Five wrong passwords lock a staff account for 15 minutes; seeded accounts must choose their own password at the first sign-in |
-| Hotel front desk | The hotel (not the clinic) checks guests in and out at `/hotel`. Every stay is saved, a family can share one room, and a passport number is required (with a reasoned exception) |
-| Patient portal | Guests sign in with their room (e.g. `SR-214`), choose their name and enter their **personal PIN**, so family members sharing a room never see each other's data. They book appointments, report emergencies and read their own visit reports, in six languages |
-| Dashboard | Today's visits and follow-ups, overdue follow-ups, medication alerts, active emergencies and password/PIN reset requests |
-| Patient records | Register patients (age is calculated from the date of birth, passport, patient type), search, visit history, possible duplicate patients for review |
-| Clinical encounter | Complaint, history, vital signs, examination, case classification, diagnosis, treatment; prescriptions come from the stock, with an allergy warning and a linked follow-up |
-| Medications | One stock with batches and expiry dates (earliest expiry is used first), *Expiring Soon* (6 months) and *Low Stock* alerts, medicine name search (RxNav API) |
-| Follow-ups | Today / upcoming / overdue / completed / missed, booking requests from guests (confirm or decline), no double booking, start a visit from a follow-up |
-| Emergency alerts | Patients and guests report an emergency with type and location; the nurse reviews it, then the doctor follows it: Acknowledged → On the way → Completed |
-| Statistics | Monthly report with printable charts; figures per room and per hotel, a hotel dashboard (counts only, no medical data) and outbreak signals (doctor only) |
-| Patient intake form | Mandatory yes/no answers in the guest's language, printable for signing |
-| Sila – medical interpreter (AI) | Doctor and guest each speak their own language: speech-to-text, translation with a meaning and number check, and read-aloud. Optional, uses free AI tiers – see [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) |
-
-**Coming next (Phase 2b, in progress):** guests fill in the health form themselves and paper forms can be scanned,
-clinic hours with 30-minute booking slots, emergencies straight to the doctor, medicine label facts and nurse vital
-signs, rule-based clinical decision support in the visit, a health-questions chat for guests, and synthetic demo data.
+| Login & roles | Doctor and nurse accounts with different permissions; hotel guests sign in with their room (e.g. SR-214) |
+| Hotel connection | The hotel's system checks guests in and out: the guest's patient record and room login are made or linked automatically. Doctors and nurses cannot open or close room logins |
+| Patient portal | Guests see their next visit (e.g. the follow-up the doctor planned), book appointments and report emergencies, in six languages |
+| Dashboard | Week/day schedule of visits and follow-ups coloured by status (Waiting, In visit, Late, Done, Requested, Missed) with a "Now" line; click a visit to see allergies, today's vitals and the last visit, then start/finish it or confirm a booking. Stat cards, active emergencies (acknowledge right there) and medication alerts |
+| Patient records | Register patients (fields marked * are mandatory, the rest optional), search, view visit history |
+| Clinical encounter | Complaint, history, examination, case classification, diagnosis, treatment |
+| Medications | Side-panel "Add medication" (name with RxNav suggestions, type, batch, quantity), stock, batch numbers, expiry dates, *Expiring Soon* (6 months) and *Low Stock* alerts, medicine name search (RxNav API) |
+| Emergency alerts | Nurse sends an alert with type and location; the doctor receives it |
+| Monthly statistics | Cases by classification, nationality and room, with percentages (doctor only) |
+| Patient form | Printable patient intake form in the guest's language |
+| Sila – medical interpreter (AI) | Doctor and patient speak their own language: speech-to-text, translation, back-translation and voice; **End conversation** clears everything (free tiers, optional) |
+| Scan completed form (AI) | Reads the ticked answers of the signed paper intake form as suggestions; the nurse checks them before saving |
 
 ## Team
 
 | Member | Area |
 |---|---|
-| Hagar | Login & roles, backend setup & authentication, patient portal, dashboard, personal PIN, Sila interpreter, project board |
-| Menna | Patients, clinical encounter, hotel front desk & guest stays, decision support |
-| Salma | Medications & stock, emergency alerts, medicine labels & nurse vital signs |
-| Marvey | Statistics & reports, patient intake form, form scan |
-| Ahmed | Follow-ups & booking, clinic hours, GitHub Actions (CI), deployment, health-questions chat, demo data |
+| Hagar | Login, Dashboard, roles, backend setup & authentication, project board |
+| Menna | Patients, Clinical Encounter |
+| Salma | Medications, Emergency alerts |
+| Marvey | Statistics, Patient Form |
+| Ahmed | Follow-ups, GitHub Actions (CI), tests |
 
-Tasks, priorities and deadlines are tracked on our GitHub Project board. Every change goes through
-an issue → branch → small commits → pull request → review by a teammate → merge.
+Tasks, priorities and deadlines are tracked on our GitHub Project board; every change goes through
+an issue → branch → pull request → review → merge.
 
 ## Tech stack
 
 - **Frontend:** React 19, React Router, CSS (in the repository root)
 - **Backend:** Java 21, Spring Boot 4, Spring Security + JWT, Spring Data JPA, Flyway (in [`backend/`](backend/README.md))
 - **Database:** PostgreSQL (Neon); H2 in-memory for backend tests
-- **Tests:** Jest + React Testing Library (frontend), JUnit 5 + MockMvc (backend); both run on every pull request (GitHub Actions)
-- **Deployment:** frontend on Vercel, backend on Render – see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- **Tests:** Jest + React Testing Library (frontend), JUnit 5 + MockMvc (backend)
+
+## How to run (quick start)
+
+You need **Node.js 18+** and **Java 21+**. Open **two terminals** and keep both open while you use the app.
+
+**Terminal 1 – backend (port 8080)**
+
+```powershell
+cd backend
+# synthetic demo only – a real database leaves both unset (then no demo data, no demo setup codes, no pending DSS rules)
+$env:FLYWAY_LOCATIONS = "classpath:db/migration,classpath:db/demo"
+$env:DSS_DEMO_MODE = "true"
+.\mvnw spring-boot:run
+```
+
+Wait until it prints `Started BackendApplication` (15–20 seconds). The first run downloads the libraries and takes longer.
+
+**Terminal 2 – frontend (port 3000)**
+
+```powershell
+npm install        # only the first time
+npm start
+```
+
+The browser opens http://localhost:3000. Sign in with `doctor`, `nurse` or the room `SR-214` – the password is `1234`.
+
+| Who | Where | Login |
+|---|---|---|
+| Doctor / nurse | http://localhost:3000 | `doctor` / `1234`, `nurse` / `1234` |
+| Hotel guest | http://localhost:3000, Patient tab | any checked-in room, e.g. `SR-214`, `CB-108`, `SR-305` / `1234` |
+| Hotel reception (checks guests in and out) | http://localhost:3000/hotel | `hotel` / `1234` |
+
+With `FLYWAY_LOCATIONS` as above the backend fills the database with synthetic demo data (guests in three hotels,
+visits, follow-ups, emergencies, stock) – see [`backend/README.md`](backend/README.md#demo-data). Without it (the
+default, e.g. on Render) only the real migrations run, and the seeded accounts must change the starting password
+at the first sign-in (V31).
+
+**Try the newer features (demo):**
+
+- *Personal PIN:* room `SR-214` → choose Anna Müller → "First time? Set your PIN" → code `DEMO2468` (demo only),
+  date of birth `1992-03-14`, passport `C01X00T47`, any new PIN of 4–8 digits. New check-ins get real one-time
+  codes on the reception's check-in result.
+- *Forgot PIN:* in the PIN box "Forgot your PIN?" → the reception (`hotel` / `1234`, `/hotel`) approves it under
+  password requests → the single-use code goes by SMS (or, without Twilio / without a guest phone, is shown to the
+  desk for its SMS button / for handing over in person after an ID check).
+- *Nurse vital signs:* nurse → Vital signs → choose a patient → enter the measurements → "Save vital signs". The
+  nurse sees no scores or interpretation; the doctor finds the values in that patient's visit form for review, and
+  saving the visit confirms them.
+- *Decision support:* doctor → New visit → choose a patient, enter vital signs (e.g. temperature 40.6); the check
+  runs automatically while typing ("Recheck" repeats it). All rules are pending physician approval; with `DSS_DEMO_MODE=true` they are shown labelled
+  "demo – pending physician approval". The doctor approves rules on the Decision-support rules page.
+- *Visit report:* after the doctor saves a visit, the guest (after their PIN) sees "Your visit reports": confirmed
+  diagnosis, medicines, instructions, follow-up – or "Book a follow-up".
+
+Before the first run, create two files. Neither is uploaded to GitHub:
+
+- `.env.local` in the project folder, with the line `REACT_APP_API_URL=http://localhost:8080`
+- `backend/.env` with the database settings, plus `GEMINI_API_KEY` if you want the AI features (see [`backend/README.md`](backend/README.md))
+
+**If something goes wrong:**
+
+| Message | Fix |
+|---|---|
+| "Cannot reach the server. Is the backend running?" | Terminal 1 is closed or not ready yet – start the backend and wait for `Started BackendApplication` |
+| "Port 8080 (or 3000) is already in use" | The app is already running in another terminal – use that one, or close it first |
+| New patients disappear after a restart | `backend/.env` uses the in-memory database – every restart starts again from the demo data. Put the Neon database settings in it to keep the data |
+
+To stop the app, press `Ctrl + C` in each terminal.
 
 ## Run the frontend
 
@@ -56,41 +119,51 @@ npm start          # http://localhost:3000
 npm test           # run the tests
 ```
 
+Demo accounts: `doctor` / `1234`, `nurse` / `1234` and the hotel room `SR-214` / `1234` (patient Anna Müller).
+
+**Two modes:**
+
 | Mode | How | Where the data is |
 |---|---|---|
-| Demo (default) | just `npm start` | in this browser (made-up demo data) – nothing else to install |
-| Connected | create `.env.local` with `REACT_APP_API_URL=http://localhost:8080`, start the backend, then `npm start` | in the PostgreSQL database – every computer sees the same data |
+| Demo (default) | just `npm start` | in this browser (demo data from `src/data/mockData.js`) – nothing to install |
+| Connected | create `.env.local` with `REACT_APP_API_URL=http://localhost:8080`, start the backend, then `npm start` | in the PostgreSQL database (Neon) – every computer sees the same data |
 
-Demo accounts (password `1234`): `doctor`, `nurse`, the hotel room `SR-214`, and the hotel reception `sunrise` at `/hotel`.
+When connected, every page reads and saves through the backend: patients, visits (one transaction with
+the prescriptions, stock and follow-up), medication stock, intake forms, follow-ups and appointments,
+emergencies, room accounts and passwords. After sign-in the app loads everything the user may see and
+loads it again every 10 seconds (`src/utils/syncAll.js`); if the database cannot be reached a yellow line says so.
 
 ## Run the backend
 
-See [`backend/README.md`](backend/README.md): Java 21+, a `backend/.env` file with the database settings, then
-`.\mvnw spring-boot:run` (port 8080). For the optional AI features add `GEMINI_API_KEY` to `backend/.env` –
-see [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md).
+See [`backend/README.md`](backend/README.md) (Java 21+, a `backend/.env` file with the database settings, then `.\mvnw spring-boot:run`).
+
+Optional AI features: add `GEMINI_API_KEY` (free, no credit card) to `backend/.env` – see [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md).
+
+Database: every table and how they connect – [`docs/DATABASE.md`](docs/DATABASE.md) and the diagram [`docs/database-diagram.drawio`](docs/database-diagram.drawio) (open it in app.diagrams.net). A check-out never deletes anything: the stay is kept in `guest_stays`.
 
 ## Documentation
 
-- [`docs/SRS.md`](docs/SRS.md) – requirements (one section per team member in [`docs/srs/`](docs/srs/))
-- [`docs/API.md`](docs/API.md) – REST endpoints
-- [`docs/diagrams/`](docs/diagrams/) – UML diagrams (use case, sequence, activity, class, ERD, deployment)
-- [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) – the AI features and their settings
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) – Vercel + Render
+| Document | What is in it |
+|---|---|
+| [`docs/SRS.md`](docs/SRS.md) | Requirements (functional per module, non-functional) |
+| [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) | Requirement → feature (pull request) → test case |
+| [`docs/QA-REPORT.md`](docs/QA-REPORT.md) | Test cases TC-01 – TC-52 and their results |
+| [`docs/diagrams/`](docs/diagrams/) | draw.io diagrams with PNG previews: use case, class, EER, pipeline, sequence (booking, emergency, visit with prescription), activity (check-in → visit) |
+| [`docs/scrum/`](docs/scrum/) | Sprint records (`SPRINTS.md`) and Scrum meeting minutes |
+| [`docs/API.md`](docs/API.md), [`docs/DATABASE.md`](docs/DATABASE.md) | REST endpoints, tables and how they connect |
 
 ## Project structure
 
 ```
 ├── public/                 static files (index.html, icons, manifest)
 ├── src/
-│   ├── components/         shared parts (Layout = sidebar + top bar, Icons, …)
-│   ├── data/               demo data and fixed lists used by the pages
-│   ├── pages/              one folder per page (Login, Dashboard, Patients, Hotel, PatientPortal, …)
-│   └── utils/              stores, API helpers and their tests
-├── backend/                Spring Boot REST API + Flyway migrations
-└── docs/                   SRS, API, diagrams, deployment
+│   ├── components/         shared parts (Layout = sidebar + top bar, Icons)
+│   ├── data/mockData.js    demo data used by the pages
+│   ├── pages/              one folder per page (Login, Dashboard, Patients, …)
+│   └── utils/              helpers (auth, medication status) + their tests
+└── backend/                Spring Boot REST API
 ```
 
 ## Privacy
 
-Only made-up demo data is used. Never commit real patient data or secrets – `backend/.env` and `.env.local` are
-ignored by git, and API keys are set only on the server (never in React).
+Only made-up demo data is used. Never commit real patient data or secrets (`backend/.env` is ignored by git).
