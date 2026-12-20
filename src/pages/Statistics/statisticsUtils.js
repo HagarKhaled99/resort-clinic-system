@@ -18,3 +18,10 @@ export function groupCount(items, keyOf, total = items.length) {
     .map(([label, count]) => ({ label, count, percent: percent(count, total) }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
+
+/** "2026-11" -> "November 2026 Clinic Report" */
+export function reportTitle(month) {
+  const [year, m] = month.split('-').map(Number);
+  const name = new Date(year, m - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
+  return `${name} ${year} Clinic Report`;
+}
