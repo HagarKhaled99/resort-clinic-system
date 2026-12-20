@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { getCurrentUser, logout, hasRole, isDoctor, isNurse, ROLE_LABELS, listPasswordResetRequests, RESET_REQUESTS_CHANGED } from '../../utils/auth';
-import { getActiveEmergencies, getReportsToReview } from '../../utils/emergencyStorage';
+import { getCurrentUser, logout, hasRole, isDoctor, ROLE_LABELS, listPasswordResetRequests, RESET_REQUESTS_CHANGED } from '../../utils/auth';
+import { getActiveEmergencies } from '../../utils/emergencyStorage';
 import { DATA_CHANGED, SYNC_ERROR, isBackendEnabled } from '../../utils/api';
 import { SYNC_EVERY_MS, syncAll } from '../../utils/syncAll';
 import {
@@ -66,16 +66,11 @@ function useLiveList(read) {
   return list;
 }
 
-/** Nurse only: patient reports waiting for her decision, on EVERY page. */
-/** Sidebar count (design system): red for the doctor's active emergencies, sun for the nurse's reports to review. */
+/** Sidebar count (design system): red for the doctor's active emergencies (reports go straight to the doctor). */
 function EmergencyCount({ role }) {
   const active = useLiveList(getActiveEmergencies);
-  const waiting = useLiveList(getReportsToReview);
   if (role === 'doctor' && active.length) {
     return <span className="nav-count is-alarm" aria-label={`${active.length} active`}>{active.length}</span>;
-  }
-  if (role === 'nurse' && waiting.length) {
-    return <span className="nav-count" aria-label={`${waiting.length} to review`}>{waiting.length}</span>;
   }
   return null;
 }
@@ -112,22 +107,6 @@ function ResetRequestsBadge() {
           title="Forgot-password requests waiting for you">
       <KeyIcon size={16} />
       <span>{count} password request{count === 1 ? '' : 's'}</span>
-    </Link>
-  );
-}
-
-function ReviewBanner() {
-  const waiting = useLiveList(getReportsToReview);
-  if (waiting.length === 0) return null;
-  const oldest = waiting[0];
-  return (
-    <Link to="/emergency" className="emergency-banner-global is-review" role="alert">
-      <AlertIcon size={20} />
-      <span>
-        <strong>{waiting.length} patient emergency report{waiting.length === 1 ? '' : 's'} to review</strong>
-        {' · '}{oldest.type} at {oldest.location} – approve it for the doctor or give advice
-      </span>
-      <ArrowRightIcon size={16} />
     </Link>
   );
 }
@@ -267,7 +246,6 @@ function Layout() {
         </header>
 
         {isDoctor() && location.pathname !== '/emergency' && <ActiveEmergencyBanner />}
-        {isNurse() && location.pathname !== '/emergency' && <ReviewBanner />}
 
         {syncError && (
           <p className="sync-error-banner" role="alert">

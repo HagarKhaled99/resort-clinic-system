@@ -11,7 +11,7 @@ public interface EmergencyAlertRepository extends JpaRepository<EmergencyAlert, 
 
     List<EmergencyAlert> findByStatusInOrderByCreatedAtDesc(Collection<EmergencyAlert.Status> statuses);
 
-    List<EmergencyAlert> findByStatusOrderByCreatedAtAsc(EmergencyAlert.Status status);
-
     List<EmergencyAlert> findByReporterPatientIdOrderByCreatedAtDesc(Long patientId);
+
+    List<EmergencyAlert> findByReporterPatientIdInOrderByCreatedAtDesc(Collection<Long> patientIds);
 }

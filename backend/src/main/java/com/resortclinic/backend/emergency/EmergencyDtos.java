@@ -12,8 +12,9 @@ public final class EmergencyDtos {
     }
 
     /**
-     * Body of POST /api/emergencies and POST /api/emergencies/public. Type and location are mandatory;
-     * patients and guests must also send a photo of the incident (an image data URL, about 1 MB at most).
+     * Body of POST /api/emergencies and POST /api/emergencies/public. Type and location are mandatory.
+     * Patients and guests may add a photo of the incident (an image data URL, about 1 MB at most); it is optional,
+     * so a report is never held up (chest pain or low blood sugar has nothing to photograph).
      */
     public record ReportRequest(
             @NotBlank @Size(max = 60) String type,
@@ -23,10 +24,6 @@ public final class EmergencyDtos {
             @Size(max = 1_000_000, message = "The photo is too large.")
             @Pattern(regexp = "data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+", message = "The photo must be a JPEG, PNG, WebP or GIF image.")
             String photo) {
-
-        public boolean hasPhoto() {
-            return photo != null && !photo.isBlank();
-        }
     }
 
     /** Body of PATCH /api/emergencies/{id}/decline: what the patient should do instead. */
@@ -35,8 +32,8 @@ public final class EmergencyDtos {
 
     public record AlertDto(Long id, String type, String location, String description, String phone, String photo,
                            String reporterRole, boolean reportedByPatient, String reportedBy, Long reporterPatientId,
-                           String status, String nurseAdvice,
-                           LocalDateTime createdAt, LocalDateTime reviewedAt, LocalDateTime acknowledgedAt,
+                           String status, String doctorAdvice,
+                           LocalDateTime createdAt, LocalDateTime declinedAt, LocalDateTime acknowledgedAt,
                            LocalDateTime onTheWayAt, LocalDateTime completedAt) {
 
         public static AlertDto from(EmergencyAlert a) {
@@ -44,8 +41,8 @@ public final class EmergencyDtos {
                     || a.getReporterRole() == EmergencyAlert.ReporterRole.GUEST;
             return new AlertDto(a.getId(), a.getType(), a.getLocation(), a.getDescription(), a.getPhone(), a.getPhoto(),
                     a.getReporterRole().name(), byPatient, a.getReporterName(), a.getReporterPatientId(),
-                    a.getStatus().name(), a.getNurseAdvice(),
-                    a.getCreatedAt(), a.getReviewedAt(), a.getAcknowledgedAt(), a.getOnTheWayAt(), a.getCompletedAt());
+                    a.getStatus().name(), a.getDoctorAdvice(),
+                    a.getCreatedAt(), a.getDeclinedAt(), a.getAcknowledgedAt(), a.getOnTheWayAt(), a.getCompletedAt());
         }
     }
 }

@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Login, { isNightTime } from './Login';
 import { getCurrentUser, listPasswordResetRequests, login, logout } from '../../utils/auth';
-import { getReportsToReview } from '../../utils/emergencyStorage';
+import { getActiveEmergencies } from '../../utils/emergencyStorage';
 
 function renderLogin() {
   return render(
@@ -59,14 +59,11 @@ test('a guest can report an emergency from the login page without an account', a
   fireEvent.change(screen.getByLabelText('Emergency type'), { target: { value: 'Near drowning' } });
   fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Coral Bay pool' } });
   fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '+49 1511234567' } });
-  // a guest must add a photo of the incident
-  fireEvent.change(screen.getByLabelText('Photo of the incident'),
-    { target: { files: [new File(['photo'], 'pool.png', { type: 'image/png' })] } });
-  await waitFor(() => expect(screen.getByRole('img', { name: 'The incident' })).toBeInTheDocument());
+  // near drowning: no photo needed – the report goes straight away
   fireEvent.click(screen.getByRole('button', { name: /send alert/i }));
 
-  // a guest's report goes to the nurse first, like a patient's
-  await waitFor(() => expect(getReportsToReview()[0]).toEqual(expect.objectContaining({
+  // a guest's report goes straight to the doctor, like everyone's
+  await waitFor(() => expect(getActiveEmergencies()[0]).toEqual(expect.objectContaining({
     location: 'Coral Bay pool', reporterRole: 'guest', reportedByPatient: true, phone: '+49 1511234567',
   })));
   expect(getCurrentUser()).toBeNull();

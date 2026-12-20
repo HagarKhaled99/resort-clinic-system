@@ -83,57 +83,66 @@ class EmergencyControllerTests {
     }
 
     @Test
-    void aPatientReportWaitsForTheNurseAndTheDoctorDoesNotSeeItYet() throws Exception {
+    void aPatientReportGoesStraightToTheDoctor() throws Exception {
+        // clinical feedback (Dec 2026): the nurse does not triage – the doctor receives every report at once
         Integer id = report(patientToken);
-        mockMvc.perform(get("/api/emergencies/pending-review").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$[?(@.id == " + id + ")].status").value("PENDING_REVIEW"));
         mockMvc.perform(get("/api/emergencies/active").header("Authorization", tokens.doctor()))
-                .andExpect(jsonPath("$[?(@.id == " + id + ")]").isEmpty());
-        // the doctor cannot act on it before the nurse sent it
-        mockMvc.perform(patch("/api/emergencies/" + id + "/advance").header("Authorization", tokens.doctor()))
-                .andExpect(status().isConflict());
-    }
-
-    @Test
-    void theNurseApprovesAndTheDoctorReceivesIt() throws Exception {
-        Integer id = report(patientToken);
-        mockMvc.perform(patch("/api/emergencies/" + id + "/approve").header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("SENT"));
-        mockMvc.perform(get("/api/emergencies/active").header("Authorization", tokens.doctor()))
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].status").value("SENT"))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")].reportedByPatient").value(true));
+        mockMvc.perform(patch("/api/emergencies/" + id + "/advance").header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACKNOWLEDGED"));
     }
 
     @Test
-    void theNurseDeclinesWithAdviceAndThePatientSeesIt() throws Exception {
+    void theNurseCannotApproveOrDeclineAReport() throws Exception {
         Integer id = report(patientToken);
-        mockMvc.perform(patch("/api/emergencies/" + id + "/decline").header("Authorization", tokens.nurse())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"advice\":\"\"}"))
-                .andExpect(status().isBadRequest());
         mockMvc.perform(patch("/api/emergencies/" + id + "/decline").header("Authorization", tokens.nurse())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"advice\":\"Drink water, rest in the shade and come to the clinic at 10:00.\"}"))
+                        .content("{\"advice\":\"Please book an appointment in the app – the doctor will see you.\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/emergencies/" + id + "/approve").header("Authorization", tokens.nurse()))
+                .andExpect(status().is4xxClientError()); // the endpoint is gone
+        mockMvc.perform(get("/api/emergencies/pending-review").header("Authorization", tokens.nurse()))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void theDoctorAnswersNotAnEmergencyAndThePatientSeesIt() throws Exception {
+        Integer id = report(patientToken);
+        mockMvc.perform(patch("/api/emergencies/" + id + "/decline").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"advice\":\"\"}"))
+                .andExpect(status().isBadRequest());
+        String advice = "Drink water, rest in the shade and come to the clinic at 18:00.";
+        mockMvc.perform(patch("/api/emergencies/" + id + "/decline").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"advice\":\"" + advice + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DECLINED"));
 
         mockMvc.perform(get("/api/emergencies/mine").header("Authorization", patientToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("DECLINED"))
-                .andExpect(jsonPath("$[0].nurseAdvice").value("Drink water, rest in the shade and come to the clinic at 10:00."));
-        // a reviewed report cannot be reviewed again
-        mockMvc.perform(patch("/api/emergencies/" + id + "/approve").header("Authorization", tokens.nurse()))
+                .andExpect(jsonPath("$[0].doctorAdvice").value(advice));
+        // answered once: it cannot be answered or moved on again
+        mockMvc.perform(patch("/api/emergencies/" + id + "/decline").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"advice\":\"Again\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(patch("/api/emergencies/" + id + "/advance").header("Authorization", tokens.doctor()))
                 .andExpect(status().isConflict());
     }
 
     @Test
-    void onlyTheNurseReviews() throws Exception {
+    void theDoctorCannotDeclineAfterHeAcknowledged() throws Exception {
         Integer id = report(patientToken);
-        mockMvc.perform(patch("/api/emergencies/" + id + "/approve").header("Authorization", tokens.doctor()))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/emergencies/" + id + "/advance").header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/emergencies/" + id + "/decline").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"advice\":\"Rest\"}"))
+                .andExpect(status().isConflict());
     }
 
     @Test
-    void aGuestReportFromTheLoginPageAlsoGoesToTheNurse() throws Exception {
+    void aGuestReportFromTheLoginPageAlsoGoesStraightToTheDoctor() throws Exception {
         mockMvc.perform(post("/api/emergencies/public").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"type":"Allergic reaction","location":"Beach bar","phone":"+49 1511234567","photo":"%s"}""".formatted(PHOTO)))
@@ -141,17 +150,19 @@ class EmergencyControllerTests {
                 .andExpect(jsonPath("$.photo").value(PHOTO))
                 .andExpect(jsonPath("$.reporterRole").value("GUEST"))
                 .andExpect(jsonPath("$.reportedBy").value("Guest"))
-                .andExpect(jsonPath("$.status").value("PENDING_REVIEW"));
+                .andExpect(jsonPath("$.status").value("SENT"));
     }
 
     @Test
-    void patientsAndGuestsMustAddAPhotoButTheNurseDoesNot() throws Exception {
+    void thePhotoIsOptionalForEveryone() throws Exception {
+        // chest pain or low blood sugar has nothing to photograph: a report is never held up by a missing photo
         mockMvc.perform(post("/api/emergencies").header("Authorization", patientToken)
                         .contentType(MediaType.APPLICATION_JSON).content(REPORT_WITHOUT_PHOTO))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SENT"));
         mockMvc.perform(post("/api/emergencies/public")
                         .contentType(MediaType.APPLICATION_JSON).content(REPORT_WITHOUT_PHOTO))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated());
         mockMvc.perform(post("/api/emergencies").header("Authorization", tokens.nurse())
                         .contentType(MediaType.APPLICATION_JSON).content(REPORT_WITHOUT_PHOTO))
                 .andExpect(status().isCreated())

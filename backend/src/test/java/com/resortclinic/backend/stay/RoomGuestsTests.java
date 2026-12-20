@@ -166,6 +166,15 @@ class RoomGuestsTests {
     }
 
     @Test
+    void anEmergencyFromASharedRoomIsNeverRefused() throws Exception {
+        checkIn(MOTHER, FATHER).andExpect(status().isOk());
+        mockMvc.perform(post("/api/emergencies").header("Authorization", roomToken()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"Breathing difficulty\",\"location\":\"Room SR-121\",\"phone\":\"+39 3471234567\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reportedBy").value("Sofia Bianchi"));
+    }
+
+    @Test
     void theNurseRegistersAWalkInFromTheRoom() throws Exception {
         checkIn(MOTHER, FATHER + "," + CHILD).andExpect(status().isOk());
         String guests = mockMvc.perform(get("/api/rooms/sr 121/guests").header("Authorization", tokens.nurse()))

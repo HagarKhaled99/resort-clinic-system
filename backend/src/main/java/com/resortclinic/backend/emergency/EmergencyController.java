@@ -22,21 +22,23 @@ import com.resortclinic.backend.emergency.EmergencyDtos.AlertDto;
 import com.resortclinic.backend.emergency.EmergencyDtos.DeclineRequest;
 import com.resortclinic.backend.emergency.EmergencyDtos.ReportRequest;
 import com.resortclinic.backend.user.CurrentUserService;
+import com.resortclinic.backend.patient.Patient;
+import com.resortclinic.backend.patient.PatientRepository;
+import com.resortclinic.backend.user.Role;
 import com.resortclinic.backend.user.User;
 
 import jakarta.validation.Valid;
 
 /**
  * Emergency alerts.
- *   POST  /api/emergencies                 nurse (straight to the doctor) or patient (to the nurse first)
- *   POST  /api/emergencies/public          no login: the login-page button (guest, to the nurse first)
- *   GET   /api/emergencies/pending-review  nurse: patient/guest reports waiting for her decision
- *   PATCH /api/emergencies/{id}/approve    nurse: send it to the doctor
- *   PATCH /api/emergencies/{id}/decline    nurse: {"advice": "..."} – what the patient should do
- *   GET   /api/emergencies/mine            patient: own reports with status and the nurse's advice
+ *   POST  /api/emergencies                 nurse or patient – straight to the doctor
+ *   POST  /api/emergencies/public          no login: the login-page button (guest) – straight to the doctor
+ *   PATCH /api/emergencies/{id}/decline    doctor only: {"advice": "..."} – not an emergency, what to do instead
+ *   GET   /api/emergencies/mine            patient: the reports of everybody in the room, with status and answer
  *   GET   /api/emergencies                 doctor + nurse: all, newest first
- *   GET   /api/emergencies/active          doctor + nurse: approved and not completed (doctor's banner)
+ *   GET   /api/emergencies/active          doctor + nurse: not completed (doctor's banner)
  *   PATCH /api/emergencies/{id}/advance    doctor only: next status
+ * Clinical feedback (Dec 2026): the nurse does not approve or decline reports – the doctor decides.
  * The doctor never reports – he receives. There is no DELETE: reports are only completed or declined.
  */
 @RestController
@@ -44,13 +46,16 @@ import jakarta.validation.Valid;
 public class EmergencyController {
 
     private static final EnumSet<EmergencyAlert.Status> ACTIVE = EnumSet.of(
-            EmergencyAlert.Status.SENT, EmergencyAlert.Status.ACKNOWLEDGED, EmergencyAlert.Status.ON_THE_WAY);
+            EmergencyAlert.Status.PENDING_REVIEW, EmergencyAlert.Status.SENT, EmergencyAlert.Status.ACKNOWLEDGED, EmergencyAlert.Status.ON_THE_WAY);
 
     private final EmergencyAlertRepository alerts;
     private final CurrentUserService currentUser;
 
-    public EmergencyController(EmergencyAlertRepository alerts, CurrentUserService currentUser) {
+    private final PatientRepository patients;
+
+    public EmergencyController(EmergencyAlertRepository alerts, CurrentUserService currentUser, PatientRepository patients) {
         this.alerts = alerts;
+        this.patients = patients;
         this.currentUser = currentUser;
     }
 
@@ -60,44 +65,31 @@ public class EmergencyController {
     public AlertDto report(@Valid @RequestBody ReportRequest r, @AuthenticationPrincipal Jwt jwt) {
         User me = currentUser.require(jwt);
         EmergencyAlert.ReporterRole role = EmergencyAlert.ReporterRole.valueOf(me.getRole().name());
-        if (role == EmergencyAlert.ReporterRole.PATIENT) requirePhoto(r);
+        Long patientId = null;
+        String name = me.getFullName();
+        if (me.getRole() == Role.PATIENT) {
+            // A room login acts for the person chosen in the portal. An emergency is never refused: if nobody was chosen
+            // in a shared room, the report goes to the doctor under the room's main guest.
+            try {
+                patientId = currentUser.requirePatientId(jwt);
+                name = patients.findById(patientId).map(Patient::getFullName).orElse(name);
+            } catch (ResponseStatusException notChosen) {
+                patientId = null;
+            }
+        }
         return AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
-                r.description(), r.phone(), r.photo(), me.getId(), role, me.getPatientId(), me.getFullName())));
+                r.description(), r.phone(), r.photo(), me.getId(), role, patientId, name)));
     }
 
     @PostMapping("/public")
     @ResponseStatus(HttpStatus.CREATED)
     public AlertDto reportAsGuest(@Valid @RequestBody ReportRequest r) {
-        requirePhoto(r);
         return AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
                 r.description(), r.phone(), r.photo(), null, EmergencyAlert.ReporterRole.GUEST, null, "Guest")));
     }
 
-    /** Patients and guests must add a photo of the incident, so the nurse can judge it quickly. */
-    private static void requirePhoto(ReportRequest r) {
-        if (!r.hasPhoto()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please take or upload a photo of the incident.");
-        }
-    }
-
-    @GetMapping("/pending-review")
-    @PreAuthorize("hasRole('NURSE')")
-    public List<AlertDto> pendingReview() {
-        return alerts.findByStatusOrderByCreatedAtAsc(EmergencyAlert.Status.PENDING_REVIEW)
-                .stream().map(AlertDto::from).toList();
-    }
-
-    @PatchMapping("/{id}/approve")
-    @PreAuthorize("hasRole('NURSE')")
-    @Transactional
-    public AlertDto approve(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        EmergencyAlert alert = find(id);
-        alert.approve(currentUser.require(jwt).getId());
-        return AlertDto.from(alerts.save(alert));
-    }
-
     @PatchMapping("/{id}/decline")
-    @PreAuthorize("hasRole('NURSE')")
+    @PreAuthorize("hasRole('DOCTOR')")
     @Transactional
     public AlertDto decline(@PathVariable Long id, @Valid @RequestBody DeclineRequest r, @AuthenticationPrincipal Jwt jwt) {
         EmergencyAlert alert = find(id);
@@ -108,8 +100,9 @@ public class EmergencyController {
     @GetMapping("/mine")
     @PreAuthorize("hasRole('PATIENT')")
     public List<AlertDto> mine(@AuthenticationPrincipal Jwt jwt) {
-        return alerts.findByReporterPatientIdOrderByCreatedAtDesc(currentUser.requirePatientId(jwt))
-                .stream().map(AlertDto::from).toList();
+        List<Long> mine = currentUser.myPatientIds(jwt); // everybody in the room who has used the clinic
+        return mine.isEmpty() ? List.of()
+                : alerts.findByReporterPatientIdInOrderByCreatedAtDesc(mine).stream().map(AlertDto::from).toList();
     }
 
     @GetMapping
