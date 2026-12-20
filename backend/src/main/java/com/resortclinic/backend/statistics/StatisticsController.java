@@ -31,4 +31,12 @@ public class StatisticsController {
     public Report monthly(@RequestParam(required = false) String month) {
         return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), null);
     }
+
+    /** GET /api/statistics/rooms?month=2026-12 – only rooms whose guests used the clinic; no hotel guest counts. */
+    @GetMapping("/api/statistics/rooms")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public List<RoomStatistics.Room> rooms(@RequestParam(required = false) String month) {
+        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month), null).stream()
+                .filter(RoomStatistics.Room::usedClinic).map(RoomStatistics.Room::forClinic).toList();
+    }
 }
