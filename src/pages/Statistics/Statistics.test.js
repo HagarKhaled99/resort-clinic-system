@@ -16,4 +16,34 @@ describe('calculations', () => {
   test('report title', () => {
     expect(reportTitle('2026-11')).toBe('November 2026 Clinic Report');
   });
+
+  test('monthly numbers come from the saved data of that month only', () => {
+    const stats = buildMonthlyStats('2026-11', {
+      encounters: [
+        { patientId: 1, date: '2026-11-03', classification: 'Respiratory', prescriptions: [{ name: 'Paracetamol 500mg', quantity: 10 }] },
+        { patientId: 1, date: '2026-11-20', classification: 'Respiratory', prescriptions: [] },
+        { patientId: 2, date: '2026-11-21', classification: 'Heat-related', prescriptions: [{ name: 'ORS', quantity: 4 }] },
+        { patientId: 2, date: '2026-10-30', classification: 'Cardiac' },
+      ],
+      patients: [
+        { id: 1, nationality: 'German', placeOfStay: 'Sunrise Resort', room: '214', patientType: 'Guest' },
+        { id: 2, nationality: 'Egyptian', placeOfStay: 'Staff housing', room: '305', patientType: 'Staff' },
+      ],
+      followUps: [
+        { date: '2026-11-04', status: 'Completed' },
+        { date: '2026-11-05', status: 'Missed' },
+        { date: '2026-12-01', status: 'Completed' },
+      ],
+      emergencies: [{ date: '2026-11-10' }, { date: '2026-10-10' }],
+    });
+
+    expect(stats.totalCases).toBe(3);
+    expect(stats.byClassification[0]).toEqual({ label: 'Respiratory', count: 2, percent: 66.7 });
+    expect(stats.byNationality.map((g) => g.label)).toEqual(['German', 'Egyptian']);
+    expect(stats.byPatientType).toEqual(expect.arrayContaining([{ label: 'Staff', count: 1, percent: 33.3 }]));
+    expect(stats.followUpsCompleted).toBe(1);
+    expect(stats.followUpsMissed).toBe(1);
+    expect(stats.emergencies).toBe(1);
+    expect(stats.topMedicines[0]).toEqual({ label: 'Paracetamol 500mg', count: 10, percent: 71.4 });
+  });
 });
