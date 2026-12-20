@@ -164,26 +164,11 @@
   font-size: 13px;
 }
 
-.medication-form {
-  padding: 24px;
-  margin-bottom: 22px;
-}
-
-.medication-form-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.medication-form-heading h3,
 .medication-table-toolbar h3 {
   margin: 0;
   font-size: 17px;
 }
 
-.medication-form-heading p,
 .medication-table-toolbar p {
   margin: 6px 0 0;
   color: var(--text-muted);
@@ -191,51 +176,9 @@
   line-height: 1.5;
 }
 
-.medication-close-button {
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 25px;
-}
-
-.medication-form-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.medication-form-grid label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.medication-form-grid input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.medication-form-grid input:focus,
 .medication-search:focus-within {
   border-color: var(--lagoon);
   outline: 2px solid rgba(22, 139, 145, 0.12);
-}
-
-.medication-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
 }
 
 .medication-table-card {
@@ -528,13 +471,8 @@
     font-size: 23px;
   }
 
-  .medication-form,
   .medication-table-card {
     padding: 15px;
-  }
-
-  .medication-form-grid {
-    grid-template-columns: 1fr;
   }
 
   .medication-table-toolbar {
@@ -550,41 +488,6 @@
   }
 }
 /* ---- Phase 2: type + batch check boxes (TA comment 6), movements ---- */
-.medication-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 16px 0 0;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.medication-checks legend {
-  padding: 0 6px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.medication-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.medication-check small {
-  color: var(--text-muted);
-}
-
-.medication-batch-input {
-  flex-basis: 100%;
-  max-width: 320px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
 
 .medications-message.is-error {
   background: var(--danger-soft);
@@ -600,3 +503,246 @@
 /* ---- Consistent look: same width and heading as the other pages ---- */
 .medications-page { max-width: none; }
 .medications-hero h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+
+/* ---- Medicine name with spelling suggestions (RxNav) ---- */
+
+.medicine-name-box {
+  position: relative;
+}
+
+.medicine-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.medicine-suggestion-item {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.medicine-suggestion-item:hover,
+.medicine-suggestion-item:focus-visible {
+  background: rgba(22, 139, 145, 0.1);
+  outline: none;
+}
+
+.medicine-searching {
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* ---- "Add medication" side panel (design: clinic mock-up) ---- */
+.med-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(15, 23, 42, 0.32);
+}
+
+.med-drawer {
+  width: min(440px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: -12px 0 32px rgba(15, 23, 42, 0.18);
+  animation: med-drawer-in 0.18s ease-out;
+}
+
+@keyframes med-drawer-in {
+  from { transform: translateX(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.med-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.med-drawer-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.med-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 22px 24px;
+}
+
+.med-drawer-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+}
+
+.med-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.med-field legend {
+  margin-bottom: 7px;
+  padding: 0;
+}
+
+.med-field small {
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.med-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--shell);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.med-field input:focus {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary-soft);
+}
+
+.med-field.is-missing input,
+.med-field.is-missing .med-chip,
+.med-field.is-missing .med-batch {
+  border-color: var(--danger);
+}
+
+.med-field.is-missing > label,
+.med-field.is-missing > span,
+.med-field.is-missing legend {
+  color: var(--danger-ink);
+}
+
+.medicine-name-box input {
+  padding-right: 34px;
+}
+
+.med-search-icon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.med-hint {
+  color: var(--palm-ink) !important;
+}
+
+.medicine-suggestion-item strong {
+  font-weight: 750;
+}
+
+.med-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.med-chip,
+.med-batch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.med-chip.is-on,
+.med-batch.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.med-chip input,
+.med-batch input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.med-chip:has(input:disabled):not(.is-on) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.med-batches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.med-batch {
+  display: flex;
+}
+
+.med-batch span {
+  color: var(--ink-muted);
+}
+
+.med-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.med-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-size: 13px;
+}
