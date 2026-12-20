@@ -60,4 +60,10 @@ describe('with the backend: the figures come from the database', () => {
     expect(s.totalCases).toBe(19);
     expect(s.topMedicines[0].label).toBe('Paracetamol 500mg');
   });
+
+  test('no connection: null (the page says so instead of showing wrong numbers)', async () => {
+    sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'doctor', role: 'doctor' }));
+    api = fakeBackend({});
+    expect(await loadMonthlyStats('2026-12')).toBeNull();
+  });
 });
