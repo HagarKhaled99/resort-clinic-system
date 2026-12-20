@@ -65,4 +65,51 @@ public class RoomStatistics {
     public RoomStatistics(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
+
+    /** Every room with a guest during the month (hotel = only that hotel's rooms; null = all hotels). */
+    public List<Room> rooms(YearMonth ym, String hotel) {
+        Date from = Date.valueOf(ym.atDay(1));
+        Date to = Date.valueOf(ym.plusMonths(1).atDay(1));
+        String until = "COALESCE(CAST(checked_out_at AS DATE), planned_departure)";
+        List<Object> args = new ArrayList<>(List.of(to, from));
+        String sql = "SELECT room, hotel, patient_id, arrival_date, " + until + " AS until_date FROM guest_stays"
+                + " WHERE arrival_date < ? AND " + until + " >= ?";
+        if (hotel != null) {
+            sql += " AND hotel = ?";
+            args.add(hotel);
+        }
+        List<Stay> stays = jdbc.query(sql + " ORDER BY room, arrival_date", (rs, i) -> new Stay(
+                rs.getString("room"), rs.getString("hotel"), rs.getObject("patient_id") == null ? null : rs.getLong("patient_id"),
+                rs.getDate("arrival_date").toLocalDate(), rs.getDate("until_date").toLocalDate()), args.toArray());
+
+        Map<String, Counts> byRoom = new LinkedHashMap<>();
+        Map<Long, List<Stay>> byPatient = new LinkedHashMap<>();
+        for (Stay s : stays) {
+            Counts c = byRoom.computeIfAbsent(s.room(), r -> new Counts(r, s.hotel()));
+            c.guests++;
+            if (s.patientId() != null) {
+                c.patients.add(s.patientId());
+                byPatient.computeIfAbsent(s.patientId(), p -> new ArrayList<>()).add(s);
+            }
+        }
+        if (byPatient.isEmpty()) return result(byRoom);
+
+        jdbc.query("SELECT patient_id, CAST(visit_datetime AS DATE) AS d FROM encounters"
+                        + " WHERE visit_datetime >= ? AND visit_datetime < ?",
+                rs -> { Counts c = roomOf(byPatient, byRoom, rs.getLong("patient_id"), rs.getDate("d")); if (c != null) c.visits++; },
+                from, to);
+        jdbc.query("SELECT reporter_patient_id, CAST(created_at AS DATE) AS d FROM emergency_alerts"
+                        + " WHERE reporter_patient_id IS NOT NULL AND created_at >= ? AND created_at < ?",
+                rs -> { Counts c = roomOf(byPatient, byRoom, rs.getLong("reporter_patient_id"), rs.getDate("d")); if (c != null) c.emergencies++; },
+                from, to);
+        jdbc.query("SELECT patient_id, appointment_date AS d, status FROM follow_ups"
+                        + " WHERE status <> 'DECLINED' AND appointment_date >= ? AND appointment_date < ?",
+                rs -> {
+                    Counts c = roomOf(byPatient, byRoom, rs.getLong("patient_id"), rs.getDate("d"));
+                    if (c == null) return;
+                    c.appointments++;
+                    if ("MISSED".equals(rs.getString("status"))) c.missed++;
+                }, from, to);
+        return result(byRoom);
+    }
 }
