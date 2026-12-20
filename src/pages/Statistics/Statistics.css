@@ -30,3 +30,11 @@
   .panel, .metric-card { break-inside: avoid; }
   .report-title { font-size: 18px; color: var(--ink); }
 }
+
+/* ---- Consistent look: same font, margins and colours as the other pages ---- */
+.statistics-page { padding: 0; max-width: none; font-family: inherit; color: var(--text); }
+.statistics-header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.eyebrow, .report-title { color: var(--primary); }
+.text-button { color: var(--primary); }
+@media print { .statistics-page { padding: 0; } }
+
