@@ -102,10 +102,10 @@ describe('with the backend', () => {
     expect(getPatient(41).phone).toBe('+49 15122334455'); // nothing changed
   });
 
-  test('a patient loads only her own record (/api/patients/me)', async () => {
-    api = fakeBackend({ 'GET /api/patients/me': anna });
+  test('a room login loads only the records of its own guests (/api/patients/mine)', async () => {
+    api = fakeBackend({ 'GET /api/patients/mine': [anna] });
     await syncPatients('patient');
     expect(getPatient(41).name).toBe('Anna Müller');
-    expect(api.calls.map((c) => c.path)).toEqual(['/api/patients/me']);
+    expect(api.calls.map((c) => c.path)).toEqual(['/api/patients/mine']);
   });
 });

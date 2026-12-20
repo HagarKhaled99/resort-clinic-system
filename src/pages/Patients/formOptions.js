@@ -18,7 +18,7 @@ const RAW = [
   ["Azerbaijan", "Azerbaijani", "+994"], ["Kazakhstan", "Kazakh", "+7"], ["Uzbekistan", "Uzbek", "+998"],
   ["Kyrgyzstan", "Kyrgyz", "+996"], ["Tajikistan", "Tajik", "+992"], ["Turkmenistan", "Turkmen", "+993"],
   ["Turkey", "Turkish", "+90"], ["Greece", "Greek", "+30"], ["Cyprus", "Cypriot", "+357"],
-  ["Malta", "Maltese", "+356"], ["Israel", "Israeli", "+972"], ["Palestine", "Palestinian", "+970"],
+  ["Malta", "Maltese", "+356"], ["Palestine", "Palestinian", "+970"],
   ["Jordan", "Jordanian", "+962"], ["Lebanon", "Lebanese", "+961"], ["Syria", "Syrian", "+963"],
   ["Iraq", "Iraqi", "+964"], ["Iran", "Iranian", "+98"], ["Saudi Arabia", "Saudi", "+966"],
   ["United Arab Emirates", "Emirati", "+971"], ["Kuwait", "Kuwaiti", "+965"], ["Qatar", "Qatari", "+974"],
@@ -63,6 +63,47 @@ export const DIAL_CODES = [...byDial.entries()]
 
 export const findCountry = (nationality = "") =>
   COUNTRIES.find((c) => c.nationality.toLowerCase() === nationality.trim().toLowerCase());
+
+// The language a guest of this nationality most likely reads, among the app's languages (en, ar, de, it, ru, pl).
+// Only a first suggestion: the reception or the patient can always choose another one. Unknown -> English.
+const LANGUAGE_OF_NATIONALITY = {
+  ar: ["Egyptian", "Saudi", "Emirati", "Kuwaiti", "Qatari", "Bahraini", "Omani", "Yemeni", "Jordanian", "Lebanese",
+    "Syrian", "Iraqi", "Palestinian", "Libyan", "Tunisian", "Algerian", "Moroccan", "Sudanese", "Mauritanian"],
+  de: ["German", "Austrian", "Swiss", "Luxembourgish"],
+  it: ["Italian"],
+  ru: ["Russian", "Belarusian", "Kazakh", "Kyrgyz"],
+  pl: ["Polish"],
+};
+
+/** "Saudi" -> "ar", "Austrian" -> "de", unknown or empty -> "en" (a known nationality) / "" (not chosen yet). */
+export const languageForNationality = (nationality = "") => {
+  const country = findCountry(nationality);
+  if (!country) return "";
+  const entry = Object.entries(LANGUAGE_OF_NATIONALITY).find(([, list]) => list.includes(country.nationality));
+  return entry ? entry[0] : "en";
+};
+
+/** A phone field that holds only a country code ("+966 ") counts as empty. */
+export const bareDialCode = (phone = "") => /^\+?\d{0,4}\s*$/.test(String(phone).trim());
+
+/**
+ * The person's nationality changed: suggest that country's phone code and language. A number already typed is never
+ * changed (the guest may use a local SIM, e.g. an Egyptian +20 number), and a language chosen by hand is kept.
+ */
+export function withNationality(person, nationality) {
+  const next = { ...person, nationality };
+  const country = findCountry(nationality);
+  if (!country) return next;
+  if (bareDialCode(person.phone)) next.phone = `${country.dial} `;
+  if (!person.language || person.language === languageForNationality(person.nationality)) {
+    next.language = languageForNationality(nationality);
+  }
+  return next;
+}
+
+/** Passport or national ID: 5 to 20 letters or digits (spaces and dashes allowed). Saved in capitals without spaces. */
+export const isValidPassport = (value = "") => /^[A-Za-z0-9 -]{5,20}$/.test(String(value).trim());
+export const normalPassport = (value = "") => String(value).replace(/[\s-]/g, "").toUpperCase();
 
 // Age is never typed (TA comment 3) – it is calculated from the date of birth (src/utils/age.js).
 
