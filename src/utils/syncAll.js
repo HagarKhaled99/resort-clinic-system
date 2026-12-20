@@ -15,7 +15,7 @@ export const SYNC_EVERY_MS = 10000;
 
 /** role: 'doctor' | 'nurse' | 'patient'. Returns true when everything loaded. */
 export async function syncAll(role) {
-  if (!isBackendEnabled() || !role) return false;
+  if (!isBackendEnabled() || !['doctor', 'nurse', 'patient'].includes(role)) return false; // not for the hotel account
   const jobs = role === 'patient'
     ? [syncPatients('patient'), syncFollowUps('patient'), syncEmergencies('patient')]
     : [syncPatients(role), syncEncounters(), syncMedications(), syncFollowUps('staff'), syncEmergencies(role)];
