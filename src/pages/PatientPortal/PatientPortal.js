@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import MyIntakeForm from './MyIntakeForm';
+import HealthChat from './HealthChat';
 import IdentityGate from './IdentityGate';
+import { HEALTH_CHAT_TEXT } from './healthChatText';
 import { intakeTranslations } from '../../data/intakeTranslations';
 import { getCurrentUser } from '../../utils/auth';
 import { setActingPatient } from '../../utils/api';
@@ -14,7 +16,7 @@ import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
 import MyVisitReports from './MyVisitReports';
 import BeachScene from '../Login/BeachScene';
-import { AlertIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, EncounterIcon, KeyIcon, UserIcon } from '../../components/Icons';
+import { AlertIcon, CalendarIcon, ChatIcon, ChevronLeftIcon, ClockIcon, EncounterIcon, KeyIcon, UserIcon } from '../../components/Icons';
 import { DATE_LOCALE, PORTAL_LANGUAGES, PORTAL_TEXT, savedLanguage, saveLanguage } from './portalText';
 import './PatientPortal.css';
 import useClinicData from '../../utils/useClinicData';
@@ -101,11 +103,13 @@ function PatientPortal() {
   const navigate = useNavigate();
   const { '*': sub = '' } = useParams();
   const screen = SCREEN_OF[sub.replace(/\/+$/, '')] || ''; // '' (home) | 'book' | 'intake' | 'emergency' | 'chat'
+  const [chat, setChat] = useState([]); // the health questions of this visit (not stored)
   const [rebook, setRebook] = useState(null); // the missed appointment booked again
   const [notice, setNotice] = useState('');
   const [, setRefresh] = useState(0);
 
   const t = PORTAL_TEXT[lang] || PORTAL_TEXT.en;
+  const ct = HEALTH_CHAT_TEXT[lang] || HEALTH_CHAT_TEXT.en;
   const locale = DATE_LOCALE[lang] || 'en-GB';
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const longDate = (iso) => dateOf(iso).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -191,6 +195,26 @@ function PatientPortal() {
                         resolvePatientId={resolvePatientId}
                         note={selected?.child ? t.filledBy(guardianOf(selected), selected.name) : ''}
                         defaultSex={(patient?.gender || selected?.gender || '').toLowerCase()} />
+        </section>
+      </div>
+    );
+  }
+
+  if (screen === 'chat') {
+    return (
+      <div className="portal portal-single" dir={dir} lang={lang}>
+        {header}
+        <section className="card portal-screen">
+          <header className="portal-screen-head">
+            <button type="button" className="portal-back" onClick={home} aria-label={t.back}><ChevronLeftIcon /></button>
+            <div>
+              <h2>{ct.title}</h2>
+              <p>{ct.hint}</p>
+            </div>
+          </header>
+          <HealthChat text={ct} lang={lang} messages={chat} setMessages={setChat}
+                      onBook={() => open('book')} onEmergency={() => open('emergency')}
+                      bookLabel={t.book} emergencyLabel={t.emergency} />
         </section>
       </div>
     );
@@ -293,6 +317,13 @@ function PatientPortal() {
               <span>
                 <strong>{intakeTranslations[lang]?.title || intakeTranslations.en.title}</strong>
                 <small>{intakeTranslations[lang]?.instruction || intakeTranslations.en.instruction}</small>
+              </span>
+            </button>
+            <button type="button" className="portal-action is-chat" onClick={() => open('chat')}>
+              <ChatIcon size={26} />
+              <span>
+                <strong>{ct.title}</strong>
+                <small>{ct.hint}</small>
               </span>
             </button>
             <button type="button" className="portal-action is-danger" onClick={() => open('emergency')}>
