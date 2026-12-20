@@ -70,4 +70,21 @@ class RoomStatisticsTests {
         jdbc.update("INSERT INTO encounters (patient_id, doctor_id, classification_id, visit_datetime, complaint, diagnosis)"
                 + " VALUES (?, ?, ?, CAST(? AS TIMESTAMP), 'x', 'secret diagnosis')", patient, doctor, classification, at);
     }
+
+    @Test
+    void everythingCountsForTheRoomTheGuestWasInThatDay() {
+        List<RoomStatistics.Room> rooms = statistics.rooms(MONTH, null);
+
+        assertThat(rooms).extracting(RoomStatistics.Room::room).containsExactly("SR-902", "SR-901", "CB-903");
+        RoomStatistics.Room sr902 = rooms.get(0);
+        assertThat(sr902.guests()).isEqualTo(3);
+        assertThat(sr902.clinicPatients()).isEqualTo(2);
+        assertThat(sr902.visits()).isEqualTo(2);
+        assertThat(sr902.emergencies()).isEqualTo(1);
+        RoomStatistics.Room sr901 = rooms.get(1);
+        assertThat(sr901.visits()).isEqualTo(1);
+        assertThat(sr901.appointments()).isEqualTo(1);
+        assertThat(sr901.missed()).isEqualTo(1);
+        assertThat(rooms.get(2).visits()).isZero();
+    }
 }
