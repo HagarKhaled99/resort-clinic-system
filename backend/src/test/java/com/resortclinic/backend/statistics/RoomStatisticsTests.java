@@ -63,4 +63,11 @@ class RoomStatisticsTests {
                 + " VALUES (?, ?, ?, CAST(? AS DATE), CAST(? AS DATE), CAST(? AS TIMESTAMP), 'HOTEL')",
                 patient, room, hotel, from, to, to + " 10:00:00");
     }
+
+    private void visit(long patient, String at) {
+        long doctor = jdbc.queryForObject("SELECT id FROM users WHERE username = 'doctor'", Long.class);
+        long classification = jdbc.queryForObject("SELECT MIN(id) FROM classifications", Long.class);
+        jdbc.update("INSERT INTO encounters (patient_id, doctor_id, classification_id, visit_datetime, complaint, diagnosis)"
+                + " VALUES (?, ?, ?, CAST(? AS TIMESTAMP), 'x', 'secret diagnosis')", patient, doctor, classification, at);
+    }
 }
