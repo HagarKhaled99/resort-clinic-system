@@ -352,3 +352,359 @@
   .intake-card { -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 8px; background: #fff; }
   .intake-card h2 { break-after: avoid; }
 }
+
+/* ---------- Scan completed form (AI suggestions, checked by the nurse) ---------- */
+.intake-scan-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--lagoon);
+  border-radius: 10px;
+  background: var(--lagoon-soft);
+  color: var(--lagoon-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.intake-scan h2,
+.intake-scan-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.intake-scan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.intake-scan-file {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 260px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.intake-scan-file input {
+  padding: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+}
+
+.intake-scan-row button,
+.intake-scan-flag button,
+.intake-scan-toolbar button {
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.intake-scan-row button:disabled,
+.intake-scan-flag button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.intake-scan-privacy {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--sun-ink);
+}
+
+.intake-scan-error {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-size: 13px;
+}
+
+.intake-signed {
+  max-width: 220px;
+  margin-top: 10px;
+}
+
+.intake-signed input {
+  padding: 9px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Highlighted answers: yellow = unclear, red = nothing read */
+.intake-question.scan-unclear,
+.intake-question.scan-empty {
+  padding-left: 14px;
+  padding-right: 14px;
+  border-radius: 8px;
+}
+
+.intake-question.scan-unclear {
+  background: var(--sun-soft);
+  box-shadow: inset 4px 0 0 var(--sun);
+}
+
+.intake-question.scan-empty {
+  background: var(--danger-soft);
+  box-shadow: inset 4px 0 0 var(--danger);
+}
+
+.intake-scan-flag {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* Scan on the left, form on the right */
+.intake-page.with-scan {
+  max-width: 1500px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  column-gap: 24px;
+  align-items: start;
+}
+
+.intake-page.with-scan > * {
+  grid-column: 2;
+}
+
+.intake-page.with-scan > .intake-scan-preview {
+  grid-column: 1;
+  grid-row: 1 / span 40;
+  position: sticky;
+  top: 12px;
+  height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.intake-scan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.intake-scan-toolbar strong {
+  flex: 1 1 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.intake-scan-view {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+}
+
+.intake-scan-view img {
+  display: block;
+  width: 100%;
+  transition: transform 0.2s ease;
+}
+
+.intake-scan-view.is-zoomed img {
+  width: 200%;
+}
+
+.intake-scan-view iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 980px) {
+  .intake-page.with-scan {
+    display: block;
+  }
+
+  .intake-page.with-scan > .intake-scan-preview {
+    position: static;
+    height: 60vh;
+    margin-bottom: 18px;
+  }
+}
+
+@media print {
+  .intake-scan-button { display: none; }
+}
+
+/* Shown after "New patient" → Save: the patient was added, the intake form is next */
+.intake-new {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border-left: 4px solid var(--palm);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06));
+}
+
+.intake-new p {
+  margin: 0;
+}
+
+.intake-new-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ---- Several pages / photos of one form ---- */
+.intake-scan-files {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intake-scan-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.intake-scan-page {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.intake-scan-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intake-scan-size {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.intake-scan-files button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.intake-scan-files button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.intake-scan-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.intake-scan-tabs button {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.intake-scan-tabs button.active {
+  border-color: var(--lagoon);
+  background: var(--lagoon);
+  color: var(--on-lagoon);
+}
+
+/* ---- Personal part read from the scanned form ---- */
+.intake-scan-personal {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.intake-scan-personal h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.intake-scan-personal h3 small {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.intake-scan-personal input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.intake-scan-register {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--sun-soft);
+  color: var(--sun-ink);
+}
+
+.intake-scan-register p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+/* Forms the patients filled in the app – to review (clinical feedback, Dec 2026) */
+.intake-review { margin-bottom: 16px; padding: 14px 16px; }
+.intake-review h2 { font-size: 16px; display: flex; gap: 8px; align-items: center; margin: 0 0 4px; }
+.intake-review-hint, .intake-review-msg { font-size: 13px; color: var(--ink-muted); margin: 0 0 8px; }
+.intake-review ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.intake-review li { display: flex; justify-content: space-between; gap: 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+.intake-review li p { margin: 2px 0 0; font-size: 13px; }
+.intake-review-warning { color: var(--danger-ink); }

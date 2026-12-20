@@ -11,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -48,7 +49,15 @@ public class IntakeFormController {
 
     public record SavedDto(Long id, Long patientId, String language, LocalDate signedDate, LocalDateTime createdAt,
                            Map<Integer, Answer> answers, List<String> warnings, String suggestedClassification,
-                           String allergies, String chronicDiseases, String currentMedicines) {
+                           String allergies, String chronicDiseases, String currentMedicines,
+                           boolean submittedByPatient, boolean verified, boolean notTranslated) {
+    }
+
+    /** The patient's own form: no signature date (the paper form is signed at the clinic). */
+    public record PatientSaveRequest(
+            @NotBlank @Pattern(regexp = "en|ar|de|it|ru|pl") String language,
+            @NotBlank @Pattern(regexp = "(?i)FEMALE|MALE") String sex,
+            @NotEmpty Map<Integer, Answer> answers) {
     }
 
     private static final TypeReference<Map<Integer, Answer>> ANSWERS = new TypeReference<>() { };
@@ -57,9 +66,11 @@ public class IntakeFormController {
     private final PatientService patients;
     private final CurrentUserService currentUser;
     private final ObjectMapper json;
+    private final IntakeTranslator translator;
 
     public IntakeFormController(IntakeFormRepository forms, PatientService patients,
-                                CurrentUserService currentUser, ObjectMapper json) {
+                                CurrentUserService currentUser, ObjectMapper json, IntakeTranslator translator) {
+        this.translator = translator;
         this.forms = forms;
         this.patients = patients;
         this.currentUser = currentUser;
@@ -88,18 +99,65 @@ public class IntakeFormController {
                 r.signedDate(), currentUser.require(jwt).getId()));
         return new SavedDto(saved.getId(), patientId, saved.getLanguage(), saved.getSignedDate(), saved.getCreatedAt(),
                 answers, IntakeRules.warnings(answers), IntakeRules.suggestedClassification(answers),
-                allergies, chronic, medicines);
+                allergies, chronic, medicines, false, true, false);
+    }
+
+    /**
+     * The patient fills in the form in the app, in their language. Same checks as the staff form, but nothing is copied
+     * to the patient record yet: the clinic reviews it first (verify). What the patient typed is translated into English
+     * for the doctor (IntakeTranslator); the original words are kept next to it.
+     */
+    @PostMapping("/api/patients/me/intake-forms")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PATIENT')")
+    @Transactional
+    public SavedDto submitOwn(@Valid @RequestBody PatientSaveRequest r, @AuthenticationPrincipal Jwt jwt) {
+        Long patientId = currentUser.requirePatientIdForChange(jwt);
+        List<String> problems = IntakeRules.problems(r.answers(), "FEMALE".equalsIgnoreCase(r.sex()));
+        if (!problems.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.join(" ", problems));
+        }
+        // typed answers (allergies, medicines…) are translated for the doctor; the patient's own words are kept
+        Map<Integer, Answer> answers = translator.toClinicLanguage(r.answers(), r.language());
+        IntakeForm saved = forms.save(IntakeForm.byPatient(patientId, r.language(), json.writeValueAsString(answers),
+                currentUser.require(jwt).getId()));
+        return dto(saved);
+    }
+
+    /** Forms patients filled in the app that wait for the nurse / doctor. */
+    @GetMapping("/api/intake-forms/to-review")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    @Transactional(readOnly = true)
+    public List<SavedDto> toReview() {
+        return forms.findBySubmittedByPatientTrueAndVerifiedAtIsNullOrderByCreatedAtAsc().stream().map(this::dto).toList();
+    }
+
+    /** Reviewed with the patient: now the allergies, illnesses and medicines go to the patient record. */
+    @PatchMapping("/api/intake-forms/{id}/verify")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    @Transactional
+    public SavedDto verify(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        IntakeForm form = forms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown form."));
+        if (form.isVerified()) throw new ResponseStatusException(HttpStatus.CONFLICT, "This form was already reviewed.");
+        Map<Integer, Answer> answers = json.readValue(form.getAnswers(), ANSWERS);
+        patients.applyIntakeAnswers(form.getPatientId(), IntakeRules.allergies(answers), IntakeRules.chronicDiseases(answers),
+                IntakeRules.currentMedicines(answers));
+        form.verify(currentUser.require(jwt).getId());
+        return dto(forms.save(form));
+    }
+
+    private SavedDto dto(IntakeForm f) {
+        Map<Integer, Answer> answers = json.readValue(f.getAnswers(), ANSWERS);
+        return new SavedDto(f.getId(), f.getPatientId(), f.getLanguage(), f.getSignedDate(), f.getCreatedAt(),
+                answers, IntakeRules.warnings(answers), IntakeRules.suggestedClassification(answers),
+                IntakeRules.allergies(answers), IntakeRules.chronicDiseases(answers), IntakeRules.currentMedicines(answers),
+                f.isSubmittedByPatient(), f.isVerified(), IntakeTranslator.notTranslated(answers, f.getLanguage()));
     }
 
     @GetMapping("/api/patients/{patientId}/intake-forms")
     @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
     @Transactional(readOnly = true)
     public List<SavedDto> list(@PathVariable Long patientId) {
-        return forms.findByPatientIdOrderByCreatedAtDesc(patientId).stream().map(f -> {
-            Map<Integer, Answer> answers = json.readValue(f.getAnswers(), ANSWERS);
-            return new SavedDto(f.getId(), f.getPatientId(), f.getLanguage(), f.getSignedDate(), f.getCreatedAt(),
-                    answers, IntakeRules.warnings(answers), IntakeRules.suggestedClassification(answers),
-                    null, null, null);
-        }).toList();
+        return forms.findByPatientIdOrderByCreatedAtDesc(patientId).stream().map(this::dto).toList();
     }
 }

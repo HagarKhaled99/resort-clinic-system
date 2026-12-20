@@ -46,7 +46,14 @@ public final class IntakeRules {
     private IntakeRules() {
     }
 
-    public record Answer(String answer, String details) {
+    /**
+     * details = the text the clinic works with (English). original = what the patient typed in their own language,
+     * kept when it was translated for the doctor (null when nothing was translated).
+     */
+    public record Answer(String answer, String details, String original) {
+        public Answer(String answer, String details) {
+            this(answer, details, null);
+        }
         public boolean yes() {
             return "YES".equalsIgnoreCase(answer);
         }

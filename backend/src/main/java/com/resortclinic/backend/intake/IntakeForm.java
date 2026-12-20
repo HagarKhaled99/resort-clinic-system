@@ -38,6 +38,16 @@ public class IntakeForm {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** Filled in by the patient in the app (Flyway V17) – waits for the clinic to review it. */
+    @Column(name = "submitted_by_patient", nullable = false)
+    private boolean submittedByPatient = false;
+
+    @Column(name = "verified_by")
+    private Long verifiedBy;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
     protected IntakeForm() {
         // for JPA
     }
@@ -50,6 +60,21 @@ public class IntakeForm {
         this.enteredBy = enteredBy;
     }
 
+    /** A form the patient filled in the app (not yet reviewed by the clinic). */
+    public static IntakeForm byPatient(Long patientId, String language, String answers, Long patientUserId) {
+        IntakeForm form = new IntakeForm(patientId, language, answers, LocalDate.now(), patientUserId);
+        form.submittedByPatient = true;
+        return form;
+    }
+
+    /** The nurse or doctor went through the answers with the patient. */
+    public void verify(Long staffUserId) {
+        this.verifiedBy = staffUserId;
+        this.verifiedAt = LocalDateTime.now();
+    }
+
+    public boolean isSubmittedByPatient() { return submittedByPatient; }
+    public boolean isVerified() { return !submittedByPatient || verifiedAt != null; }
     public Long getId() { return id; }
     public Long getPatientId() { return patientId; }
     public String getLanguage() { return language; }

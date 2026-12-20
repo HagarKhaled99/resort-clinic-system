@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getPatients, persistPatient } from "../../utils/patientStore";
 import useClinicData from "../../utils/useClinicData";
 import { getEncountersForPatient } from "../../utils/encounterStore";
@@ -8,14 +8,18 @@ import { ageFromDob, formatAge, isFutureDate } from "../../utils/age";
 import { hasAllergy } from "../../utils/allergyCheck";
 import { isDoctor } from "../../utils/auth";
 import PortalAccess from "./PortalAccess";
+import RoomWalkIn from "./RoomWalkIn";
+import PatientIntakeForms from "../PatientIntakeForm/PatientIntakeForms";
+import { listStays } from "../../utils/stayStore";
 import {
   PlusIcon, EncounterIcon, PinIcon, AlertIcon, PatientsIcon, CalendarIcon, PrinterIcon,
 } from "../../components/Icons";
 import {
   NATIONALITIES, DIAL_CODES, SUGGESTIONS, PLACES_OF_STAY, findCountry, splitPhone, joinPhone,
-  isValidPhone, phoneHint,
+  isValidPhone, phoneHint, isValidPassport,
 } from "./formOptions";
 import "./Patients.css";
+import { localISO } from "../../utils/dates";
 
 // Same wording as the printed intake form (questions 1-13)
 const INTAKE_COMPLAINTS = [
@@ -47,7 +51,7 @@ const HISTORY_FLAGS = [
 const emptyPatient = {
   // identity & stay
   // no "age" field: it is calculated from dateOfBirth (TA comment 3)
-  name: "", dateOfBirth: "", gender: "Female", nationality: "", passport: "",
+  name: "", dateOfBirth: "", gender: "", nationality: "", passport: "", noPassport: false, noPassportReason: "",
   phone: "", phoneCode: "+20", phoneNumber: "", emergencyContact: "",
   patientType: "Guest", placeOfStay: "", room: "", address: "",
   arrivalDate: "", departureDate: "", travelCompany: "",
@@ -70,6 +74,46 @@ const emptyPatient = {
   // summary text kept for the other pages (built on save)
   allergies: "", chronicDiseases: "",
 };
+
+/**
+ * What MUST be filled (owner: Menna). Everything else on the form is optional.
+ *  - who the patient is: full name, date of birth, sex, nationality, guest or staff;
+ *  - the room number once a place of stay is given (a hotel guest without a room cannot be found);
+ *  - "If yes, please specify" (TA comment 2): the details of every question answered Yes.
+ * Returns the labels of the missing fields (empty = the form can be saved).
+ */
+export function missingPatientFields(f) {
+  const missing = [];
+  const blank = (v) => !String(v || "").trim();
+  if (blank(f.name)) missing.push("Full name");
+  if (blank(f.dateOfBirth)) missing.push("Date of birth");
+  if (blank(f.gender)) missing.push("Gender");
+  if (blank(f.nationality)) missing.push("Nationality");
+  if (f.noPassport) { // the no-passport exception: a reason + a phone number instead
+    if (blank(f.noPassportReason)) missing.push("Why no passport / ID");
+    if (blank(f.phoneNumber) && blank(f.phone)) missing.push("Telephone (no passport / ID)");
+  } else if (blank(f.passport)) missing.push("Passport / ID");
+  if (blank(f.patientType)) missing.push("Patient type");
+  if (f.patientType === "Non-guest") {
+    // staying nearby: the accommodation name OR the current address – no hotel room (clinical feedback, Dec 2026)
+    if (blank(f.placeOfStay) && blank(f.address)) missing.push("Stay place name or current address");
+  } else if (!blank(f.placeOfStay) && blank(f.room)) missing.push("Room number");
+  if (f.intakeComplaints?.includes("Another problem") && blank(f.intakeComplaintOther)) missing.push("Another problem – specify");
+  if (f.allergyMedicine && blank(f.allergyMedicineDetails)) missing.push("Medicine allergy – specify");
+  if (f.allergyFood && blank(f.allergyFoodDetails)) missing.push("Food allergy – specify");
+  if (f.takingMedicines && blank(f.medications)) missing.push("Current medicines – specify");
+  if (f.otherIllness && blank(f.otherIllnessDetails)) missing.push("Other illness – specify");
+  if (f.surgery && blank(f.surgeryDetails)) missing.push("Surgery – specify");
+  if (f.insurance && blank(f.insuranceDetails)) missing.push("Insurance – specify");
+  return missing;
+}
+
+/** Red * after the label of a mandatory field. */
+const Req = () => <span className="required" aria-hidden="true"> *</span>;
+
+/** Hotel guest, resort employee, or a person staying nearby without a hotel room (clinical feedback, Dec 2026). */
+export const PATIENT_TYPES = [["Guest", "Hotel guest"], ["Staff", "Resort staff"], ["Non-guest", "Non-guest (staying nearby)"]];
+
 
 const visitBadge = { Completed: "success", "In progress": "info", Waiting: "warning" };
 const followUpBadge = {
@@ -108,6 +152,8 @@ const buildPatient = (f, id) => ({
   allergies: buildAllergies(f),
   chronicDiseases: buildHistory(f),
   medications: f.takingMedicines ? f.medications : "",
+  passport: f.noPassport ? "" : f.passport,
+  noPassportReason: f.noPassport ? String(f.noPassportReason || "").trim() : "",
   pregnant: f.gender === "Female" ? f.pregnant : false,
   breastfeeding: f.gender === "Female" ? f.breastfeeding : false,
 });
@@ -116,6 +162,7 @@ const buildPatient = (f, id) => ({
 // Move that text into the new fields so nothing is lost when they are edited.
 const toForm = (p) => {
   const form = { ...emptyPatient, ...p };
+  form.noPassport = !p.passport && Boolean(p.noPassportReason);
   if (p.allergyMedicine === undefined && hasAllergy(p.allergies)) {
     form.allergyMedicine = true;
     form.allergyMedicineDetails = p.allergies;
@@ -142,17 +189,47 @@ const toForm = (p) => {
   return form;
 };
 
+const LEFT = { HOTEL: "checked out by the hotel", EARLY: "left early", AUTOMATIC: "departure day passed" };
+
+/** The guest's hotel stays (guest_stays) – read only; the hotel checks in, changes the departure and checks out. */
+function StayHistory({ stays }) {
+  if (stays.length === 0) return null;
+  return (
+    <section className="pt-access" aria-label="Hotel stays">
+      <h4 className="pt-sub">Hotel stays</h4>
+      <ul className="pt-stays">
+        {stays.map((st) => (
+          <li key={st.id}>
+            <code>{st.room}</code> {st.hotel} · {st.arrivalDate} – {st.plannedDeparture}
+            {st.checkedOutAt
+              ? <span className="badge badge-muted">Checked out {String(st.checkedOutAt).slice(0, 10)}{LEFT[st.checkOutType] ? ` – ${LEFT[st.checkOutType]}` : ""}</span>
+              : <span className="badge badge-info">In the hotel now</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Patients() {
   const [list, setList] = useState(() => getPatients());
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState(() => getPatients()[0]?.id);
-  // /patients?new=1 (from the intake form) opens the "New patient" form directly
-  const [showForm, setShowForm] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
-  const [justAdded, setJustAdded] = useState(null);
+  // "New patient" opens the intake form first; its "Register patient details" link comes back here
+  // as /patients?new=1, which opens the patient details form directly.
+  // /patients?patient=7 (the dashboard's "Open record") opens that patient's record.
+  const location = useLocation();
+  const [selectedId, setSelectedId] = useState(() => {
+    const all = getPatients();
+    const wanted = new URLSearchParams(location.search).get("patient");
+    return (all.find((p) => String(p.id) === wanted) || all[0])?.id;
+  });
+  const [showForm, setShowForm] = useState(() => new URLSearchParams(location.search).get("new") === "1");
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyPatient);
+  const nonGuest = form.patientType === "Non-guest";
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [missing, setMissing] = useState([]); // shown in red after the first "Save"
   const navigate = useNavigate();
 
   // New data from the database (backend on): show it, keep the chosen patient
@@ -163,10 +240,25 @@ function Patients() {
     setList(fresh);
     setSelectedId((id) => (fresh.some((p) => p.id === id) ? id : fresh[0]?.id));
   }, [dataVersion]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localISO();
+
+  // Hotel stays (guest_stays): who is in a hotel room now and who has checked out. The hotel writes them.
+  const [stays, setStays] = useState([]);
+  const [stayFilter, setStayFilter] = useState("all"); // 'all' | 'in-hotel' | 'checked-out'
+  useEffect(() => {
+    let alive = true;
+    listStays("all").then((list) => alive && setStays(Array.isArray(list) ? list : []));
+    return () => { alive = false; };
+  }, [dataVersion]);
+  const inHotel = new Set(stays.filter((st) => !st.checkedOutAt).map((st) => String(st.patientId)));
+  const checkedOut = new Set(stays.filter((st) => st.checkedOutAt && !inHotel.has(String(st.patientId))).map((st) => String(st.patientId)));
+  const stayOf = (p) => (inHotel.has(String(p.id)) ? "in-hotel" : checkedOut.has(String(p.id)) ? "checked-out" : "");
+  // the stay belongs to the hotel while the guest is checked in: the clinic sees it, the hotel changes it
+  const hotelStay = Boolean(editingId) && inHotel.has(String(editingId));
 
   const filtered = list.filter((p) => {
     const q = search.toLowerCase();
+    if (stayFilter !== "all" && stayOf(p) !== stayFilter) return false;
     return (
       (p.name || "").toLowerCase().includes(q) ||
       String(p.room || "").includes(q) ||
@@ -211,15 +303,14 @@ function Patients() {
     setEditingId(null);
     setForm(emptyPatient);
     setFormError("");
+    setMissing([]);
   };
 
   const toggleForm = () => {
     if (showForm) {
       closeForm();
     } else {
-      setEditingId(null);
-      setForm(emptyPatient);
-      setShowForm(true);
+      navigate("/patient-intake?mode=print&new=1");
     }
   };
 
@@ -231,8 +322,11 @@ function Patients() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!form.dateOfBirth) return setFormError("Enter the date of birth – the age is calculated from it.");
+    const stillMissing = missingPatientFields(form);
+    setMissing(stillMissing);
+    if (stillMissing.length) return setFormError(`Please fill in: ${stillMissing.join(", ")}.`);
     if (isFutureDate(form.dateOfBirth)) return setFormError("The date of birth cannot be in the future.");
+    if (!form.noPassport && !isValidPassport(form.passport)) return setFormError("The passport / ID number must have 5 to 20 letters or digits.");
     if (!isValidPhone(form.phoneCode, form.phoneNumber)) {
       return setFormError(`The phone number does not match ${form.phoneCode || "the country code"} (${phoneHint(form.phoneCode)}).`);
     }
@@ -246,9 +340,10 @@ function Patients() {
       return setFormError(error.message);
     }
     setSaving(false);
+    // A new patient goes straight on to the intake form (in the patient's language)
+    if (!editingId) return navigate(`/patient-intake?patient=${saved.id}&mode=print&new=1`);
     setList(getPatients());
     setSelectedId(saved.id);
-    setJustAdded(editingId ? null : saved);
     return closeForm();
   };
 
@@ -265,43 +360,29 @@ function Patients() {
         </button>
       </section>
 
-      {/* ---------- New patient saved: next step is the intake form (print it or fill it in) ---------- */}
-      {justAdded && (
-        <section className="card pt-next" role="status">
-          <div>
-            <strong>{justAdded.name} was added.</strong>
-            <span>Next: the intake form. Print it for the patient to tick and sign, or fill it in on screen.</span>
-          </div>
-          <div className="pt-next-actions">
-            <button className="btn btn-outline" onClick={() => navigate(`/patient-intake?patient=${justAdded.id}&mode=print`)}>
-              <PrinterIcon size={16} /> Print intake form
-            </button>
-            <button className="btn btn-primary" onClick={() => navigate(`/patient-intake?patient=${justAdded.id}&mode=entry`)}>
-              Fill in intake form
-            </button>
-            <button className="icon-btn" onClick={() => setJustAdded(null)} aria-label="Close">×</button>
-          </div>
-        </section>
-      )}
+      {/* A hotel guest walks in: look up the room and register the right person (the clinic does not list hotel guests) */}
+      <RoomWalkIn onRegistered={(id) => { setStayFilter("all"); setSearch(""); setSelectedId(id); }} />
 
       {/* ---------- Add / edit patient form (same sections as the printed intake form) ---------- */}
       {showForm && (
-        <form className="card pt-panel pt-form" onSubmit={handleSave} autoComplete="off">
+        <form className="card pt-panel pt-form" onSubmit={handleSave} autoComplete="off" noValidate>
           <header className="pt-panel-head">
             <h3>
               <PlusIcon size={18} /> {editingId ? "Edit patient" : "New patient"}
             </h3>
+            <p className="pt-req-note">Fields with <span className="required">*</span> must be filled; everything else is
+              optional. A "Yes" answer needs its details.</p>
           </header>
 
           <fieldset className="pt-section">
             <legend>Patient & stay</legend>
             <div className="pt-form-grid">
-              <label>Full name
-                <input name="name" value={form.name} onChange={handleChange} required />
+              <label>Full name<Req />
+                <input name="name" value={form.name} onChange={handleChange} required aria-invalid={missing.includes("Full name")} />
               </label>
-              <label>Date of birth
+              <label>Date of birth<Req />
                 <input name="dateOfBirth" type="date" max={today} value={form.dateOfBirth}
-                       onChange={handleChange} required />
+                       onChange={handleChange} required aria-invalid={missing.includes("Date of birth")} />
               </label>
               <div className="pt-age-calculated">
                 <span>Age</span>
@@ -309,51 +390,76 @@ function Patients() {
                   {form.dateOfBirth ? `${ageFromDob(form.dateOfBirth)} (calculated)` : "From the date of birth"}
                 </strong>
               </div>
-              <label>Sex
-                <select name="gender" value={form.gender} onChange={handleChange}>
+              <label>Gender<Req />
+                <select name="gender" value={form.gender} onChange={handleChange} required aria-invalid={missing.includes("Gender")}>
+                  <option value="">Choose…</option>
                   <option>Female</option>
                   <option>Male</option>
                 </select>
               </label>
-              <label>Nationality
+              <label>Nationality<Req />
                 <input name="nationality" list="pt-nationalities" placeholder="Type or choose"
-                       value={form.nationality} onChange={handleNationality} required />
+                       value={form.nationality} onChange={handleNationality} required aria-invalid={missing.includes("Nationality")} />
               </label>
-              <label>Passport / ID
-                <input name="passport" value={form.passport} onChange={handleChange} />
+              {form.noPassport ? (
+                <label>Why no passport / ID?<Req />
+                  <input name="noPassportReason" value={form.noPassportReason} onChange={handleChange} required maxLength={200}
+                         placeholder="e.g. Passport lost" aria-invalid={missing.includes("Why no passport / ID")} />
+                </label>
+              ) : (
+                <label>Passport / ID<Req />
+                  <input name="passport" value={form.passport} onChange={handleChange} required
+                         pattern="[A-Za-z0-9 \-]{5,20}" title="5 to 20 letters or digits" aria-invalid={missing.includes("Passport / ID")} />
+                </label>
+              )}
+              <label className="pt-check">
+                <input type="checkbox" checked={Boolean(form.noPassport)}
+                       onChange={(e) => setForm((f) => ({ ...f, noPassport: e.target.checked }))} />
+                No passport / ID – identify by name + phone number
               </label>
               <PhoneField label="Telephone" codeName="phoneCode" numberName="phoneNumber"
                           form={form} onChange={set} />
               <label>Emergency contact
                 <input name="emergencyContact" value={form.emergencyContact} onChange={handleChange} />
               </label>
-              <label>Guest or staff
-                <select name="patientType" value={form.patientType} onChange={handleChange}>
-                  <option>Guest</option>
-                  <option>Staff</option>
+              {hotelStay && (
+                <p className="pt-hotel-note wide" role="note">
+                  Checked in by the hotel: patient type, hotel, room and stay dates come from the reception and change
+                  here automatically when the hotel changes them.
+                </p>
+              )}
+              <label>Patient type<Req />
+                <select name="patientType" required value={form.patientType} onChange={handleChange} disabled={hotelStay}>
+                  {PATIENT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <label>Place of stay
-                <input name="placeOfStay" list="pt-places" placeholder="Hotel or staff housing"
-                       value={form.placeOfStay} onChange={handleChange} />
+              <label>Stay place name
+                <input name="placeOfStay" list={nonGuest ? undefined : "pt-places"}
+                       placeholder={nonGuest ? "Hotel, apartment or villa nearby" : "Hotel or staff housing"}
+                       value={form.placeOfStay} onChange={handleChange} readOnly={hotelStay}
+                       aria-invalid={missing.includes("Stay place name or current address")} />
               </label>
-              <label>Room number
-                <input name="room" value={form.room} onChange={handleChange} required />
-              </label>
+              {!nonGuest && (
+                <label>Room number{form.placeOfStay.trim() && <Req />}
+                  <input name="room" value={form.room} onChange={handleChange} required={Boolean(form.placeOfStay.trim())} readOnly={hotelStay}
+                         aria-invalid={missing.includes("Room number")} />
+                </label>
+              )}
               <label>Date of arrival
-                <input name="arrivalDate" type="date" value={form.arrivalDate} onChange={handleChange} />
+                <input name="arrivalDate" type="date" value={form.arrivalDate} onChange={handleChange} readOnly={hotelStay} />
               </label>
               <label>Date of departure
                 <input name="departureDate" type="date" min={form.arrivalDate || undefined}
-                       value={form.departureDate} onChange={handleChange} />
+                       value={form.departureDate} onChange={handleChange} readOnly={hotelStay} />
               </label>
               <label>Travel company
                 <input name="travelCompany" list="pt-companies" value={form.travelCompany} onChange={handleChange} />
               </label>
               <PhoneField label="Tour guide telephone" codeName="guideCode" numberName="guideNumber"
                           form={form} onChange={set} />
-              <label className="wide">Home address
-                <input name="address" value={form.address} onChange={handleChange} />
+              <label className="wide">{nonGuest ? "Current address (or stay place name above)" : "Home address"}
+                <input name="address" value={form.address} onChange={handleChange}
+                       aria-invalid={missing.includes("Stay place name or current address")} />
               </label>
             </div>
           </fieldset>
@@ -375,8 +481,8 @@ function Patients() {
             {form.intakeComplaints.includes("Another problem") && (
               <input
                 className="pt-text"
-                name="intakeComplaintOther"
-                placeholder="Please specify"
+                name="intakeComplaintOther" required aria-invalid={missing.includes("Another problem – specify")}
+                placeholder="Please specify *"
                 aria-label="Another problem - specify"
                 value={form.intakeComplaintOther}
                 onChange={handleChange}
@@ -390,7 +496,7 @@ function Patients() {
               <YesNo label="Allergic to any medicine?" name="allergyMedicine"
                      value={form.allergyMedicine} onChange={set}>
                 {form.allergyMedicine && (
-                  <input className="pt-text" list="pt-med-allergies" name="allergyMedicineDetails" placeholder="Please specify"
+                  <input className="pt-text" list="pt-med-allergies" name="allergyMedicineDetails" required aria-invalid={missing.includes("Medicine allergy – specify")} placeholder="Please specify *"
                          aria-label="Medicine allergy - specify"
                          value={form.allergyMedicineDetails} onChange={handleChange} />
                 )}
@@ -402,7 +508,7 @@ function Patients() {
               <YesNo label="Food allergy (e.g. nuts, seafood)?" name="allergyFood"
                      value={form.allergyFood} onChange={set}>
                 {form.allergyFood && (
-                  <input className="pt-text" list="pt-food-allergies" name="allergyFoodDetails" placeholder="Please specify"
+                  <input className="pt-text" list="pt-food-allergies" name="allergyFoodDetails" required aria-invalid={missing.includes("Food allergy – specify")} placeholder="Please specify *"
                          aria-label="Food allergy - specify"
                          value={form.allergyFoodDetails} onChange={handleChange} />
                 )}
@@ -418,7 +524,7 @@ function Patients() {
               <YesNo label="Taking any medicines at the moment?" name="takingMedicines"
                      value={form.takingMedicines} onChange={set}>
                 {form.takingMedicines && (
-                  <input className="pt-text" list="pt-medicines" name="medications" placeholder="Please specify"
+                  <input className="pt-text" list="pt-medicines" name="medications" required aria-invalid={missing.includes("Current medicines – specify")} placeholder="Please specify *"
                          aria-label="Current medicines - specify"
                          value={form.medications} onChange={handleChange} />
                 )}
@@ -437,7 +543,7 @@ function Patients() {
               <YesNo label="Another long-term illness" name="otherIllness"
                      value={form.otherIllness} onChange={set}>
                 {form.otherIllness && (
-                  <input className="pt-text" list="pt-illnesses" name="otherIllnessDetails" placeholder="Please specify"
+                  <input className="pt-text" list="pt-illnesses" name="otherIllnessDetails" required aria-invalid={missing.includes("Other illness – specify")} placeholder="Please specify *"
                          aria-label="Other illness - specify"
                          value={form.otherIllnessDetails} onChange={handleChange} />
                 )}
@@ -445,7 +551,7 @@ function Patients() {
               <YesNo label="An operation (surgery)" name="surgery"
                      value={form.surgery} onChange={set}>
                 {form.surgery && (
-                  <input className="pt-text" list="pt-surgeries" name="surgeryDetails" placeholder="Please specify"
+                  <input className="pt-text" list="pt-surgeries" name="surgeryDetails" required aria-invalid={missing.includes("Surgery – specify")} placeholder="Please specify *"
                          aria-label="Surgery - specify"
                          value={form.surgeryDetails} onChange={handleChange} />
                 )}
@@ -471,7 +577,7 @@ function Patients() {
               <YesNo label="Travel or medical insurance?" name="insurance"
                      value={form.insurance} onChange={set}>
                 {form.insurance && (
-                  <input className="pt-text" name="insuranceDetails" placeholder="Please specify"
+                  <input className="pt-text" name="insuranceDetails" required aria-invalid={missing.includes("Insurance – specify")} placeholder="Please specify *"
                          aria-label="Insurance - specify"
                          value={form.insuranceDetails} onChange={handleChange} />
                 )}
@@ -525,6 +631,13 @@ function Patients() {
             <span className="badge badge-muted">{filtered.length}</span>
           </header>
 
+          <div className="sched-toggle pt-stay-filter" role="group" aria-label="Show patients">
+            {[["all", "All"], ["in-hotel", "In the hotel"], ["checked-out", "Checked out"]].map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={stayFilter === key} className={stayFilter === key ? "is-on" : ""}
+                      onClick={() => setStayFilter(key)}>{label}</button>
+            ))}
+          </div>
+
           <input
             className="pt-search"
             type="text"
@@ -545,6 +658,7 @@ function Patients() {
                     <strong>{p.name}</strong>
                     <span>Room {p.room} · {p.nationality}</span>
                   </span>
+                  {stayOf(p) === "checked-out" && <span className="badge badge-muted pt-left">Checked out</span>}
                   {hasAllergy(p.allergies) && <span className="pt-dot" title="Has allergies" />}
                 </button>
               </li>
@@ -594,22 +708,23 @@ function Patients() {
 
               {/* Room check-in / check-out for guests, phone account for staff (doctor's feedback) */}
               <PortalAccess patient={selected} />
+              <StayHistory stays={stays.filter((st) => String(st.patientId) === String(selected.id))} />
 
               <h4 className="pt-sub">Personal information</h4>
               <div className="pt-grid">
                 <Field label="Age" value={formatAge(selected.dateOfBirth || selected.dob)} />
-                <Field label="Sex" value={selected.gender} />
+                <Field label="Gender" value={selected.gender} />
                 <Field label="Date of birth" value={selected.dateOfBirth || selected.dob} />
                 <Field label="Nationality" value={selected.nationality} />
-                <Field label="Passport / ID" value={selected.passport} />
+                <Field label="Passport / ID" value={selected.passport || (selected.noPassportReason ? `None – ${selected.noPassportReason}` : "")} />
                 <Field label="Phone" value={selected.phone} />
                 <Field label="Emergency contact" value={selected.emergencyContact} wide />
               </div>
 
               <h4 className="pt-sub">Stay & insurance</h4>
               <div className="pt-grid">
-                <Field label="Guest or staff" value={selected.patientType} />
-                <Field label="Place of stay" value={selected.placeOfStay || selected.hotel} />
+                <Field label="Patient type" value={(PATIENT_TYPES.find(([v]) => v === selected.patientType) || [])[1] || selected.patientType} />
+                <Field label="Stay place name" value={selected.placeOfStay || selected.hotel} />
                 <Field label="Room" value={selected.room} />
                 <Field label="Arrival" value={selected.arrivalDate} />
                 <Field label="Departure" value={selected.departureDate} />
@@ -659,12 +774,15 @@ function Patients() {
                 </>
               )}
 
+              <h4 className="pt-sub"><EncounterIcon size={16} /> Intake forms</h4>
+              <PatientIntakeForms patientId={selected.id} />
+
               <h4 className="pt-sub"><CalendarIcon size={16} /> Visit history</h4>
               {patientVisits.length === 0 ? (
                 <p className="pt-empty">No visits recorded.</p>
               ) : (
                 <div className="pt-table-wrap">
-                  <table className="pt-table">
+                  <table className="pt-table phone-cards">
                     <thead>
                       <tr>
                         <th>Date</th>

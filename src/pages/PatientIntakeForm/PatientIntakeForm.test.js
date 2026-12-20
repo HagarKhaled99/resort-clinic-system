@@ -97,4 +97,34 @@ describe('opened from Patient Records', () => {
     expect(screen.getByRole('button', { name: 'Enter answers' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Save to patient record' })).toBeInTheDocument();
   });
+
+  test('right after "New patient" a note says the patient was added and what comes next', () => {
+    const anna = getPatients()[0];
+    window.history.replaceState(null, '', `/patient-intake?patient=${anna.id}&mode=print&new=1`);
+    render(<PatientIntakeForm />);
+    expect(screen.getByRole('status')).toHaveTextContent(`${anna.name} was added.`);
+    expect(screen.getByRole('button', { name: 'Print blank form' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText(/was added/)).not.toBeInTheDocument();
+  });
+
+  test('from the New patient button: blank form, with a link to register the patient', () => {
+    window.history.replaceState(null, '', '/patient-intake?mode=print&new=1');
+    render(<PatientIntakeForm />);
+    expect(screen.getByRole('status')).toHaveTextContent(/New patient/);
+    expect(screen.getByRole('link', { name: 'Register patient details' })).toHaveAttribute('href', '/patients?new=1');
+    expect(screen.getByRole('button', { name: 'Print blank form' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test('guests checked in by the hotel come first, and entering answers shows their details from the record', async () => {
+  const anna = getPatient(1); // checked in to SR-214 (demo stays)
+  window.history.replaceState(null, '', `/patient-intake?patient=${anna.id}&mode=entry`);
+  render(<PatientIntakeForm />);
+  const select = screen.getByLabelText('Patient');
+  const group = await within(select).findByRole('group', { name: 'In the hotel now' });
+  expect(within(group).getByRole('option', { name: /Anna Müller – Sunrise Resort, Room 214/ })).toBeInTheDocument();
+  const details = screen.getByRole('region', { name: 'Patient details' });
+  expect(within(details).getByText(anna.name)).toBeInTheDocument();
+  expect(details).toHaveTextContent(/From the patient record \(hotel check-in\)/);
 });
