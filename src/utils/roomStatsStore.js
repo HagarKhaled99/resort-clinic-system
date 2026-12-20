@@ -50,3 +50,19 @@ export function buildRoomStats(month, { stays, encounters, followUps, emergencie
     .map(({ patients, ...r }) => ({ ...r, clinicPatients: patients.size }))
     .sort((a, b) => b.visits - a.visits || b.emergencies - a.emergencies || a.room.localeCompare(b.room));
 }
+
+export async function loadRoomStats(month) {
+  const me = getCurrentUser();
+  const hotelAccount = me?.role === 'hotel';
+  if (isBackendEnabled()) {
+    try {
+      const path = hotelAccount ? '/api/hotel/statistics/rooms' : '/api/statistics/rooms';
+      return await apiFetch(`${path}?month=${encodeURIComponent(month)}`);
+    } catch {
+      return null;
+    }
+  }
+  const stays = await listStays('all', { everyone: true });
+  const ownHotel = hotelAccount && me?.hotelCode ? HOTELS[me.hotelCode] || null : null;
+  return buildRoomStats(month, { stays, encounters: getEncounters(), followUps: getFollowUps(), emergencies: getEmergencyAlerts() }, ownHotel);
+}
