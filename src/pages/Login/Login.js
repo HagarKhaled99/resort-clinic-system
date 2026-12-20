@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { login, getCurrentUser, homePathFor, requestPasswordReset, DEMO_LOGINS } from '../../utils/auth';
 import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import {
-  ClinicMark, UserIcon, LockIcon, EyeIcon, EyeOffIcon, ShieldIcon,
+  UserIcon, LockIcon, EyeIcon, EyeOffIcon, ShieldIcon,
   PatientsIcon, PillIcon, AlertIcon, ChartIcon, CloseIcon, KeyIcon, MoonIcon, SunIcon,
 } from '../../components/Icons';
 import BeachScene from './BeachScene';
 import { LOGIN_LANGUAGES, LOGIN_TEXT, savedLanguage, saveLanguage } from './loginText';
+import GuestCareLogo from '../../components/GuestCareLogo';
 import './Login.css';
 
 const FEATURE_ICONS = [PatientsIcon, PillIcon, AlertIcon, ChartIcon];
@@ -32,9 +33,19 @@ function ResetSteps({ t }) {
   );
 }
 
-/** "Forgot password?" – sends a reset request to the clinic (no login needed). */
+const looksLikeRoom = (typed) => /^[a-z]{2}[\s-]*\d{2,4}$/i.test(typed.trim());
+const looksLikePhone = (typed) => /^\+?[\d\s()-]{6,}$/.test(typed.trim());
+
+/**
+ * "Forgot password?" – sends a reset request to the clinic (no login needed). Room guests also give the phone number
+ * they gave the hotel and the check-in date, so a guest who already left cannot ask for the next guest's room.
+ * Employees sign in with their phone number: nothing more to ask.
+ */
 function ForgotPassword({ t, role, onClose }) {
   const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
+  const [checkInDate, setCheckInDate] = useState('');
+  const asksIdentity = (role === 'patient' || looksLikeRoom(username)) && !looksLikePhone(username);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -42,8 +53,12 @@ function ForgotPassword({ t, role, onClose }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (asksIdentity && (!phone.trim() || !checkInDate)) {
+      setError(t.resetIdentityMissing);
+      return;
+    }
     setSending(true);
-    const result = await requestPasswordReset(username);
+    const result = await requestPasswordReset(username, asksIdentity ? { phone, checkInDate } : {});
     setSending(false);
     if (result.ok) setMessage(result.message);
     else setError(result.message);
@@ -74,6 +89,23 @@ function ForgotPassword({ t, role, onClose }) {
                        placeholder={role === 'patient' ? t.roomPlaceholder : t.usernamePlaceholder} />
               </div>
             </label>
+            {asksIdentity && (
+              <>
+                <p className="login-modal-note login-identity-note">{t.resetIdentityNote}</p>
+                <div className="login-identity">
+                  <label className="field">
+                    <span>{t.resetPhone} <span className="required" aria-hidden="true">*</span></span>
+                    <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel"
+                           placeholder="+49 1701234567" aria-required="true" aria-label={t.resetPhone} />
+                  </label>
+                  <label className="field">
+                    <span>{t.resetCheckIn} <span className="required" aria-hidden="true">*</span></span>
+                    <input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)}
+                           aria-required="true" aria-label={t.resetCheckIn} max={new Date().toLocaleDateString('sv-SE')} />
+                  </label>
+                </div>
+              </>
+            )}
             {error && <div className="login-error" role="alert">{error}</div>}
             <button className="btn btn-primary login-submit" type="submit" disabled={sending}>{t.resetSend}</button>
           </form>
@@ -151,11 +183,8 @@ function Login() {
 
         <div className="hero-top">
           <div className="hero-brand">
-            <ClinicMark size={50} />
-            <div>
-              <strong>Resort Clinic</strong>
-              <small>{t.subtitle}</small>
-            </div>
+            {/* dark text on the day beach, white text on the night beach */}
+            <GuestCareLogo tone={night ? 'dark' : 'light'} />
           </div>
           <span className="hero-oncall"><i aria-hidden="true" /> {t.onCall}</span>
         </div>
@@ -200,7 +229,7 @@ function Login() {
         </div>
 
         <div className="login-card">
-          <div className="login-mobile-brand"><ClinicMark size={44} /></div>
+          <div className="login-mobile-brand"><GuestCareLogo /></div>
 
           {/* TA comment 1: a guest without an account can still call for help */}
           <button type="button" className="btn btn-danger login-emergency" onClick={() => setShowEmergency(true)}>
@@ -278,6 +307,7 @@ function Login() {
                 ))}
               </div>
             </div>
+            <Link to="/hotel" className="login-hotel-link" lang="en">Hotel reception? Open the front desk →</Link>
           </form>
         </div>
       </section>

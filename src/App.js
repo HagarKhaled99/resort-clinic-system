@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './App.css';
 
 import { getCurrentUser, hasRole, homePathFor } from './utils/auth';
+import { loadClinicSettings } from './utils/clinicSettings';
 import Layout from './components/Layout/Layout';
 
 // ---- Hagar ----
@@ -13,9 +15,9 @@ import Interpreter from './pages/Interpreter/Interpreter';
 
 // ---- Menna ----
 import Patients from './pages/Patients/Patients';
-import HotelFrontDesk from './pages/Hotel/HotelFrontDesk';
 import Encounter from './pages/Encounter/Encounter';
 import DssRules from './pages/DssRules/DssRules';
+import HotelFrontDesk from './pages/Hotel/HotelFrontDesk';
 
 // ---- Salma ----
 import Medications from './pages/Medications/Medications';
@@ -51,6 +53,10 @@ function RoleRoute({ roles, children }) {
 const only = (roles, page) => <RoleRoute roles={roles}>{page}</RoleRoute>;
 
 function App() {
+  // working hours + the doctor's phone (emergency button): needed on every page, also before login
+  useEffect(() => {
+    loadClinicSettings();
+  }, []);
   return (
     <BrowserRouter>
       <Routes>
@@ -67,7 +73,7 @@ function App() {
           }
         >
           <Route path="/dashboard" element={only(STAFF, <Dashboard />)} />
-          <Route path="/portal" element={only(['patient'], <PatientPortal />)} />
+          <Route path="/portal/*" element={only(['patient'], <PatientPortal />)} />
           <Route path="/patients" element={only(STAFF, <Patients />)} />
           <Route path="/encounter" element={only(STAFF, <Encounter />)} />
           <Route path="/follow-ups" element={only(STAFF, <FollowUps />)} />

@@ -26,7 +26,7 @@ public class DashboardController {
     }
 
     public record Summary(LocalDate today, long todaysEncounters, long followUpsToday, long overdueFollowUps,
-                          long pendingAppointmentRequests, long activeEmergencies, long emergencyReportsToReview,
+                          long pendingAppointmentRequests, long activeEmergencies,
                           MedicationAlertCounts medicationAlerts, List<AlertDto> medicationAlertList) {
     }
 
@@ -52,16 +52,15 @@ public class DashboardController {
         // Overdue = date has passed and status is still UPCOMING (calculated, not stored)
         long overdue = count("SELECT COUNT(*) FROM follow_ups WHERE status = 'UPCOMING' AND appointment_date < ?", day);
         long requests = count("SELECT COUNT(*) FROM follow_ups WHERE status = 'REQUESTED'");
-        // the doctor's active cases: approved by the nurse (or reported by her) and not completed
-        long emergencies = count("SELECT COUNT(*) FROM emergency_alerts WHERE status IN ('SENT', 'ACKNOWLEDGED', 'ON_THE_WAY')");
-        long toReview = count("SELECT COUNT(*) FROM emergency_alerts WHERE status = 'PENDING_REVIEW'");
+        // the doctor's active cases: every report goes straight to him (no nurse triage) and is not completed yet
+        long emergencies = count("SELECT COUNT(*) FROM emergency_alerts WHERE status IN ('PENDING_REVIEW', 'SENT', 'ACKNOWLEDGED', 'ON_THE_WAY')");
 
         List<AlertDto> alerts = medications.alerts(today);
         Map<String, Long> byStatus = alerts.stream().collect(Collectors.groupingBy(AlertDto::status, Collectors.counting()));
         MedicationAlertCounts counts = new MedicationAlertCounts(byStatus.getOrDefault("Expired", 0L),
                 byStatus.getOrDefault("Expiring Soon", 0L), byStatus.getOrDefault("Low Stock", 0L));
 
-        return new Summary(today, encounters, followUpsToday, overdue, requests, emergencies, toReview, counts, alerts);
+        return new Summary(today, encounters, followUpsToday, overdue, requests, emergencies, counts, alerts);
     }
 
     private long count(String sql, Object... args) {

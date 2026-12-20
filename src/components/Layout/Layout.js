@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getCurrentUser, logout, hasRole, isDoctor, ROLE_LABELS, listPasswordResetRequests, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import { getActiveEmergencies } from '../../utils/emergencyStorage';
 import { DATA_CHANGED, SYNC_ERROR, isBackendEnabled } from '../../utils/api';
 import { SYNC_EVERY_MS, syncAll } from '../../utils/syncAll';
+import { isAlarmMuted, isAlarmReady, setAlarmMuted, soundEmergencyAlarm, unlockAlarm } from '../../utils/emergencySound';
 import {
   DashboardIcon, PatientsIcon, EncounterIcon, PillIcon, AlertIcon,
-  ChartIcon, PrinterIcon, LogoutIcon, MenuIcon, CloseIcon, LogoMark,
-  CalendarIcon, ArrowRightIcon, KeyIcon, LanguagesIcon,
+  ChartIcon, PrinterIcon, LogoutIcon, MenuIcon, CloseIcon,
+  CalendarIcon, ArrowRightIcon, KeyIcon, LanguagesIcon, BellIcon, BellOffIcon, MoonIcon, SunIcon, ChatIcon,
 } from '../Icons';
+import { PORTAL_TEXT } from '../../pages/PatientPortal/portalText';
+import { HEALTH_CHAT_TEXT } from '../../pages/PatientPortal/healthChatText';
+import { intakeTranslations } from '../../data/intakeTranslations';
+import { LANGUAGE_CHANGED, savedLanguage } from '../../pages/Login/loginText';
+import guestCareMark from '../../assets/guestcare-mark.png';
 import './Layout.css';
 
 const STAFF = ['doctor', 'nurse'];
@@ -17,9 +23,14 @@ const STAFF = ['doctor', 'nurse'];
 // "roles" = who sees the link (the route in App.js blocks the others too).
 export const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: DashboardIcon, roles: STAFF },
-  { to: '/portal', label: 'My Portal', icon: DashboardIcon, roles: ['patient'] },
+  { to: '/portal', label: 'My Portal', icon: DashboardIcon, roles: ['patient'], end: true },
+  // the guest's features, each opens its screen of the portal (labels in the guest's language, see patientLabel)
+  { to: '/portal/book', label: 'Book an appointment', icon: CalendarIcon, roles: ['patient'] },
+  { to: '/portal/intake', label: 'Health form', icon: EncounterIcon, roles: ['patient'] },
+  { to: '/portal/health-questions', label: 'Health questions', icon: ChatIcon, roles: ['patient'] },
   { to: '/patients', label: 'Patient Records', icon: PatientsIcon, roles: STAFF },
-  { to: '/encounter', label: 'Visits', icon: EncounterIcon, roles: STAFF },
+  { to: '/encounter', label: 'Visits', icon: EncounterIcon, roles: ['doctor'] },
+  { to: '/encounter', label: 'Vital signs', icon: EncounterIcon, roles: ['nurse'] }, // pre-visit measurements only
   { to: '/sila', label: 'Sila – Interpreter', icon: LanguagesIcon, roles: STAFF },
   { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarIcon, roles: STAFF },
   { to: '/medications', label: 'Medications', icon: PillIcon, roles: STAFF },
@@ -27,8 +38,39 @@ export const navItems = [
   // Doctor receives, nurse reports and reviews, patient reports
   { to: '/emergency', label: 'Emergencies', labels: { patient: 'Report emergency' }, icon: AlertIcon },
   { to: '/statistics', label: 'Monthly Statistics', icon: ChartIcon, roles: ['doctor'] },
+  // /dss-rules (rule reference and approval) has no menu entry: it is opened from the decision-support panel in a visit
   { to: '/patient-intake', label: 'Patient Intake Form', icon: PrinterIcon, roles: STAFF },
 ];
+
+const MY_PORTAL = { en: 'My Portal', ar: 'بوابتي', de: 'Mein Portal', it: 'Il mio portale', ru: 'Мой портал', pl: 'Mój portal' };
+const MENU = { en: 'Menu', ar: 'القائمة', de: 'Menü', it: 'Menu', ru: 'Меню', pl: 'Menu' };
+
+/** A guest's menu in the language they chose in the portal (staff pages stay in English). */
+export function patientLabel(to, lang) {
+  const t = PORTAL_TEXT[lang] || PORTAL_TEXT.en;
+  switch (to) {
+    case '/portal': return MY_PORTAL[lang] || MY_PORTAL.en;
+    case '/portal/book': return t.book;
+    case '/portal/intake': return (intakeTranslations[lang] || intakeTranslations.en).title;
+    case '/portal/health-questions': return (HEALTH_CHAT_TEXT[lang] || HEALTH_CHAT_TEXT.en).title;
+    case '/emergency': return t.emergency;
+    default: return null;
+  }
+}
+
+function usePortalLanguage() {
+  const [lang, setLang] = useState(savedLanguage);
+  useEffect(() => {
+    const again = () => setLang(savedLanguage());
+    window.addEventListener(LANGUAGE_CHANGED, again);
+    window.addEventListener('storage', again);
+    return () => {
+      window.removeEventListener(LANGUAGE_CHANGED, again);
+      window.removeEventListener('storage', again);
+    };
+  }, []);
+  return lang;
+}
 
 const THEME_KEY = 'resortClinicTheme';
 
@@ -66,7 +108,10 @@ function useLiveList(read) {
   return list;
 }
 
-/** Sidebar count (design system): red for the doctor's active emergencies (reports go straight to the doctor). */
+/**
+ * Sidebar count (design system): red for the doctor's active emergencies. Every report goes straight to the doctor
+ * (clinical feedback, Dec 2026) – the nurse has nothing to review, so she gets no count.
+ */
 function EmergencyCount({ role }) {
   const active = useLiveList(getActiveEmergencies);
   if (role === 'doctor' && active.length) {
@@ -75,7 +120,7 @@ function EmergencyCount({ role }) {
   return null;
 }
 
-/** Number of "Forgot password" requests waiting for this doctor / nurse (checked every 10 s). */
+/** Number of "Forgot password" requests of clinic staff waiting for the doctor (checked every 10 s). */
 function useResetRequestCount() {
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -98,7 +143,7 @@ function useResetRequestCount() {
   return count;
 }
 
-/** Key pill in the top bar: leads to the requests on the dashboard, where the temporary password is given. */
+/** Key pill in the top bar (doctor): leads to the requests on the dashboard, where the temporary password is given. */
 function ResetRequestsBadge() {
   const count = useResetRequestCount();
   if (!count) return null;
@@ -111,21 +156,104 @@ function ResetRequestsBadge() {
   );
 }
 
-/** Doctor only: a red banner on EVERY page while an emergency sent to him is not completed. */
+/**
+ * Doctor only: a red banner on EVERY page while an emergency sent to him is not completed.
+ * Clinical feedback (Dec 2026): with more than one, each emergency gets its own line, one under the other,
+ * with what happened and where – the doctor sees all of them at once, not only the newest.
+ */
 function ActiveEmergencyBanner() {
   const active = useLiveList(getActiveEmergencies);
   if (active.length === 0) return null;
-  const newest = active[0];
   return (
-    <Link to="/emergency" className="emergency-banner-global" role="alert">
-      <AlertIcon size={20} />
-      <span>
+    <section className="emergency-banner-global" role="alert" aria-label="Active emergencies">
+      <div className="emergency-banner-head">
+        <AlertIcon size={20} />
         <strong>{active.length} active emergenc{active.length === 1 ? 'y' : 'ies'}</strong>
-        {' · '}{newest.type} at {newest.location} ({newest.status})
-        {newest.reportedByPatient && ' · reported by patient'}
-      </span>
-      <ArrowRightIcon size={16} />
-    </Link>
+        <Link to="/emergency" className="emergency-banner-open">Open <ArrowRightIcon size={16} /></Link>
+      </div>
+      <ul className="emergency-banner-list">
+        {active.map((a) => (
+          <li key={a.id}>
+            <Link to="/emergency" className="emergency-banner-item">
+              <span className="emergency-banner-what">
+                <strong>{a.type}</strong>
+                {a.description && <span> – {a.description}</span>}
+              </span>
+              <span className="emergency-banner-where">📍 {a.location}</span>
+              <span className="emergency-banner-meta">
+                {a.time && <span>{a.time}</span>}
+                <span className="emergency-banner-status">{a.status === 'Sent' ? 'New' : a.status}</span>
+                {a.reportedByPatient && <span>reported by {a.reporterRole === 'guest' ? 'guest' : 'patient'}</span>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const ALARM_REPEAT_MS = 20000; // a new (not yet acknowledged) emergency rings again every 20 s
+
+/**
+ * Doctor only: the alarm sound (+ vibration, + notification when the page is in the background)
+ * as soon as a new emergency arrives, and again every 20 s until he acknowledges it ("New" = Sent).
+ */
+function useEmergencyAlarm(enabled) {
+  const active = useLiveList(getActiveEmergencies);
+  const known = useRef(new Set());
+  const waiting = enabled ? active.filter((a) => a.status === 'Sent') : [];
+  const ringing = waiting.length > 0;
+  const fresh = waiting.filter((a) => !known.current.has(String(a.id)));
+
+  // any first tap on the page allows sound (browsers block it before that)
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const unlock = () => { unlockAlarm(); };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!fresh.length) return;
+    fresh.forEach((a) => known.current.add(String(a.id)));
+    soundEmergencyAlarm(fresh[0]);
+  }, [fresh]);
+
+  useEffect(() => {
+    if (!ringing) return undefined;
+    const timer = setInterval(() => soundEmergencyAlarm(null), ALARM_REPEAT_MS);
+    return () => clearInterval(timer);
+  }, [ringing]);
+}
+
+/** Doctor's top bar: turn the alarm sound on (one tap needed per login – browser rule) or off. */
+function AlarmButton() {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const again = () => redraw((n) => n + 1);
+    window.addEventListener('alarm-settings-changed', again);
+    return () => window.removeEventListener('alarm-settings-changed', again);
+  }, []);
+  const muted = isAlarmMuted();
+  const ready = isAlarmReady();
+  const on = !muted && ready;
+  const click = async () => {
+    if (muted) setAlarmMuted(false);
+    else if (ready) { setAlarmMuted(true); return; }
+    if (await unlockAlarm()) soundEmergencyAlarm(null); // a short test so he knows it works
+  };
+  return (
+    <button type="button" className={`btn btn-sm alarm-btn ${on ? 'btn-outline' : 'btn-sun'}`} onClick={click}
+            aria-pressed={on} title={on ? 'Emergency alarm sound is on – tap to turn it off'
+              : 'Tap to turn on the emergency alarm sound'}>
+      {on ? <BellIcon size={16} /> : <BellOffIcon size={16} />}
+      <span className="hide-sm">{on ? 'Alarm on' : 'Turn on alarm'}</span>
+    </button>
   );
 }
 
@@ -137,8 +265,14 @@ function useDatabaseSync(role) {
   const [error, setError] = useState('');
   useEffect(() => {
     if (!isBackendEnabled() || !role) return undefined;
-    const failed = (e) => setError(e.detail || 'The data could not be loaded.');
-    const loaded = () => setError('');
+    // Fewer alerts (Dec 2026): one failed refresh (a network blip, the free server waking up) is not shown –
+    // the banner appears only when two refreshes in a row failed.
+    let failures = 0;
+    const failed = (e) => {
+      failures += 1;
+      if (failures >= 2) setError(e.detail || 'The data could not be loaded.');
+    };
+    const loaded = () => { failures = 0; setError(''); };
     window.addEventListener(SYNC_ERROR, failed);
     window.addEventListener(DATA_CHANGED, loaded);
     syncAll(role);
@@ -154,6 +288,7 @@ function useDatabaseSync(role) {
 
 function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  useEmergencyAlarm(isDoctor());
   const [theme, toggleTheme] = useTheme(hasRole('doctor', 'nurse'));
   const user = getCurrentUser();
   const navigate = useNavigate();
@@ -162,7 +297,13 @@ function Layout() {
 
   // Items without "roles" are for everyone; others only for those roles
   const visibleItems = navItems.filter((item) => !item.roles || hasRole(...item.roles));
-  const current = navItems.find((item) => location.pathname.startsWith(item.to));
+  // the longest matching address: /portal/book is "Book an appointment", not "My Portal"
+  const current = [...visibleItems].sort((a, b) => b.to.length - a.to.length)
+    .find((item) => location.pathname.startsWith(item.to));
+  const portalLang = usePortalLanguage();
+  const isPatient = user?.role === 'patient';
+  const labelOf = (item) => (isPatient && patientLabel(item.to, portalLang))
+    || item.labels?.[user?.role] || item.label;
 
   const handleLogout = () => {
     logout();
@@ -174,9 +315,9 @@ function Layout() {
       {/* ---------- Sidebar ---------- */}
       <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <span className="brand-logo"><LogoMark size={36} /></span>
+          <span className="brand-logo"><img src={guestCareMark} alt="" /></span>
           <div>
-            <strong>Resort Clinic</strong>
+            <strong>GuestCare</strong>
             <small>Clinical Information System</small>
           </div>
           <button className="sidebar-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
@@ -185,21 +326,25 @@ function Layout() {
         </div>
 
         <nav className="sidebar-nav">
-          <span className="nav-heading">Menu</span>
-          {visibleItems.map(({ to, label, labels, icon: Icon }) => (
+          <span className="nav-heading">{isPatient ? MENU[portalLang] || 'Menu' : 'Menu'}</span>
+          {visibleItems.map((item) => {
+            const { to, end, icon: Icon } = item;
+            return (
             <NavLink
               key={to}
               to={to}
+              end={end}
               className={({ isActive }) =>
                 `nav-link ${isActive ? 'active' : ''} ${to === '/emergency' ? 'nav-emergency' : ''}`
               }
               onClick={() => setMenuOpen(false)}
             >
               <Icon size={19} />
-              <span>{labels?.[user?.role] || label}</span>
+              <span>{labelOf(item)}</span>
               {to === '/emergency' && <EmergencyCount role={user?.role} />}
             </NavLink>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="sidebar-user">
@@ -226,16 +371,18 @@ function Layout() {
             <MenuIcon />
           </button>
           <h1 className="topbar-title">{location.pathname === '/change-password' ? 'Change password'
-            : current?.labels?.[user?.role] || current?.label || 'Resort Clinic'}</h1>
+            : current ? labelOf(current) : 'Resort Clinic'}</h1>
           <div className="topbar-actions">
             <span className="topbar-date">
               {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
+            {isDoctor() && <AlarmButton />}
             {hasRole('doctor', 'nurse') && <ResetRequestsBadge />}
             {hasRole('doctor', 'nurse') && (
               <button type="button" className="btn btn-outline btn-sm theme-toggle" onClick={toggleTheme}
                       aria-pressed={theme === 'dark'} title="Night shift: dark colours for the night">
-                {theme === 'dark' ? 'Day' : 'Night shift'}
+                {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+                <span className="hide-sm">{theme === 'dark' ? 'Day' : 'Night shift'}</span>
               </button>
             )}
             <button className="btn btn-danger btn-sm" onClick={() => navigate('/emergency')}>
@@ -248,7 +395,7 @@ function Layout() {
         {isDoctor() && location.pathname !== '/emergency' && <ActiveEmergencyBanner />}
 
         {syncError && (
-          <p className="sync-error-banner" role="alert">
+          <p className="sync-error-banner" role="status">
             <AlertIcon size={16} /> Not connected to the database: {syncError} The page shows the last loaded data.
           </p>
         )}

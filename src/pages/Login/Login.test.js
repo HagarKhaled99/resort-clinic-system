@@ -3,6 +3,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Login, { isNightTime } from './Login';
 import { getCurrentUser, listPasswordResetRequests, login, logout } from '../../utils/auth';
 import { getActiveEmergencies } from '../../utils/emergencyStorage';
+import { getPatient } from '../../utils/patientStore';
 
 function renderLogin() {
   return render(
@@ -64,6 +65,7 @@ test('a guest can report an emergency from the login page without an account', a
 
   // a guest's report goes straight to the doctor, like everyone's
   await waitFor(() => expect(getActiveEmergencies()[0]).toEqual(expect.objectContaining({
+    status: 'Sent',
     location: 'Coral Bay pool', reporterRole: 'guest', reportedByPatient: true, phone: '+49 1511234567',
   })));
   expect(getCurrentUser()).toBeNull();
@@ -114,4 +116,21 @@ test('the moon/sun button switches the picture and the Night shift of the app', 
   fireEvent.click(screen.getByRole('button', { name: before === 'day' ? 'Night view' : 'Day view' }));
   expect(scene()).toBe(before === 'day' ? 'night' : 'day');
   expect(localStorage.getItem('resortClinicTheme')).toBe(before === 'day' ? 'dark' : 'light');
+});
+
+test('"Forgot password?" for a room asks for the phone number given to the hotel and the check-in date', async () => {
+  renderLogin();
+  fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+  fireEvent.change(screen.getByLabelText('Username or room number'), { target: { value: 'SR-214' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Please enter your phone number and your check-in date.');
+
+  fireEvent.change(screen.getByLabelText('Phone number you gave the hotel'), { target: { value: '0151 22334455' } });
+  fireEvent.change(screen.getByLabelText('Check-in date at the hotel'), { target: { value: getPatient(1).arrivalDate } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByRole('status')).toHaveTextContent(/request was sent/i);
+
+  await login('sunrise', '1234', 'hotel'); // the hotel reception handles guest requests
+  expect(await listPasswordResetRequests()).toEqual([expect.objectContaining({ username: 'SR-214', identityChecked: true })]);
+  logout();
 });

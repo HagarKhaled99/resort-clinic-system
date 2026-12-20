@@ -59,7 +59,9 @@
   gap: 16px;
   max-width: 520px;
 }
-.hero-brand { display: flex; align-items: center; gap: 12px; }
+/* GuestCare logo on a white card, readable on the day and the night beach */
+.hero-brand { display: flex; align-items: center; }
+/* the logo (components/GuestCareLogo) sits directly on the day / night beach */
 .hero-brand strong { display: block; font: 600 22px/1.1 var(--font-display); color: #1c2533; }
 .hero-brand small {
   display: block;
@@ -378,3 +380,33 @@
 .login-reset-steps { margin: 4px 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--surface-sunken); font-size: 13.5px; }
 .login-reset-steps strong { display: block; margin-bottom: 6px; color: var(--ink); }
 .login-reset-steps ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--ink-muted); line-height: 1.45; }
+
+/* Link to the hotel's front desk (the hotel checks guests in – not the clinic) */
+.login-hotel-link {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.login-hotel-link:hover {
+  color: var(--primary);
+}
+
+/* "Forgot password?": guests prove who they are (date of birth + check-in date) */
+.login-identity-note { margin: 4px 0 10px; }
+.login-identity { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.login-identity input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.login-identity input:focus { outline: none; border-color: var(--lagoon); box-shadow: 0 0 0 4px var(--lagoon-soft); }
+@media (max-width: 480px) { .login-identity { grid-template-columns: 1fr; } }
+

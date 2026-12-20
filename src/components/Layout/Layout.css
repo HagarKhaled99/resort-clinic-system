@@ -24,7 +24,9 @@
   padding: 4px 8px 22px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.brand-logo { color: var(--sun); display: flex; }
+/* GuestCare mark on a white tile (its dark-blue G would disappear on the dark sidebar) */
+.brand-logo { display: flex; flex-shrink: 0; width: 46px; height: 46px; padding: 3px; border-radius: 12px; background: #fff; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; }
 .sidebar-brand strong { display: block; color: var(--on-deep); font: 600 18px/1.2 var(--font-display); }
 .sidebar-brand small { color: var(--on-deep-muted); font-size: 11.5px; }
 .sidebar-close {
@@ -187,12 +189,30 @@
 
 /* Doctor: active emergency banner on every page */
 .emergency-banner-global {
-  display: flex; align-items: center; gap: 12px;
+  display: grid; gap: 8px;
   margin: 0 24px; padding: 12px 16px; border-radius: 12px;
-  background: var(--danger); color: var(--surface); font-size: 14px; text-decoration: none;
+  background: var(--danger); color: var(--surface); font-size: 14px;
   animation: emergency-pulse 1.6s ease-in-out infinite;
 }
-.emergency-banner-global span { flex: 1; }
+.emergency-banner-head { display: flex; align-items: center; gap: 10px; }
+.emergency-banner-head strong { flex: 1; font-size: 15px; }
+.emergency-banner-open { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-weight: 700; text-decoration: none; }
+/* one emergency per line, one under the other: what happened, where, when */
+.emergency-banner-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.emergency-banner-item {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) auto; gap: 4px 14px; align-items: center;
+  padding: 8px 12px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); color: inherit; text-decoration: none;
+}
+.emergency-banner-item:hover { background: rgba(255, 255, 255, 0.22); }
+.emergency-banner-what { min-width: 0; }
+.emergency-banner-where { min-width: 0; opacity: 0.95; }
+.emergency-banner-meta { display: flex; gap: 8px; align-items: center; font-size: 12.5px; white-space: nowrap; opacity: 0.95; }
+.emergency-banner-status { padding: 1px 8px; border-radius: 999px; background: var(--surface); color: var(--danger); font-weight: 700; }
+@media (max-width: 760px) {
+  .emergency-banner-item { grid-template-columns: 1fr; }
+  .emergency-banner-meta { white-space: normal; flex-wrap: wrap; }
+}
+.alarm-btn { display: inline-flex; align-items: center; gap: 6px; }
 @keyframes emergency-pulse { 50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.18); } }
 
 /* ---- Consistent look: banner lines up with the page content ---- */
@@ -200,7 +220,6 @@
 @media (max-width: 900px) { .emergency-banner-global { margin: 12px 16px 0; } }
 
 /* Nurse: patient reports waiting for review (warm, not red – it is not a doctor's emergency yet) */
-.emergency-banner-global.is-review { background: var(--sun); color: var(--on-sun); animation: none; }
 
 /* Change password + log out side by side: smaller buttons so the name keeps its room */
 .sidebar-user { gap: 8px; }
@@ -240,3 +259,11 @@
 }
 @media (max-width: 760px) { .sync-error-banner { margin: 10px 14px 0; } }
 @media print { .sync-error-banner { display: none; } }
+
+/* Phones: the top bar keeps every button on screen (labels become icons) */
+.theme-toggle { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 480px) {
+  .topbar-actions { gap: 6px; }
+  .topbar-title { font-size: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar-actions .btn-sm { padding: 7px 9px; }
+}
