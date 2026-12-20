@@ -34,3 +34,21 @@ function demoStats(month) {
     encounters: getEncounters(), patients: getPatients(), followUps: getFollowUps(), emergencies: getEmergencyAlerts(),
   }, me?.role === 'hotel' ? me?.hotelCode || null : null);
 }
+
+/**
+ * The report of a month for a page: undefined while it loads, null when the database cannot be reached.
+ * Loaded again when the month changes and when new data arrives (every sync), keeping the old figures meanwhile.
+ */
+export function useMonthlyStats(month) {
+  const version = useClinicData();
+  const backend = isBackendEnabled();
+  const [loaded, setLoaded] = useState({ month: null, stats: undefined });
+  useEffect(() => {
+    if (!backend) return undefined;
+    let live = true;
+    loadMonthlyStats(month).then((stats) => live && setLoaded({ month, stats }));
+    return () => { live = false; };
+  }, [backend, month, version]);
+  if (!backend) return demoStats(month);
+  return loaded.month === month ? loaded.stats : undefined;
+}
