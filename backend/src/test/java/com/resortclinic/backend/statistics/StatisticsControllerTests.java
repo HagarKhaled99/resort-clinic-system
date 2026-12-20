@@ -30,4 +30,13 @@ class StatisticsControllerTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
+
+    private void encounter(String patient, String classification) throws Exception {
+        Long id = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = ?", Long.class, patient);
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"patientId\":" + id + ",\"complaint\":\"x\",\"classification\":\""
+                                + classification + "\",\"diagnosis\":\"y\"}"))
+                .andExpect(status().isCreated());
+    }
 }
