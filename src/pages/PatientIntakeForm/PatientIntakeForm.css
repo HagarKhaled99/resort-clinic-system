@@ -1,8 +1,6 @@
 
 .intake-page {
-  --ink: #1b2e4b;
-  --muted: #7f8da2;
-  --border: #e6ebf3;
+  --muted: var(--ink-muted);
   max-width: 1050px;
   margin: 0 auto;
   padding: 28px;
@@ -23,7 +21,7 @@
 }
 
 .intake-eyebrow {
-  color: #3478f6;
+  color: var(--lagoon);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -43,13 +41,13 @@
   padding: 11px 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
 
 .intake-card {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 15px;
   padding: 24px;
@@ -79,7 +77,7 @@
 .intake-field span {
   font-size: 12px;
   font-weight: 700;
-  color: #53647c;
+  color: var(--lagoon);
 }
 
 .intake-field input,
@@ -88,9 +86,9 @@
   width: 100%;
   min-height: 42px;
   padding: 10px 12px;
-  border: 1px solid #dfe6ef;
+  border: 1px solid var(--lagoon-soft);
   border-radius: 9px;
-  background: #fbfcfe;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: 12px;
@@ -100,7 +98,7 @@
 .intake-field select:focus,
 .intake-detail:focus {
   outline: none;
-  border-color: #6c9dff;
+  border-color: var(--lagoon);
   box-shadow: 0 0 0 3px rgba(52, 120, 246, .1);
 }
 
@@ -110,7 +108,7 @@
   align-items: center;
   gap: 14px;
   padding: 15px 0;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid var(--lagoon-soft);
 }
 
 .intake-question-text {
@@ -127,8 +125,8 @@
   flex: 0 0 27px;
   height: 27px;
   border-radius: 8px;
-  background: #edf4ff;
-  color: #3478f6;
+  background: var(--lagoon-soft);
+  color: var(--lagoon);
   font-size: 11px;
   font-weight: 800;
 }
@@ -149,7 +147,7 @@
 }
 
 .intake-options input {
-  accent-color: #3478f6;
+  accent-color: var(--lagoon);
   cursor: pointer;
 }
 
@@ -180,18 +178,18 @@
 
 .intake-secondary {
   border: 1px solid var(--border);
-  background: white;
-  color: #53647c;
+  background: var(--surface);
+  color: var(--lagoon);
 }
 
 .intake-primary {
-  border: 1px solid #3478f6;
-  background: #3478f6;
+  border: 1px solid var(--lagoon);
+  background: var(--lagoon);
   color: white;
 }
 
 .intake-preview-note {
-  color: #168568;
+  color: var(--palm-ink);
   font-size: 12px;
 }
 
@@ -255,7 +253,7 @@
   .intake-page {
     max-width: none;
     padding: 0;
-    color: #111;
+    color: var(--ink);
   }
 
   .no-print,
@@ -274,7 +272,7 @@
   .intake-card {
     padding: 12px;
     margin-bottom: 10px;
-    border: 1px solid #bbb;
+    border: 1px solid var(--line);
     box-shadow: none;
     break-inside: avoid;
   }
@@ -289,10 +287,68 @@
   .intake-detail {
     background: white;
     color: black;
-    border: 1px solid #aaa;
+    border: 1px solid var(--line-strong);
   }
 
   .intake-footer {
-    border-top: 1px solid #aaa;
+    border-top: 1px solid var(--line-strong);
   }
+}
+
+/* ===== Phase 2 (TA comment 2): modes, mandatory answers, professional print ===== */
+.print-only { display: none; }
+.intake-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.intake-mode { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.intake-mode button { padding: 10px 14px; border: 0; background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; }
+.intake-mode button.active { background: var(--lagoon); color: var(--surface); }
+.intake-line { min-height: 30px; border-bottom: 1px solid var(--line-strong); }
+.intake-line.tall { min-height: 46px; }
+.intake-tick-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.intake-box { display: inline-block; width: 16px; height: 16px; border: 1.5px solid var(--lagoon); border-radius: 3px; margin-inline-start: 10px; }
+.intake-specify { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-end; font-size: 12px; color: var(--lagoon); }
+.intake-specify .intake-line { flex: 1; min-height: 22px; }
+.intake-question.missing { background: var(--surface-sunken); border-radius: 8px; padding-inline: 8px; }
+.intake-question .intake-detail { grid-column: 1 / -1; }
+.intake-errors { margin: 0 0 16px; padding: 14px 18px; border-radius: 12px; background: var(--danger-soft); color: var(--danger-ink); font-size: 13px; }
+.intake-errors ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.intake-saved { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--palm-soft); color: var(--palm-ink); font-size: 13px; }
+.intake-warning { margin: 0 0 6px; color: var(--sun-ink); font-weight: 600; font-size: 13px; }
+.intake-suggestion { margin: 0; font-size: 13px; }
+
+@media print {
+  .print-only { display: block; }
+  .intake-print-header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 2px solid var(--line-strong); }
+  .intake-print-header strong { display: block; font-size: 20px; }
+  .intake-print-header span { font-size: 11px; }
+  .intake-form-number { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; }
+  .intake-instruction { margin: 0 0 10px; font-weight: 700; font-size: 12px; }
+  .intake-card h2 { margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+  .intake-section { break-inside: auto; }
+  .intake-number { background: none; color: var(--ink); border: 1px solid var(--line-strong); }
+  .intake-signature { break-inside: avoid; }
+  @page { margin: 12mm 12mm 16mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 9px; color: #444; } }
+}
+
+/* ---- Consistent look: same font, margins and colours as the other pages (print layout unchanged) ---- */
+.intake-page { padding: 0; max-width: none; font-family: inherit; }
+.intake-header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.intake-eyebrow { color: var(--primary); }
+.intake-mode button.active { background: var(--primary); }
+.intake-primary { background: var(--primary); border-color: var(--primary); }
+
+/* ---- Linked with Patient Records: a form for one patient ---- */
+.intake-hint { margin: 4px 0 10px; color: var(--ink-muted); font-size: 13.5px; }
+.intake-hint a { color: var(--lagoon); font-weight: 600; text-decoration: underline; }
+.intake-line.is-filled { display: flex; align-items: flex-end; min-height: 26px; padding: 0 4px 2px; font-weight: 600; color: var(--ink); }
+.intake-box.is-ticked { background: var(--ink); box-shadow: inset 0 0 0 3px var(--surface); }
+@media print { .intake-box.is-ticked { background: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* ---- Print fixes: header fits the page, a section that continues on the next page keeps its frame ---- */
+@media print {
+  .intake-page { width: auto; max-width: 100%; overflow: visible; background: #fff; }
+  .intake-print-header { gap: 16px; background: none; }
+  .intake-print-header > div:first-child { min-width: 0; }
+  .intake-form-number { flex-shrink: 0; text-align: end; white-space: nowrap; }
+  .intake-card { -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 8px; background: #fff; }
+  .intake-card h2 { break-after: avoid; }
 }
