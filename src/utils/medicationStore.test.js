@@ -119,3 +119,19 @@ describe('with the backend', () => {
     }));
   });
 });
+
+describe('fewer medication alerts', () => {
+  test('expired, low stock and expiring within 30 days stay alerts; later expiries are only counted', () => {
+    const { splitMedicationAlerts } = require('./medicationStore');
+    const today = new Date('2026-12-15T12:00:00');
+    const alerts = [
+      { id: 1, status: 'Expired', expiry: '2026-11-01' },
+      { id: 2, status: 'Low Stock', expiry: '2028-01-01' },
+      { id: 3, status: 'Expiring Soon', expiry: '2027-01-05' },
+      { id: 4, status: 'Expiring Soon', expiry: '2027-04-01' },
+    ];
+    const { urgent, later } = splitMedicationAlerts(alerts, today);
+    expect(urgent.map((m) => m.id)).toEqual([1, 2, 3]);
+    expect(later.map((m) => m.id)).toEqual([4]);
+  });
+});

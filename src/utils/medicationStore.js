@@ -233,6 +233,18 @@ export function getStockMovements() {
 }
 
 /** Expired, expiring within 6 months and low-stock medicines – for the Dashboard. */
+/**
+ * Fewer alerts (feedback Dec 2026): what needs the clinic NOW (expired, low stock, expiring within 30 days) stays an
+ * alert; batches that expire later in the 6-month window are only counted ("3 batches expire in the next months").
+ */
+export const URGENT_EXPIRY_DAYS = 30;
+export function splitMedicationAlerts(alerts, today = new Date()) {
+  const limit = new Date(today);
+  limit.setDate(limit.getDate() + URGENT_EXPIRY_DAYS);
+  const soon = (m) => m.status === 'Expiring Soon' && m.expiry && new Date(`${m.expiry}T12:00:00`) > limit;
+  return { urgent: alerts.filter((m) => !soon(m)), later: alerts.filter(soon) };
+}
+
 export function getMedicationAlerts(today = new Date()) {
   const order = { Expired: 0, 'Expiring Soon': 1, 'Low Stock': 2 };
   const seenLow = new Set();

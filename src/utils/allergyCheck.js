@@ -27,3 +27,18 @@ export function allergyWarning(allergies, medicationName) {
 }
 
 export const hasAllergy = (allergies) => Boolean(allergies) && String(allergies).trim().toLowerCase() !== 'none';
+
+/**
+ * The allergies text without repeated entries ("Penicillin (rash), penicillin" -> "Penicillin (rash)"). Entries naming the
+ * same allergen are shown once, keeping the one with the most clinical detail (reaction, severity).
+ */
+export function uniqueAllergies(allergies) {
+  const base = (s) => s.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\ballergy\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const kept = [];
+  String(allergies || '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).forEach((entry) => {
+    const i = kept.findIndex((k) => base(k) === base(entry));
+    if (i === -1) kept.push(entry);
+    else if (entry.length > kept[i].length) kept[i] = entry;
+  });
+  return kept.join(', ');
+}

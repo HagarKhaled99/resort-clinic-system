@@ -1,110 +1,30 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import "./Medications.css";
-import { searchMedicines } from "./medicineApi";
+import AddMedicationDrawer, { formatExpiry } from "./AddMedicationDrawer";
 import { getCurrentUser, isNurse } from "../../utils/auth";
 import {
-  MEDICATION_TYPES,
-  getBatchesFor,
   getInventoryRows,
   getMedications,
   getStockMovements,
-  receiveStock,
   removeBatch as removeStockBatch,
 } from "../../utils/medicationStore";
 import useClinicData from "../../utils/useClinicData";
-
-const NEW_BATCH = "__new__";
-
-function formatExpiry(expiry) {
-  if (!expiry) return "—";
-  const [year, month] = expiry.split("-");
-  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("en-GB", {
-    month: "short",
-    year: "numeric",
-  });
-}
-
-const emptyForm = {
-  name: "",
-  type: "",
-  batchChoice: "",
-  newBatchNumber: "",
-  quantity: "",
-  minQuantity: "",
-  expiry: "",
-};
 
 function Medications() {
   const user = getCurrentUser();
   const canEditStock = isNurse(); // role table: nurse adds/adjusts stock, doctor views
   const [, setVersion] = useState(0); // bump to re-read the store after a change
   useClinicData(); // backend on: draw again when the stock arrives from the database
-  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(emptyForm);
   const [message, setMessage] = useState({ text: "", kind: "" });
 
-  // RxNav medicine suggestions
-  const [suggestions, setSuggestions] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const skipNextSearch = useRef(false);
-
   const refresh = () => setVersion((v) => v + 1);
-
-  useEffect(() => {
-    let active = true;
-    if (skipNextSearch.current) {
-      skipNextSearch.current = false;
-      return undefined;
-    }
-    if (form.name.trim().length < 2) {
-      setSuggestions([]);
-      setIsSearching(false);
-      return undefined;
-    }
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      const results = await searchMedicines(form.name);
-      if (active) {
-        setSuggestions(results);
-        setIsSearching(false);
-      }
-    }, 300);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [form.name]);
 
   const rows = getInventoryRows();
   const movements = getStockMovements().slice(0, 8);
   const medicineCount = getMedications().length;
-
-  // Existing batches of the medicine typed in the form (TA comment 6: batch as check boxes)
-  const existingBatches = getBatchesFor(form.name);
-  const existingMedicine = getMedications().find(
-    (m) => m.name.toLowerCase() === form.name.trim().toLowerCase()
-  );
-
-  const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
-
-  function selectMedicine(medicine) {
-    skipNextSearch.current = true;
-    set("name", medicine);
-    setSuggestions([]);
-    setIsSearching(false);
-  }
-
-  function chooseBatch(choice) {
-    const batch = existingBatches.find((b) => String(b.id) === choice);
-    setForm((f) => ({
-      ...f,
-      batchChoice: f.batchChoice === choice ? "" : choice,
-      expiry: batch ? batch.expiry : f.batchChoice === NEW_BATCH ? f.expiry : "",
-    }));
-  }
 
   const stats = {
     total: medicineCount,
@@ -122,25 +42,8 @@ function Medications() {
     return matchesSearch && (filter === "All" || row.status === filter);
   });
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const chosenBatch = existingBatches.find((b) => String(b.id) === form.batchChoice);
-    setSaving(true);
-    const result = await receiveStock({
-      name: form.name,
-      type: existingMedicine ? existingMedicine.type : form.type,
-      batchNumber: chosenBatch ? chosenBatch.batchNumber : form.newBatchNumber,
-      quantity: form.quantity,
-      minQuantity: form.minQuantity,
-      expiry: form.expiry,
-      user: user?.name,
-    });
-    setSaving(false);
-    setMessage({ text: result.message, kind: result.ok ? "success" : "error" });
-    if (!result.ok) return;
-
-    setForm(emptyForm);
-    setSuggestions([]);
+  function saved(text) {
+    setMessage({ text, kind: "success" });
     setShowForm(false);
     setFilter("All");
     setSearch("");
@@ -155,7 +58,6 @@ function Medications() {
   }
 
   const filters = ["All", "Valid", "Low Stock", "Expiring Soon", "Expired"];
-  const newBatchChosen = form.batchChoice === NEW_BATCH || (!existingMedicine && form.name.trim());
 
   return (
     <section className="medications-page">
@@ -171,7 +73,7 @@ function Medications() {
           <button
             className="btn btn-primary medications-add-button"
             onClick={() => {
-              setShowForm((current) => !current);
+              setShowForm(true);
               setMessage({ text: "", kind: "" });
             }}
           >
@@ -206,103 +108,7 @@ function Medications() {
       </div>
 
       {showForm && canEditStock && (
-        <form className="card medication-form" onSubmit={handleSubmit} noValidate>
-          <div className="medication-form-heading">
-            <div>
-              <h3>Add a medication</h3>
-              <p>New medicine, a new batch of an existing medicine, or more units of an existing batch.</p>
-            </div>
-            <button type="button" className="medication-close-button" onClick={() => setShowForm(false)} aria-label="Close form">
-              ×
-            </button>
-          </div>
-
-          <div className="medication-form-grid">
-            <label>
-              Medication name
-              <input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value, batchChoice: "", expiry: "" })}
-                placeholder="e.g. Paracetamol 500mg"
-                autoComplete="off"
-              />
-              {isSearching && <small>Searching medicines...</small>}
-              {suggestions.length > 0 && (
-                <div className="medicine-suggestions" role="listbox" aria-label="Medicine suggestions">
-                  {suggestions.map((medicine, index) => (
-                    <button key={`${medicine}-${index}`} type="button" className="medicine-suggestion-item"
-                            onClick={() => selectMedicine(medicine)}>
-                      {medicine}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </label>
-
-            <label>
-              Quantity (units)
-              <input type="number" min="1" step="1" value={form.quantity}
-                     onChange={(e) => set("quantity", e.target.value)} placeholder="Enter quantity" />
-            </label>
-
-            <label>
-              Minimum stock
-              <input type="number" min="0" step="1" value={form.minQuantity}
-                     onChange={(e) => set("minQuantity", e.target.value)}
-                     placeholder={existingMedicine ? `Now ${existingMedicine.minQuantity}` : "e.g. 20"} />
-            </label>
-
-            <label>
-              Expiry month
-              <input type="month" value={form.expiry} onChange={(e) => set("expiry", e.target.value)}
-                     disabled={Boolean(form.batchChoice) && form.batchChoice !== NEW_BATCH} aria-label="Expiry month" />
-            </label>
-          </div>
-
-          <fieldset className="medication-checks">
-            <legend>Type {existingMedicine && <small>(already set: {existingMedicine.type})</small>}</legend>
-            {MEDICATION_TYPES.map((t) => (
-              <label key={t} className="medication-check">
-                <input
-                  type="checkbox"
-                  checked={(existingMedicine ? existingMedicine.type : form.type) === t}
-                  disabled={Boolean(existingMedicine)}
-                  onChange={() => set("type", form.type === t ? "" : t)}
-                />
-                {t}
-              </label>
-            ))}
-          </fieldset>
-
-          <fieldset className="medication-checks">
-            <legend>Batch</legend>
-            {existingBatches.map((b) => (
-              <label key={b.id} className="medication-check">
-                <input type="checkbox" checked={form.batchChoice === String(b.id)} onChange={() => chooseBatch(String(b.id))} />
-                {b.batchNumber} <small>({b.quantity} units · exp. {formatExpiry(b.expiry)})</small>
-              </label>
-            ))}
-            <label className="medication-check">
-              <input
-                type="checkbox"
-                checked={Boolean(newBatchChosen)}
-                onChange={() => chooseBatch(NEW_BATCH)}
-                disabled={!existingMedicine}
-              />
-              New batch
-            </label>
-            {newBatchChosen && (
-              <input className="medication-batch-input" value={form.newBatchNumber}
-                     onChange={(e) => set("newBatchNumber", e.target.value)}
-                     placeholder="New batch number, e.g. PAR-003" aria-label="New batch number" />
-            )}
-          </fieldset>
-
-          <div className="medication-form-actions">
-            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save Medication"}</button>
-            <button type="button" className="btn btn-outline" onClick={() => setShowForm(false)}>Cancel</button>
-          </div>
-        </form>
+        <AddMedicationDrawer user={user} onClose={() => setShowForm(false)} onSaved={saved} />
       )}
 
       <div className="card medication-table-card">
@@ -330,7 +136,7 @@ function Medications() {
         </div>
 
         <div className="medication-table-wrapper">
-          <table className="medication-table">
+          <table className="medication-table phone-cards">
             <thead>
               <tr>
                 <th>Medication</th><th>Type</th><th>Batch</th><th>Quantity</th>
@@ -399,7 +205,7 @@ function Medications() {
           <p className="medication-empty-movements">No stock movements yet.</p>
         ) : (
           <div className="medication-table-wrapper">
-            <table className="medication-table">
+            <table className="medication-table phone-cards">
               <thead>
                 <tr><th>When</th><th>Type</th><th>Medication</th><th>Batch</th><th>Units</th><th>By</th></tr>
               </thead>
