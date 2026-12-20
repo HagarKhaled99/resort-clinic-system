@@ -61,4 +61,10 @@ class StatisticsControllerTests {
                 .andExpect(jsonPath("$.title").value(org.hamcrest.Matchers.endsWith("Clinic Report")))
                 .andExpect(jsonPath("$.byPatientType[?(@.label == 'STAFF')].count").value(1));
     }
+
+    @Test
+    void onlyTheDoctorSeesStatistics() throws Exception {
+        mockMvc.perform(get("/api/statistics/monthly").header("Authorization", tokens.nurse()))
+                .andExpect(status().isForbidden());
+    }
 }
