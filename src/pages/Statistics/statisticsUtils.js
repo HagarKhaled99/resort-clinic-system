@@ -25,3 +25,5 @@ export function reportTitle(month) {
   const name = new Date(year, m - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
   return `${name} ${year} Clinic Report`;
 }
+
+export const currentMonth = () => new Date().toISOString().slice(0, 7);
