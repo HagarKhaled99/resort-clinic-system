@@ -1,13 +1,15 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import Statistics from './Statistics';
+import { buildMonthlyStats, percent, reportTitle, currentMonth } from './statisticsUtils';
+import { addEncounter } from '../../utils/encounterStore';
 
-test('renders Monthly Statistics header and key metrics', () => {
-  render(<Statistics />);
-  expect(screen.getByRole('heading', { name: /Monthly Statistics/i })).toBeInTheDocument();
-  expect(screen.getByText('Total Patients')).toBeInTheDocument();
-  expect(screen.getByText('Clinical Encounters')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Patient Visits/i })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Encounter Breakdown/i })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Recent Clinical Activity/i })).toBeInTheDocument();
+beforeEach(() => localStorage.clear());
+
+describe('calculations', () => {
+  test('percentage is rounded to one decimal', () => {
+    expect(percent(1, 3)).toBe(33.3);
+    expect(percent(2, 3)).toBe(66.7);
+    expect(percent(0, 0)).toBe(0);
+  });
 });
