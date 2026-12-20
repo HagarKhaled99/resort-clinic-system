@@ -40,4 +40,7 @@ public class RoomStatistics {
             return new Room(room, hotel, 0, clinicPatients, visits, emergencies, appointments, missed);
         }
     }
+
+    private record Stay(String room, String hotel, Long patientId, LocalDate from, LocalDate to) {
+    }
 }
