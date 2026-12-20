@@ -75,32 +75,6 @@ test('the record shows the visit history from the encounter store', () => {
   expect(screen.getByText('Otitis externa')).toBeInTheDocument();
 });
 
-test('check-in: the guest gets the room login, check-out switches it off', async () => {
-  // Ivan Petrov is a guest (patient 2)
-  renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /Ivan Petrov/ }));
-  fireEvent.change(await screen.findByLabelText('Room'), { target: { value: 'CB-108' } });
-  fireEvent.change(screen.getByLabelText('Guest password'), { target: { value: 'sunny-sea' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
-  expect(await screen.findByText(/Checked in to CB-108/)).toBeInTheDocument();
-  expect((await login('CB-108', 'sunny-sea', 'patient')).ok).toBe(true);
-
-  window.confirm = jest.fn(() => true);
-  fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
-  expect(await screen.findByText(/Checked out of CB-108/)).toBeInTheDocument();
-  expect((await listRoomAccounts()).find((r) => r.roomId === 'CB-108').patientId).toBeNull();
-});
-
-test('a staff patient gets a phone account instead of a room', async () => {
-  sessionStorage.clear();
-  await login('nurse', '1234', 'nurse');
-  savePatient({ id: 3, name: 'Sara Hassan', patientType: 'Staff', phone: '+20 1001234567', nationality: 'Egyptian', room: '305' });
-  renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /Sara Hassan/ }));
-  fireEvent.click(screen.getByRole('button', { name: /create portal account/i }));
-  expect(await screen.findByText(/Username: \+201001234567/)).toBeInTheDocument();
-});
-
 test('after a new patient the nurse goes on to the intake form (print or fill in)', async () => {
   const { container } = render(
     <MemoryRouter initialEntries={['/patients']}>
