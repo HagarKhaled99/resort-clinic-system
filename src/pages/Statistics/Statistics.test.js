@@ -47,3 +47,15 @@ describe('calculations', () => {
     expect(stats.topMedicines[0]).toEqual({ label: 'Paracetamol 500mg', count: 10, percent: 71.4 });
   });
 });
+
+describe('page', () => {
+  test('renders the report with SVG charts that can be printed', () => {
+    addEncounter({ patientId: 1, complaint: 'Cough', classification: 'Respiratory', diagnosis: 'URTI' });
+    const { container } = render(<Statistics />);
+    expect(screen.getByRole('heading', { name: /Monthly Statistics/i })).toBeInTheDocument();
+    expect(screen.getByText(/Clinic Report$/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /bar chart/i })).toBeInTheDocument();
+    expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('button', { name: /print report/i })).toBeInTheDocument();
+  });
+});
