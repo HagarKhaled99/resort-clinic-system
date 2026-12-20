@@ -87,4 +87,23 @@ class RoomStatisticsTests {
         assertThat(sr901.missed()).isEqualTo(1);
         assertThat(rooms.get(2).visits()).isZero();
     }
+
+    @Test
+    void theDoctorAndTheHotelsSeeCountsOnlyAndAReceptionOnlyItsOwnRooms() throws Exception {
+        String doctor = mockMvc.perform(get("/api/statistics/rooms").param("month", "2031-03")
+                        .header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))          // CB-903: nobody used the clinic – not shown
+                .andExpect(jsonPath("$[0].room").value("SR-902"))
+                .andExpect(jsonPath("$[0].guests").value(0))          // the clinic does not see hotel guest counts
+                .andExpect(jsonPath("$[0].clinicPatients").value(2))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(doctor).doesNotContain("secret diagnosis").doesNotContain("Anna");
+
+        mockMvc.perform(get("/api/hotel/statistics/rooms").param("month", "2031-03").header("Authorization", tokens.hotel()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3));
+        mockMvc.perform(get("/api/statistics/rooms").header("Authorization", tokens.nurse()))
+                .andExpect(status().isForbidden());
+    }
 }
