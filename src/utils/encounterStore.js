@@ -51,7 +51,7 @@ export function addEncounter(encounter) {
   const created = {
     status: 'Completed',
     prescriptions: [],
-    date: localISO(now), // local day, not UTC
+    date: localISO(now),
     time: now.toTimeString().slice(0, 5),
     ...encounter,
     id: Math.max(0, ...list.map((e) => Number(e.id) || 0)) + 1,
@@ -97,26 +97,63 @@ export const encounterFromApi = (d) => {
 };
 
 /** The Encounter page's visit -> CreateRequest of POST /api/encounters. */
-export const encounterToApi = (e, { followUp = null, fromFollowUpId = null } = {}) => ({
+// NEWS2 inputs besides the numbers: ACVPU, air or supplemental oxygen, SpO2 scale (empty = not recorded / Scale 1)
+const news2Extras = (v = {}) => ({
+  consciousness: v.consciousness || null,
+  onOxygen: v.oxygen === 'oxygen' ? true : v.oxygen === 'air' ? false : null,
+  spo2Scale: v.spo2Scale ? Number(v.spo2Scale) : null,
+});
+
+export const encounterToApi = (e, { followUp = null, fromFollowUpId = null, acknowledgedAlerts = [], submissionId = null,
+  nurseVitalSignsId = null } = {}) => ({
   patientId: Number(e.patientId), complaint: e.complaint, history: e.history || null, examination: e.examination || null,
   classification: e.classification, diagnosis: e.diagnosis,
   diagnosisStatus: String(e.diagnosisStatus || 'Provisional').toUpperCase(),
   treatment: e.treatment || null, instructions: e.instructions || null,
   notes: NOTE_LINES.filter(([key]) => e[key]).map(([key, prefix]) => prefix + e[key]).join('\n') || null,
-  vitalSigns: VITALS.some(([page]) => e.vitals?.[page] !== undefined)
-    ? Object.fromEntries(VITALS.map(([page, api]) => [api, numberOrNull(e.vitals?.[page])]))
+  vitalSigns: VITALS.some(([page]) => e.vitals?.[page] !== undefined) || ['consciousness', 'oxygen', 'spo2Scale'].some((k) => e.vitals?.[k])
+    ? { ...Object.fromEntries(VITALS.map(([page, api]) => [api, numberOrNull(e.vitals?.[page])])), ...news2Extras(e.vitals) }
     : null,
+  pregnancyStatus: e.pregnancyStatus || null,
+  gestationWeeks: e.pregnancyStatus === 'PREGNANT' ? numberOrNull(e.gestationWeeks) : null,
   prescriptions: (e.prescriptions || []).map((p) => ({
     medicationId: Number(p.medicationId), quantity: Number(p.quantity), dose: p.dose || null,
     frequency: p.frequency || null, durationDays: numberOrNull(p.durationDays),
   })),
   followUp, fromFollowUpId: fromFollowUpId ? Number(fromFollowUpId) : null,
+  acknowledgedAlerts, submissionId, nurseVitalSignsId,
 });
 
+// ---------- Vital signs a nurse records before the doctor's visit (objective values only, V34) ----------
+/** Form values (same field names as the visit form) -> the nurse's measurement for the API. No SpO2 scale: a clinical choice. */
+export const nurseVitalsToApi = (v) => ({
+  ...Object.fromEntries(VITALS.map(([page, api]) => [api, numberOrNull(v[page])])),
+  onOxygen: news2Extras(v).onOxygen, consciousness: v.consciousness || null,
+});
+
+/** A recording from the API -> visit-form values (only the measured fields). */
+export const nurseVitalsToForm = (r) => ({
+  ...Object.fromEntries(VITALS.filter(([, api]) => r[api] != null).map(([page, api]) => [page, String(r[api])])),
+  ...(r.onOxygen == null ? {} : { oxygen: r.onOxygen ? 'oxygen' : 'air' }),
+  ...(r.consciousness ? { consciousness: r.consciousness } : {}),
+});
+
+/** Nurse only (the backend refuses everybody else). */
+export const recordNurseVitals = (patientId, values) =>
+  apiFetch(`/api/patients/${patientId}/vital-signs`, { method: 'POST', body: nurseVitalsToApi(values) });
+
+/** The newest recording the doctor has not confirmed in a visit yet, or null. */
+export const openNurseVitals = async (patientId) =>
+  (await apiFetch(`/api/patients/${patientId}/vital-signs/open`))[0] || null;
+
 /** Loads every saved visit from the database into this copy. */
+const RECENT_DAYS = 30; // the schedule (week view), the patient lists and "last visit"; statistics ask the database
+
 export async function syncEncounters() {
   if (!isBackendEnabled()) return false;
-  save((await apiFetch('/api/encounters')).map(encounterFromApi));
+  const from = new Date();
+  from.setDate(from.getDate() - RECENT_DAYS);
+  save((await apiFetch(`/api/encounters?from=${localISO(from)}`)).map(encounterFromApi));
   notifyDataChanged();
   return true;
 }

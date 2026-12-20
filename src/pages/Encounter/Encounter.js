@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { todayISO, caseClassifications } from "../../data/mockData";
 import { getPatients, getPatient } from "../../utils/patientStore";
-import { addEncounter, getEncountersOnDate, submitEncounter, updateEncounter } from "../../utils/encounterStore";
+import { addEncounter, getEncountersOnDate, nurseVitalsToForm, openNurseVitals, submitEncounter, updateEncounter } from "../../utils/encounterStore";
 import { getAvailableMedications, getUsableStock, dispense, syncMedications } from "../../utils/medicationStore";
 import { isBackendEnabled } from "../../utils/api";
 import useClinicData from "../../utils/useClinicData";
 import { addFollowUp, completeFollowUp, getFollowUp, isSlotTaken, syncFollowUps } from "../../utils/followUpStore";
-import { allergyWarning, hasAllergy } from "../../utils/allergyCheck";
+import SlotSelect from "../../components/SlotSelect";
+import { allergyWarning, hasAllergy, uniqueAllergies } from "../../utils/allergyCheck";
 import { formatAge } from "../../utils/age";
 import { getCurrentUser, isDoctor } from "../../utils/auth";
 import {
@@ -18,6 +19,14 @@ import {
   OTHER,
 } from "../../data/encounterOptions";
 import { EncounterIcon, AlertIcon, ClockIcon, PinIcon, ChevronDownIcon } from "../../components/Icons";
+import FollowUpReach from "./FollowUpReach";
+import DssPanel from "./DssPanel";
+import DssConfirmDialog from "./DssConfirmDialog";
+import Interpreter from "../Interpreter/Interpreter";
+import VitalSignsFields, { ACVPU } from "./VitalSignsFields";
+import NurseVitalsForm from "./NurseVitalsForm";
+import { checkKey, clinicalAlerts, fieldFlags, incompleteMedicines, medicineFlags, runDssCheck, unresolved } from "./dss";
+import { listIntakeForms } from "../../utils/intakeSelfStore";
 import "./Encounter.css";
 
 const SYMPTOMS = [
@@ -61,6 +70,12 @@ const emptyForm = {
   respiratoryRate: "",
   oxygenSaturation: "",
   weight: "",
+  // NEWS2 inputs: empty = not recorded (never assumed normal)
+  consciousness: "",
+  oxygen: "",
+  spo2Scale: "",
+  pregnancyStatus: "",
+  gestationWeeks: "",
   chest: "",
   chestOther: "",
   heart: "",
@@ -75,7 +90,9 @@ const emptyForm = {
   diagnosisOther: "",
   diagnosisStatus: "Provisional",
   investigation: "",
+  investigationOther: "",
   disposition: "",
+  dispositionOther: "",
   treatment: "",
   procedures: [],
   instructionsExtra: "",
@@ -89,7 +106,18 @@ const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 const VITAL_FIELDS = ["systolic", "diastolic", "pulse", "temperature", "respiratoryRate", "oxygenSaturation", "weight"];
-const pickVitals = (f) => Object.fromEntries(VITAL_FIELDS.filter((k) => f[k] !== "").map((k) => [k, f[k]]));
+const NEWS2_FIELDS = ["consciousness", "oxygen", "spo2Scale"];
+const pickVitals = (f) => Object.fromEntries([...VITAL_FIELDS, ...NEWS2_FIELDS].filter((k) => f[k] !== "").map((k) => [k, f[k]]));
+const NEURO_ALERT = "Conscious, oriented, no focal deficit";
+const NEURO_CONFUSED = "Drowsy / confused";
+const PREGNANCY_OPTIONS = [
+  ["NOT_PREGNANT", "Not pregnant"], ["PREGNANT", "Pregnant"], ["RECENTLY_PREGNANT", "Recently pregnant"],
+  ["UNKNOWN", "Unknown / not asked"],
+];
+const PREGNANCY_QUESTION = 29; // intake form: "Are you pregnant, or could you be pregnant?"
+// One id per filled-in visit form: the backend saves a form only once (double click, network retry)
+const newFormId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const FLAG_NOTE = { critical: "See decision support", warning: "See decision support", missing: "Not recorded – see missing information" };
 // The follow-up planned in a visit: saved on the visit (demo) or looked up by its id (database)
 const plannedOf = (v) => v.plannedFollowUp || (v.plannedFollowUpId ? getFollowUp(v.plannedFollowUpId) : null);
 const hasVitals = (v) => v && VITAL_FIELDS.some((k) => v[k]);
@@ -156,6 +184,13 @@ function Encounter() {
   const [, setSavedCount] = useState(0); // re-read today's list after a save
   const [message, setMessage] = useState({ text: "", type: "" });
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false); // one save at a time: no double visit, prescription or stock deduction
+  const formId = useRef(newFormId());
+  const [dss, setDss] = useState(null); // last decision-support result
+  const [confirmation, setConfirmation] = useState(null); // { result, visit, followUpData } waiting for the doctor
+  const [intakePregnancy, setIntakePregnancy] = useState(null);
+  const [sila, setSila] = useState("closed"); // Sila side panel: "open" | "minimized" | "closed"; the form is never touched
+  const [nurseVitals, setNurseVitals] = useState(null); // the nurse's pre-visit measurement shown for the doctor's review
   useClinicData(); // backend on: draw again when patients, stock or visits arrive from the database
 
   const doctor = isDoctor(); // only the doctor creates encounters (role table)
@@ -176,6 +211,31 @@ function Encounter() {
   });
 
   const todaysVisits = getEncountersOnDate(today);
+  const female = String(selectedPatient?.gender || "").toLowerCase() === "female";
+
+  // Pregnancy answer of the newest intake form – the doctor confirms the status on the visit
+  useEffect(() => {
+    let current = true;
+    setIntakePregnancy(null);
+    setDss(null); // another patient: the previous result no longer applies
+    setSila("closed");
+    setNurseVitals(null);
+    if (!patientId) return undefined;
+    // Doctor: the nurse's open measurement fills the empty vital-sign fields for review (nothing the doctor typed is replaced)
+    if (isDoctor() && isBackendEnabled()) {
+      openNurseVitals(patientId).then((recording) => {
+        if (!current || !recording) return;
+        setNurseVitals(recording);
+        const measured = nurseVitalsToForm(recording);
+        setForm((f) => ({ ...f, ...Object.fromEntries(Object.entries(measured).filter(([k]) => f[k] === "")) }));
+      }).catch(() => {});
+    }
+    listIntakeForms(patientId).then((forms) => {
+      const form = forms.find((f) => f.answers?.[PREGNANCY_QUESTION]?.answer);
+      if (current && form) setIntakePregnancy({ answer: form.answers[PREGNANCY_QUESTION].answer, date: String(form.createdAt || "").slice(0, 10) });
+    });
+    return () => { current = false; };
+  }, [patientId]);
 
   const visibleSymptoms = SYMPTOMS.filter((s) =>
     s.toLowerCase().includes(symptomQuery.trim().toLowerCase())
@@ -206,6 +266,16 @@ function Encounter() {
   };
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  // The neurology finding sets the NEWS2 consciousness level when it says the same thing; "drowsy / confused" needs the
+  // doctor to choose C, V, P or U, so an "Alert" chosen before is cleared (never assumed).
+  const handleNeurology = (e) => {
+    const value = e.target.value;
+    const next = { ...form, neurology: value };
+    if (value === NEURO_ALERT && !form.consciousness) next.consciousness = "A";
+    if (value === NEURO_CONFUSED && form.consciousness === "A") next.consciousness = "";
+    setForm(next);
+  };
 
   const toggleItem = (field, value) =>
     setForm((f) => ({
@@ -270,10 +340,51 @@ function Encounter() {
     setMessage({ text, type: "error" });
   };
 
+  // The visit as it is now in the form (decision support and saving use the same object)
+  const buildVisit = (finalDiagnosis = form.diagnosis === OTHER ? form.diagnosisOther.trim() : form.diagnosis) => ({
+    patientId: selectedPatient.id,
+    doctor: getCurrentUser()?.name,
+    complaint: buildComplaint(form),
+    history: buildHistory(form),
+    vitals: pickVitals(form),
+    examination: buildExamination(form),
+    classification: form.classification,
+    diagnosis: finalDiagnosis,
+    diagnosisStatus: form.diagnosisStatus,
+    investigation: form.investigation === OTHER ? form.investigationOther.trim() : form.investigation,
+    disposition: form.disposition === OTHER ? form.dispositionOther.trim() : form.disposition,
+    treatment: form.treatment.trim(),
+    instructions: [...form.procedures, form.instructionsExtra.trim()].filter(Boolean).join(", "),
+    prescriptions: prescriptions.map(({ warning, ...p }) => p),
+    pregnancyStatus: female ? form.pregnancyStatus : "",
+    gestationWeeks: form.gestationWeeks,
+    status: "Completed",
+  });
+  const currentVisit = selectedPatient ? buildVisit() : null;
+  // the medicine chosen in the prescription box is checked at once, before "Add medicine" (not yet prescribed)
+  const selectedMed = rxMed && !prescriptions.some((p) => String(p.medicationId) === String(rxMed.id))
+    ? { medicationId: rxMed.id, name: rxMed.name, selected: true } : null;
+  const dssPrescriptions = selectedMed ? [...prescriptions, selectedMed] : prescriptions;
+  const dssStale = Boolean(dss && currentVisit && dss.key !== checkKey(currentVisit, dssPrescriptions)
+    && dss.key !== checkKey(currentVisit, prescriptions)); // the check at saving leaves the selected medicine out
+  const flags = dss && !dssStale ? fieldFlags(dss) : {};
+  const medFlags = dss && !dssStale ? medicineFlags(dss) : {};
+  // what decision support says about the medicine selected in the prescription box (shown right under the box)
+  const selectedFinding = selectedMed && dss && !dssStale
+    ? clinicalAlerts(dss).find((a) => a.subject === selectedMed.name && ["CRITICAL", "HIGH", "WARNING"].includes(a.severity)) : null;
+  const selectedIncomplete = selectedMed && dss && !dssStale
+    ? incompleteMedicines(dss).find((m) => m.name === selectedMed.name) : null;
+  const flagClass = (field) => (flags[field] ? `enc-flag is-${flags[field]}` : undefined);
+  const flagNote = (field) => flags[field] && <small className={`enc-flag-note is-${flags[field]}`}>{FLAG_NOTE[flags[field]]}</small>;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!doctor) return fail("Only the doctor can save a visit.");
     if (!selectedPatient) return fail("Please select a patient first.");
+    // A medicine chosen in the list but not added is NOT prescribed – never save it silently without it
+    if (selectedMed) {
+      return fail(`${selectedMed.name} is chosen but not added to the prescription. Press "Add medicine" (or clear the choice) before saving.`);
+    }
     const complaint = buildComplaint(form);
     if (!complaint) return fail("Select at least one symptom or describe the complaint.");
     if (!form.classification) return fail("Choose the case classification.");
@@ -296,38 +407,29 @@ function Encounter() {
     }
 
     const user = getCurrentUser();
-    const visit = {
-      patientId: selectedPatient.id,
-      doctor: user?.name,
-      complaint,
-      history: buildHistory(form),
-      vitals: pickVitals(form),
-      examination: buildExamination(form),
-      classification: form.classification,
-      diagnosis: finalDiagnosis,
-      diagnosisStatus: form.diagnosisStatus,
-      investigation: form.investigation,
-      disposition: form.disposition,
-      treatment: form.treatment.trim(),
-      instructions: [...form.procedures, form.instructionsExtra.trim()].filter(Boolean).join(", "),
-      prescriptions: prescriptions.map(({ warning, ...p }) => p),
-      status: "Completed",
-    };
+    const visit = buildVisit(finalDiagnosis);
 
     if (isBackendEnabled()) {
-      // ONE request: visit + stock + planned follow-up + completed follow-up, all or nothing (database transaction)
+      if (submitting.current) return undefined;
+      const followUpData = followUp ? { date: form.followUpDate, time: form.followUpTime, reason: form.followUpReason.trim() } : null;
+      // Decision support on exactly what is saved, before saving; warnings -> the doctor reviews or acknowledges
+      submitting.current = true;
       setSaving(true);
+      let result;
       try {
-        await submitEncounter(visit, {
-          followUp: followUp ? { date: form.followUpDate, time: form.followUpTime, reason: form.followUpReason.trim() } : null,
-          fromFollowUpId: fromFollowUp?.id,
-        });
-        await Promise.all([syncMedications(), syncFollowUps("staff")]);
+        result = await runDssCheck(visit, prescriptions);
       } catch (error) {
+        submitting.current = false;
         setSaving(false);
-        return fail(error.message);
+        return fail(`Decision support could not check the visit: ${error.message}`);
       }
-      setSaving(false);
+      setDss(result);
+      if (unresolved(result).length > 0 || incompleteMedicines(result).length > 0) {
+        submitting.current = false;
+        setSaving(false);
+        return setConfirmation({ result, visit, followUpData });
+      }
+      return saveToBackend(visit, followUpData, []);
     } else {
       // Demo mode (no backend): the same steps, one after the other, in this browser
       const encounter = addEncounter(visit);
@@ -351,11 +453,37 @@ function Encounter() {
       if (Object.keys(links).length) updateEncounter(encounter.id, links);
     }
 
+    return finishSave(followUp);
+  };
+
+  // ONE request: visit + stock + planned follow-up + completed follow-up + acknowledged warnings, all or nothing
+  const saveToBackend = async (visit, followUpData, acknowledgedAlerts) => {
+    if (submitting.current) return undefined;
+    submitting.current = true;
+    setSaving(true);
+    try {
+      await submitEncounter(visit, { followUp: followUpData, fromFollowUpId: fromFollowUp?.id, acknowledgedAlerts,
+        submissionId: formId.current, nurseVitalSignsId: nurseVitals?.id ?? null });
+      formId.current = newFormId();
+      await Promise.all([syncMedications(), syncFollowUps("staff")]);
+    } catch (error) {
+      submitting.current = false;
+      setSaving(false);
+      return fail(error.message);
+    }
+    submitting.current = false;
+    setSaving(false);
+    return finishSave(Boolean(followUpData));
+  };
+
+  const finishSave = (followUp) => {
     setForm(emptyForm);
     setPrescriptions([]);
     setRx(emptyRx);
     setFromFollowUpId("");
     setSymptomQuery("");
+    setDss(null);
+    setNurseVitals(null);
     setSavedCount((n) => n + 1);
     return setMessage({
       text: `Visit saved${prescriptions.length ? " – stock updated" : ""}${followUp ? " – follow-up planned" : ""}${fromFollowUp ? " – follow-up completed" : ""}.`,
@@ -363,11 +491,42 @@ function Encounter() {
     });
   };
 
+  // The doctor decides not to use the nurse's measurement: its values leave the form and it is not linked
+  const dropNurseVitals = () => {
+    const measured = nurseVitalsToForm(nurseVitals);
+    setForm((f) => ({ ...f, ...Object.fromEntries(Object.keys(measured).filter((k) => f[k] === measured[k]).map((k) => [k, ""])) }));
+    setNurseVitals(null);
+  };
+
+  const reviewWarnings = () => {
+    setConfirmation(null);
+    setClosed(new Set());
+    setMessage({ text: "Review the highlighted fields and the decision-support cards, then save again.", type: "error" });
+  };
+
+  const acknowledgeAndSave = (acknowledgedAlerts) => {
+    const { visit, followUpData } = confirmation;
+    setConfirmation(null);
+    return saveToBackend(visit, followUpData, acknowledgedAlerts);
+  };
+
   return (
     <div className="enc-page">
+      {/* Sila beside the visit: minimizing keeps the conversation; closing or minimizing never touches the form */}
+      {selectedPatient && sila !== "closed" && (
+        <aside className="enc-sila" aria-label="Sila interpreter" hidden={sila === "minimized"}>
+          <div className="enc-sila-head">
+            <strong>Sila · interpreter</strong>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSila("minimized")}>Minimize</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSila("closed")}>Close</button>
+          </div>
+          <Interpreter key={selectedPatient.id} patientId={selectedPatient.id} embedded />
+        </aside>
+      )}
       <section className="enc-head">
         <h2>Visits</h2>
-        <p>Record complaint, history, examination, diagnosis and treatment.</p>
+        <p>{doctor ? "Record complaint, history, examination, diagnosis and treatment."
+          : "Record vital signs before the doctor's visit. The doctor reviews them in the visit."}</p>
       </section>
 
       <section className="enc-layout">
@@ -391,6 +550,11 @@ function Encounter() {
                       {formatAge(selectedPatient.dateOfBirth)} · Room {selectedPatient.room} · {selectedPatient.nationality}
                     </span>
                   </div>
+                  <button type="button" className="btn btn-outline" aria-expanded={sila === "open"}
+                          onClick={() => setSila(sila === "open" ? "minimized" : "open")}
+                          title="Sila, the medical interpreter, beside the visit (the form stays as it is)">
+                    Sila
+                  </button>
                   <button type="button" className="btn btn-outline" onClick={clearPatient}>
                     Change
                   </button>
@@ -447,12 +611,16 @@ function Encounter() {
                 <AlertIcon size={18} />
                 <div>
                   <strong>Allergies</strong>
-                  <span>{selectedPatient.allergies}</span>
+                  <span>{uniqueAllergies(selectedPatient.allergies)}</span>
                 </div>
               </div>
             )}
           </div>
 
+          {!doctor ? (
+            selectedPatient ? <NurseVitalsForm key={selectedPatient.id} patient={selectedPatient} />
+              : <p className="enc-note">Choose the patient to record vital signs.</p>
+          ) : (<>
           <div className="enc-sections-bar">
             <button type="button" className="enc-link" onClick={() => setClosed(new Set())}>Open all</button>
             <button type="button" className="enc-link" onClick={() => setClosed(new Set(SECTION_TITLES))}>Close all</button>
@@ -535,53 +703,46 @@ function Encounter() {
               Additional history (optional)
               <textarea name="historyExtra" value={form.historyExtra} onChange={handleChange} />
             </label>
+
+            {female && (
+              <div className="enc-grid enc-grid-2">
+                <label className={flagClass("pregnancyStatus")}>
+                  Pregnancy status (confirmed by the doctor)
+                  <select name="pregnancyStatus" value={form.pregnancyStatus} onChange={handleChange}>
+                    <option value="">Not recorded</option>
+                    {PREGNANCY_OPTIONS.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+                  </select>
+                  {intakePregnancy && (
+                    <small className="enc-hint">
+                      Intake form{intakePregnancy.date ? ` (${intakePregnancy.date})` : ""}: "Pregnant, or could be pregnant?" –{" "}
+                      {intakePregnancy.answer === "YES" ? "yes" : intakePregnancy.answer === "NO" ? "no" : intakePregnancy.answer.toLowerCase()}
+                    </small>
+                  )}
+                  {flagNote("pregnancyStatus")}
+                </label>
+                {form.pregnancyStatus === "PREGNANT" && (
+                  <label>
+                    Weeks of pregnancy (optional)
+                    <input type="number" name="gestationWeeks" min="1" max="45"
+                           value={form.gestationWeeks} onChange={handleChange} />
+                  </label>
+                )}
+              </div>
+            )}
           </Section>
 
           {/* ---------- Vital signs ---------- */}
           <Section title="Vital signs (optional)" open={!closed.has("Vital signs (optional)")} onToggle={() => toggleSection("Vital signs (optional)")}>
-            <div className="enc-grid">
-              <label>
-                BP systolic (mmHg)
-                <input type="number" name="systolic" min="50" max="260"
-                       value={form.systolic} onChange={handleChange} />
-              </label>
-              <label>
-                BP diastolic (mmHg)
-                <input type="number" name="diastolic" min="30" max="160"
-                       value={form.diastolic} onChange={handleChange} />
-              </label>
-              <label>
-                Pulse (bpm)
-                <input type="number" name="pulse" min="20" max="250"
-                       value={form.pulse} onChange={handleChange} />
-              </label>
-              <label>
-                Temperature (°C)
-                <input type="number" name="temperature" min="30" max="44" step="0.1"
-                       value={form.temperature} onChange={handleChange} />
-                {form.temperature !== "" && Number(form.temperature) >= 38 && (
-                  <small className="enc-warn">Fever</small>
-                )}
-              </label>
-              <label>
-                Respiratory rate (/min)
-                <input type="number" name="respiratoryRate" min="5" max="60"
-                       value={form.respiratoryRate} onChange={handleChange} />
-              </label>
-              <label>
-                SpO₂ (%)
-                <input type="number" name="oxygenSaturation" min="50" max="100"
-                       value={form.oxygenSaturation} onChange={handleChange} />
-                {form.oxygenSaturation !== "" && Number(form.oxygenSaturation) < 94 && (
-                  <small className="enc-warn">Low oxygen saturation</small>
-                )}
-              </label>
-              <label>
-                Weight (kg)
-                <input type="number" name="weight" min="1" max="300" step="0.1"
-                       value={form.weight} onChange={handleChange} />
-              </label>
-            </div>
+            {nurseVitals && (
+              <div className="enc-nurse-handover" role="note">
+                <span>
+                  Measured by {nurseVitals.recordedBy} at {String(nurseVitals.recordedAt).slice(11, 16)} before the visit –
+                  review and correct them; saving the visit confirms them.
+                </span>
+                <button type="button" className="enc-link" onClick={dropNurseVitals}>Don't use</button>
+              </div>
+            )}
+            <VitalSignsFields form={form} onChange={handleChange} interpret flagClass={flagClass} flagNote={flagNote} />
           </Section>
 
           {/* ---------- 3. Examination ---------- */}
@@ -591,7 +752,7 @@ function Encounter() {
                 <div key={key} className="enc-exam-item">
                   <label>
                     {label}
-                    <select name={key} value={form[key]} onChange={handleChange}>
+                    <select name={key} value={form[key]} onChange={key === "neurology" ? handleNeurology : handleChange}>
                       <option value="">Select…</option>
                       {examinationOptions[key].map((o) => (
                         <option key={o} value={o}>{o}</option>
@@ -610,6 +771,18 @@ function Encounter() {
                 </div>
               ))}
             </div>
+
+            <label className={flagClass("consciousness")}>
+              Level of consciousness (ACVPU – used by NEWS2)
+              <select name="consciousness" value={form.consciousness} onChange={handleChange}>
+                <option value="">Not recorded</option>
+                {ACVPU.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+              </select>
+              {form.neurology === NEURO_CONFUSED && !form.consciousness && (
+                <small className="enc-hint">Neurology says drowsy / confused – choose C, V, P or U.</small>
+              )}
+              {flagNote("consciousness")}
+            </label>
 
             <span className="enc-label">Findings</span>
             <div className="enc-chips">
@@ -687,6 +860,10 @@ function Encounter() {
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
+                {form.investigation === OTHER && (
+                  <input name="investigationOther" placeholder="Write it here" aria-label="Investigations - other"
+                         value={form.investigationOther} onChange={handleChange} />
+                )}
               </label>
               <label>
                 Management
@@ -696,6 +873,10 @@ function Encounter() {
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
+                {form.disposition === OTHER && (
+                  <input name="dispositionOther" placeholder="Write it here" aria-label="Management - other"
+                         value={form.dispositionOther} onChange={handleChange} />
+                )}
               </label>
             </div>
 
@@ -733,6 +914,19 @@ function Encounter() {
                 </button>
               </div>
               {rxWarning && <p className="enc-warn enc-rx-warning" role="alert">⚠ {rxWarning}</p>}
+              {selectedFinding && (
+                <p className={`enc-warn enc-rx-warning${selectedFinding.severity === "CRITICAL" ? " is-critical" : ""}`} role="alert">
+                  ⚠ Decision support: {selectedFinding.title} – see the details below before adding it.
+                </p>
+              )}
+              {!selectedFinding && selectedIncomplete && (
+                <p className="enc-hint enc-rx-warning">
+                  Medicine check not complete for {selectedIncomplete.name}.{selectedIncomplete.allergyNote && ` ${selectedIncomplete.allergyNote}`}
+                </p>
+              )}
+              {selectedMed && (
+                <p className="enc-hint enc-rx-pending">Not prescribed yet – press <strong>Add medicine</strong> to add {selectedMed.name} to the prescription.</p>
+              )}
               {rxError && <p className="enc-message error">{rxError}</p>}
 
               {prescriptions.length > 0 && (
@@ -743,6 +937,9 @@ function Encounter() {
                       {p.dose && <> · {p.dose}</>}{p.frequency && <> · {p.frequency}</>}
                       {p.durationDays && <> · {p.durationDays} days</>}
                       {p.warning && <span className="badge badge-danger">Allergy warning</span>}
+                      {medFlags[p.name] && (
+                        <span className={`badge ${medFlags[p.name] === "CRITICAL" ? "badge-danger" : "badge-warning"}`}>See decision support</span>
+                      )}
                       <button type="button" className="enc-link" onClick={() => removePrescription(i)}>Remove</button>
                     </li>
                   ))}
@@ -802,23 +999,27 @@ function Encounter() {
                   </label>
                   <label>
                     Follow-up time
-                    <input type="time" name="followUpTime" value={form.followUpTime}
-                           onChange={handleChange} />
+                    <SlotSelect name="followUpTime" date={form.followUpDate} value={form.followUpTime}
+                                onChange={(time) => setForm((f) => ({ ...f, followUpTime: time }))} />
                   </label>
                 </div>
                 <label>
                   Reason for follow-up
                   <input name="followUpReason" value={form.followUpReason} onChange={handleChange} />
                 </label>
+                <FollowUpReach patient={selectedPatient} date={form.followUpDate} />
               </>
             )}
           </Section>
 
-          {!doctor && (
-            <p className="enc-message error">Only the doctor can save a visit. Nurses can prepare the form and hand over.</p>
+          <DssPanel visit={currentVisit} prescriptions={dssPrescriptions} result={dss} onResult={setDss} stale={dssStale}
+                    context={selectedPatient ? [selectedPatient.allergies, selectedPatient.chronicDiseases, selectedPatient.currentMedicines].join("|") : ""} />
+          {confirmation && (
+            <DssConfirmDialog result={confirmation.result} onReview={reviewWarnings} onConfirm={acknowledgeAndSave} />
           )}
-          <button type="submit" className="btn btn-primary" disabled={!doctor || saving}>{saving ? "Saving…" : "Save visit"}</button>
+          <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save visit"}</button>
           {message.text && <p className={`enc-message ${message.type}`}>{message.text}</p>}
+          </>)}
         </form>
 
         {/* ---------- Today's visits ---------- */}

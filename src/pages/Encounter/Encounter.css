@@ -333,3 +333,153 @@
 /* ---- Fix: the sticky patient bar stays BELOW the top bar (it used to cover the page title) ---- */
 .enc-patient-bar { top: 65px; z-index: 5; }
 @media (max-width: 900px) { .enc-patient-bar { top: 61px; } }
+
+/* Where the patient will see the follow-up (room login of the hotel guest) */
+.enc-reach {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  background: var(--info-soft);
+  color: var(--ink);
+}
+
+.enc-reach.is-success {
+  background: var(--palm-soft);
+  color: var(--palm-ink);
+}
+
+.enc-reach.is-warning {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+/* Nurse: diagnosis and treatment are the doctor's (clinical feedback, Dec 2026) */
+.enc-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-sunken); color: var(--ink-muted); font-size: 13.5px; }
+
+/* Decision support (DssPanel, DssConfirmDialog) */
+.enc-dss { display: grid; gap: 0.6rem; margin: 0.75rem 0; padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface); }
+.enc-dss.has-critical { border-color: var(--danger); }
+.enc-dss .btn { justify-self: start; }
+.enc-dss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.enc-dss-toggle { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.enc-dss-toggle::before { content: "▾ "; color: var(--primary); }
+.enc-dss-toggle[aria-expanded="false"]::before { content: "▸ "; }
+.enc-dss-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.enc-dss-count { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--surface-sunken); color: var(--ink-muted); }
+.enc-dss-count.is-critical { background: var(--danger); color: var(--on-danger); font-weight: 700; }
+.enc-dss-count.is-warning { background: var(--sun-soft); color: var(--sun-ink); font-weight: 600; }
+.enc-dss-count.is-info { background: var(--lagoon-soft); color: var(--lagoon-ink); }
+.enc-dss-updating { font-size: 12.5px; color: var(--ink-muted); font-style: italic; }
+.enc-dss-body { display: grid; gap: 0.6rem; }
+.enc-dss-body[hidden] { display: none; }
+.enc-dss-results { display: grid; gap: 0.6rem; }
+.enc-dss-stale { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--sun-soft); color: var(--sun-ink); font-size: 13.5px; }
+.enc-dss-demo { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
+.enc-dss-foot { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
+.enc-dss-rules-link { justify-self: start; font-size: 13px; font-weight: 600; }
+.enc-dss-rules-hint { font-weight: 400; color: var(--ink-muted); }
+
+/* One compact card: NEWS2 and missing information – neutral, never styled as a clinical warning */
+.enc-dss-assess { display: grid; gap: 6px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface); }
+.enc-dss-assess.has-missing { border-style: dashed; background: var(--surface-sunken); }
+.enc-news2-line { margin: 0; font-size: 13.5px; color: var(--ink); }
+.enc-news2-line.is-not_recorded, .enc-news2-line.is-withheld, .enc-news2-line.is-not_applicable { color: var(--ink-muted); }
+.enc-dss-missing { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 13px; color: var(--ink-muted); }
+.enc-dss-assess-note { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
+.enc-dss-assess table { border-collapse: collapse; margin-top: 6px; }
+.enc-dss-assess td { padding: 2px 12px 2px 0; }
+.enc-dss-rule { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.enc-dss-count.is-missing { border: 1px dashed var(--ink-muted); background: transparent; }
+.enc-dss-sev.is-incomplete { background: transparent; border: 1px dashed var(--ink-muted); color: var(--ink); }
+.enc-dss-medcheck { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.enc-dss-medcheck li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--surface);
+  border: 1px solid var(--border); font-size: 13px; }
+.enc-dss-medcheck li.has-allergy { border-color: var(--sun); border-left: 4px solid var(--sun); }
+.enc-dss-medcheck-allergy { color: var(--sun-ink); font-weight: 600; }
+
+/* Expandable parts of the decision support: an explicit, readable ▸ / ▾ instead of the small browser marker */
+.enc-dss summary { list-style: none; }
+.enc-dss summary::-webkit-details-marker { display: none; }
+.enc-dss summary::before { content: "▸"; display: inline-block; width: 1em; color: var(--primary); font-weight: 700; }
+.enc-dss details[open] > summary::before { content: "▾"; }
+
+.enc-dss-group { display: grid; gap: 0.4rem; }
+.enc-dss-group h4, .enc-dss-group summary { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px; cursor: default; }
+.enc-dss-group summary { cursor: pointer; }
+.enc-dss-group.is-critical h4 { color: var(--danger); }
+.enc-dss-group.is-warning h4, .enc-dss-group.is-warning summary { color: var(--sun-ink); }
+.enc-dss-list, .enc-dss-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.enc-dss-plain li { font-size: 13px; color: var(--ink-muted); }
+.enc-dss-card { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 10px; padding: 8px 12px;
+  background: var(--surface); }
+.enc-dss-card.is-critical { border-left-color: var(--danger); background: var(--danger-soft); }
+.enc-dss-card.is-high, .enc-dss-card.is-warning { border-left-color: var(--sun); }
+.enc-dss-card.is-info { border-left-color: var(--lagoon); }
+.enc-dss-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.enc-dss-tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--surface-sunken); color: var(--ink-muted); }
+.enc-dss-tag.is-demo { background: var(--orchid-soft); color: var(--orchid); }
+.enc-dss-sev { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 8px;
+  border-radius: 6px; background: var(--surface-sunken); color: var(--ink-muted); }
+.enc-dss-sev.is-critical { background: var(--danger); color: var(--on-danger); }
+.enc-dss-sev.is-high { background: var(--sun); color: var(--sun-ink); }
+.enc-dss-sev.is-warning { background: var(--sun-soft); color: var(--sun-ink); }
+.enc-dss-sev.is-info { background: var(--lagoon-soft); color: var(--lagoon-ink); }
+.enc-dss-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: 13.5px; }
+.enc-dss-facts dt { font-weight: 600; color: var(--ink-muted); }
+.enc-dss-facts dd { margin: 0; }
+.enc-dss-repeat { margin: 2px 0 0; font-size: 12.5px; font-style: italic; color: var(--ink-muted); }
+.enc-dss-more { margin-top: 4px; font-size: 13px; color: var(--ink-muted); }
+.enc-dss-more summary { cursor: pointer; color: var(--primary); }
+.enc-dss-more p { margin: 6px 0 0; }
+.enc-dss-more table { font-size: 13px; }
+.enc-dss-more dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0 0; }
+.enc-dss-more dt { font-weight: 600; }
+.enc-dss-more dd { margin: 0; }
+
+/* Fields the decision support is about */
+.enc-flag.is-critical input, .enc-flag.is-critical select { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger-soft); }
+.enc-flag.is-warning input, .enc-flag.is-warning select { border-color: var(--sun); box-shadow: 0 0 0 2px var(--sun-soft); }
+.enc-flag.is-missing input, .enc-flag.is-missing select { border-style: dashed; border-color: var(--sun); }
+.enc-flag-note { font-size: 12px; font-weight: 600; color: var(--sun-ink); }
+.enc-flag-note.is-critical { color: var(--danger); }
+
+/* Confirmation when saving with warnings */
+.enc-modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: rgba(15, 23, 42, 0.55); }
+.enc-modal { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; padding: 22px; border-radius: 16px;
+  background: var(--surface); display: grid; gap: 12px; }
+.enc-modal h3 { margin: 0; }
+.enc-modal .enc-hint { margin: 0; }
+.enc-dss-confirm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.enc-dss-confirm-list li { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--sun);
+  background: var(--surface-sunken); font-size: 13.5px; }
+.enc-dss-confirm-list li.is-critical { border-left-color: var(--danger); background: var(--danger-soft); }
+.enc-dss-confirm-list .enc-dss-tag { justify-self: start; }
+.enc-dss-confirm-missing { padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--border); font-size: 13.5px; }
+.enc-dss-confirm-missing ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink-muted); }
+.enc-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* Sila interpreter in a side panel of the visit (TC-28) */
+/* a column filling the panel: the interpreter's conversation is the only part that scrolls (no sideways scrolling) */
+.enc-sila { position: fixed; top: 65px; right: 0; bottom: 0; z-index: 40; width: min(440px, 100vw); display: flex;
+  flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 12px 14px; background: var(--surface);
+  border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12); }
+.enc-sila[hidden] { display: none; }
+.enc-sila-head { flex: none; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.enc-sila-head strong { flex: 1; }
+.enc-sila .int-page.is-embedded { padding: 0; max-width: none; }
+@media (max-width: 900px) { .enc-sila { top: 61px; } }
+
+/* ---- Nurse: vital signs before the visit; doctor: the nurse's measurement waiting for review ---- */
+.enc-nurse-vitals { display: grid; gap: 12px; }
+.enc-nurse-vitals h4 { margin: 4px 0 0; font-size: 15px; }
+.enc-nurse-vitals .btn { justify-self: start; }
+.enc-nurse-handover { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; background: var(--lagoon-soft); color: var(--lagoon-ink); font-size: 13px; }
+
+/* What decision support says about the medicine selected in the prescription box */
+.enc-rx-warning.is-critical { color: var(--danger); font-weight: 700; }

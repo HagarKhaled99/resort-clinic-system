@@ -47,5 +47,6 @@ export const dispositionOptions = [
   'Treated – follow-up scheduled',
   'Observation in clinic',
   'Referred to hospital',
+  OTHER,
 ];
 
