@@ -16,3 +16,11 @@ test('each visit, emergency and appointment counts for the room the guest was in
   expect(rooms[0]).toMatchObject({ guests: 2, clinicPatients: 2, visits: 2, emergencies: 1, appointments: 0 });
   expect(rooms[1]).toMatchObject({ visits: 1, appointments: 1, missed: 1 });
 });
+
+test('a reception gets only its own hotel', () => {
+  const rooms = buildRoomStats('2031-03', {
+    stays: [stay(1, 'SR-901', '2031-03-01', '2031-03-09'), stay(null, 'CB-903', '2031-03-05', '2031-03-12', 'Coral Bay Hotel')],
+    encounters: [], emergencies: [], followUps: [],
+  }, 'Coral Bay Hotel');
+  expect(rooms.map((r) => r.room)).toEqual(['CB-903']);
+});
