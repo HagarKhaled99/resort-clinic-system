@@ -64,3 +64,13 @@
   .activity-table td { padding: 7px 10px; }
   .demo-note { font-size: 9px; }
 }
+
+/* Shared by the clinic's Statistics page and the hotels' dashboard (MonthlyReport) */
+/* the bar chart keeps its text size: it does not grow with a wide panel */
+.bar-svg { max-width: 640px; }
+.day-panel { margin-bottom: 20px; }
+.day-chart { max-height: 230px; }
+.day-chart-value { font-size: 10px; font-weight: 700; text-anchor: middle; fill: var(--lagoon-ink); }
+.day-chart-label { font-size: 10px; text-anchor: middle; fill: var(--ink-muted); }
+.own-hotel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; margin-bottom: 20px; align-items: start; }
+@media (max-width: 1050px) { .own-hotel-grid { grid-template-columns: 1fr; } }
