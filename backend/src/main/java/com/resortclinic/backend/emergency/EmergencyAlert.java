@@ -22,8 +22,9 @@ import jakarta.persistence.Table;
 public class EmergencyAlert {
 
     /**
-     * PENDING_REVIEW (patient/guest report, the nurse decides) -> SENT or DECLINED.
-     * Doctor: SENT -> ACKNOWLEDGED -> ON_THE_WAY -> COMPLETED.
+     * Every report goes straight to the doctor (clinical feedback, Dec 2026: the nurse does not triage).
+     * Doctor: SENT -> ACKNOWLEDGED -> ON_THE_WAY -> COMPLETED, or SENT -> DECLINED ("not an emergency" + advice).
+     * PENDING_REVIEW is kept only for old rows; Flyway V19 moved them all to SENT.
      */
     public enum Status {
         PENDING_REVIEW, DECLINED, SENT, ACKNOWLEDGED, ON_THE_WAY, COMPLETED;
@@ -55,7 +56,7 @@ public class EmergencyAlert {
     private String description;
     private String phone;
 
-    /** Photo of the incident as an image data URL (data:image/jpeg;base64,...). Patients and guests must send one. */
+    /** Photo of the incident as an image data URL (data:image/jpeg;base64,...). Optional: patients and guests may send one. */
     @Column(length = 1_000_000)
     private String photo;
 
@@ -79,14 +80,15 @@ public class EmergencyAlert {
     @Column(nullable = false)
     private Status status;
 
-    @Column(name = "nurse_advice")
-    private String nurseAdvice;
+    /** The doctor's answer when he declines (column name kept from V6, when the nurse answered). */
+    @Column(name = "doctor_advice")
+    private String doctorAdvice;
 
-    @Column(name = "reviewed_by")
-    private Long reviewedBy;
+    @Column(name = "declined_by")
+    private Long declinedBy;
 
-    @Column(name = "reviewed_at")
-    private LocalDateTime reviewedAt;
+    @Column(name = "declined_at")
+    private LocalDateTime declinedAt;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -107,7 +109,7 @@ public class EmergencyAlert {
         // for JPA
     }
 
-    /** A nurse's report goes straight to the doctor; a patient's or guest's report waits for the nurse. */
+    /** Every report – nurse, patient or guest – goes straight to the doctor. */
     public EmergencyAlert(String type, String location, String description, String phone, String photo,
                           Long reportedBy, ReporterRole reporterRole, Long reporterPatientId, String reporterName) {
         this.type = type;
@@ -119,37 +121,30 @@ public class EmergencyAlert {
         this.reportedBy = reportedBy;
         this.reporterRole = reporterRole;
         this.reporterPatientId = reporterPatientId;
-        this.status = (reporterRole == ReporterRole.PATIENT || reporterRole == ReporterRole.GUEST)
-                ? Status.PENDING_REVIEW : Status.SENT;
+        this.status = Status.SENT;
     }
 
-    /** Nurse: the report is a real emergency – send it to the doctor. */
-    public void approve(Long nurseId) {
-        requireReview();
-        status = Status.SENT;
-        reviewedBy = nurseId;
-        reviewedAt = LocalDateTime.now();
-    }
-
-    /** Nurse: not an emergency for the doctor – the patient gets advice on what to do. */
-    public void decline(Long nurseId, String advice) {
-        requireReview();
+    /** Doctor: not an emergency – the patient gets his answer on what to do. Only before he acknowledged it. */
+    public void decline(Long doctorId, String advice) {
+        if (status != Status.SENT && status != Status.PENDING_REVIEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This report was already answered.");
+        }
         if (advice == null || advice.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Write what the patient should do.");
         }
         status = Status.DECLINED;
-        nurseAdvice = advice.trim();
-        reviewedBy = nurseId;
-        reviewedAt = LocalDateTime.now();
+        doctorAdvice = advice.trim();
+        declinedBy = doctorId;
+        declinedAt = LocalDateTime.now();
     }
 
     /** Doctor: moves to the next status and stores when and by whom. */
     public void advance(Long userId) {
-        Status next = status.nextForDoctor();
+        Status next = (status == Status.PENDING_REVIEW ? Status.SENT : status).nextForDoctor();
         if (next == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     status == Status.COMPLETED ? "This emergency is already completed."
-                            : "The nurse has not sent this report to the doctor.");
+                            : "This report was answered as not an emergency.");
         }
         LocalDateTime now = LocalDateTime.now();
         switch (next) {
@@ -160,12 +155,6 @@ public class EmergencyAlert {
         }
         status = next;
         lastUpdatedBy = userId;
-    }
-
-    private void requireReview() {
-        if (status != Status.PENDING_REVIEW) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This report was already reviewed.");
-        }
     }
 
     public Long getId() { return id; }
@@ -179,9 +168,9 @@ public class EmergencyAlert {
     public ReporterRole getReporterRole() { return reporterRole; }
     public Long getReporterPatientId() { return reporterPatientId; }
     public Status getStatus() { return status; }
-    public String getNurseAdvice() { return nurseAdvice; }
-    public Long getReviewedBy() { return reviewedBy; }
-    public LocalDateTime getReviewedAt() { return reviewedAt; }
+    public String getDoctorAdvice() { return doctorAdvice; }
+    public Long getDeclinedBy() { return declinedBy; }
+    public LocalDateTime getDeclinedAt() { return declinedAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getAcknowledgedAt() { return acknowledgedAt; }
     public LocalDateTime getOnTheWayAt() { return onTheWayAt; }
