@@ -6,7 +6,10 @@ import {
   addFollowUp, confirmRequest, declineRequest, displayStatus, getFollowUps, markMissed, reschedule, syncFollowUps, undoMissed,
 } from '../../utils/followUpStore';
 import './FollowUps.css';
+import ClinicHoursSettings from './ClinicHoursSettings';
+import { isDoctor } from '../../utils/auth';
 import useClinicData from '../../utils/useClinicData';
+import SlotSelect from '../../components/SlotSelect';
 
 const TABS = ['All', 'Today', 'Upcoming', 'Overdue', 'Requested', 'Completed', 'Missed'];
 
@@ -86,6 +89,8 @@ export default function FollowUps() {
         </button>
       </div>
 
+      {isDoctor() && <ClinicHoursSettings />}
+
       {message.text && <p className={`fu-message ${message.kind}`} role="status">{message.text}</p>}
 
       {showForm && (
@@ -102,11 +107,11 @@ export default function FollowUps() {
           <div className="fu-form-row">
             <div>
               <label htmlFor="fu-date">Date</label>
-              <input id="fu-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+              <input id="fu-date" type="date" min={todayISO()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
             </div>
             <div>
               <label htmlFor="fu-time">Time</label>
-              <input id="fu-time" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
+              <SlotSelect id="fu-time" date={form.date} value={form.time} onChange={(time) => setForm({ ...form, time })} />
             </div>
           </div>
 
@@ -133,7 +138,7 @@ export default function FollowUps() {
       </div>
 
       <div className="fu-table-wrapper">
-        <table>
+        <table className="phone-cards">
           <thead>
             <tr>
               {['Patient', 'Room', 'Date', 'Time', 'Reason', 'Source', 'Status', 'Actions'].map((h) => <th key={h}>{h}</th>)}
@@ -189,10 +194,10 @@ export default function FollowUps() {
 
                     {editing && (
                       <span className="fu-reschedule">
-                        <input type="date" aria-label="New date" value={rescheduling.date}
+                        <input type="date" aria-label="New date" value={rescheduling.date} min={todayISO()}
                                onChange={(e) => setRescheduling({ ...rescheduling, date: e.target.value })} />
-                        <input type="time" aria-label="New time" value={rescheduling.time}
-                               onChange={(e) => setRescheduling({ ...rescheduling, time: e.target.value })} />
+                        <SlotSelect ariaLabel="New time" date={rescheduling.date} value={rescheduling.time} ignoreId={rescheduling.id}
+                                    onChange={(time) => setRescheduling({ ...rescheduling, time })} />
                         <button type="button" className="fu-action primary" onClick={saveReschedule}>Save</button>
                         <button type="button" className="fu-action" onClick={() => setRescheduling(null)}>Cancel</button>
                       </span>

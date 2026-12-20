@@ -1,8 +1,9 @@
 package com.resortclinic.backend.followup;
 
+import com.resortclinic.backend.clinic.ClinicSettingsService;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.resortclinic.backend.encounter.Encounter;
+import com.resortclinic.backend.encounter.EncounterRepository;
 import com.resortclinic.backend.patient.PatientService;
 
 /**
@@ -21,24 +24,20 @@ import com.resortclinic.backend.patient.PatientService;
 @Service
 public class FollowUpService {
 
-    /** Clinic hours for patient bookings: 09:00 – 16:30, every 30 minutes. */
-    public static final List<LocalTime> CLINIC_SLOTS = buildSlots();
-
     private final FollowUpRepository followUps;
     private final PatientService patients;
+    private final ClinicSettingsService clinic; // working hours: the bookable slots (clinic_settings, Flyway V15)
 
-    public FollowUpService(FollowUpRepository followUps, PatientService patients) {
+    private final EncounterRepository encounters; // walk-in visits keep the doctor busy too
+
+    public FollowUpService(FollowUpRepository followUps, PatientService patients, ClinicSettingsService clinic,
+                           EncounterRepository encounters) {
+        this.encounters = encounters;
+        this.clinic = clinic;
         this.followUps = followUps;
         this.patients = patients;
     }
 
-    private static List<LocalTime> buildSlots() {
-        List<LocalTime> slots = new ArrayList<>();
-        for (LocalTime t = LocalTime.of(9, 0); t.isBefore(LocalTime.of(17, 0)); t = t.plusMinutes(30)) {
-            slots.add(t);
-        }
-        return List.copyOf(slots);
-    }
 
     @Transactional(readOnly = true)
     public List<FollowUp> all() {
@@ -63,15 +62,38 @@ public class FollowUpService {
                 .map(FollowUp::getBookedSlot)
                 .filter(s -> s != null)
                 .collect(Collectors.toSet());
-        return CLINIC_SLOTS.stream()
+        List<LocalTime> walkIns = walkInTimes(date);
+        return clinic.slots().stream()
                 .filter(t -> !date.isEqual(today) || t.isAfter(now))
                 .filter(t -> !taken.contains(FollowUp.slotKey(date, t)))
+                .filter(t -> walkIns.stream().noneMatch(w -> inSlot(w, t)))
                 .map(t -> t.toString().substring(0, 5))
                 .toList();
     }
 
+    /**
+     * The one doctor's schedule = bookings AND visits. A walk-in visit (not started from a booking) keeps the doctor
+     * busy in the 30-minute slot it started in, so that slot is not offered to patients. Visits started from a booking
+     * are already counted by the booking's slot.
+     */
+    private List<LocalTime> walkInTimes(LocalDate date) {
+        return encounters.findByVisitDateTimeBetweenOrderByVisitDateTimeDesc(date.atStartOfDay(), date.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(e -> e.getFollowUpId() == null)
+                .map(Encounter::getVisitDateTime)
+                .map(dt -> dt.toLocalTime())
+                .toList();
+    }
+
+    private static boolean inSlot(LocalTime visit, LocalTime slot) {
+        return !visit.isBefore(slot) && visit.isBefore(slot.plusMinutes(SLOT_MINUTES));
+    }
+
+    private static final int SLOT_MINUTES = 30;
+
     @Transactional
     public FollowUp createByStaff(Long patientId, LocalDate date, LocalTime time, String reason) {
+        requireClinicSlot(time);
         return create(patientId, null, FollowUp.Source.STAFF, date, time, reason, FollowUp.Status.UPCOMING);
     }
 
@@ -79,6 +101,7 @@ public class FollowUpService {
     @Transactional
     public FollowUp createFromEncounter(Long patientId, Long encounterId, LocalDate date, LocalTime time,
                                        String reason) {
+        requireClinicSlot(time);
         return create(patientId, encounterId, FollowUp.Source.ENCOUNTER, date, time, reason,
                 FollowUp.Status.UPCOMING);
     }
@@ -89,11 +112,30 @@ public class FollowUpService {
         if (date.isBefore(today)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The date is in the past.");
         }
-        if (!CLINIC_SLOTS.contains(time)) {
+        if (!clinic.slots().contains(time)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose one of the clinic time slots.");
+        }
+        if (walkInTimes(date).stream().anyMatch(w -> inSlot(w, time))) {
+            throw slotTaken(date, time); // the doctor sees a walk-in patient then
+        }
+        // no duplicate: one open appointment (requested, or planned / confirmed) per person and day
+        boolean alreadyThatDay = followUps.findByPatientIdOrderByDateAscTimeAsc(patientId).stream()
+                .anyMatch(f -> date.equals(f.getDate())
+                        && (f.getStatus() == FollowUp.Status.REQUESTED || f.getStatus() == FollowUp.Status.UPCOMING));
+        if (alreadyThatDay) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "There is already an appointment for this person on " + date + " – see \"Your appointments\".");
         }
         return create(patientId, null, FollowUp.Source.PATIENT_BOOKING, date, time, reason,
                 FollowUp.Status.REQUESTED);
+    }
+
+    /** One doctor: a planned visit is only possible in a 30-minute slot of the clinic hours (clinic_settings). */
+    private void requireClinicSlot(LocalTime time) {
+        if (!clinic.slots().contains(time)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The doctor only sees patients in the clinic hours – choose one of the clinic time slots.");
+        }
     }
 
     @Transactional
@@ -119,6 +161,10 @@ public class FollowUpService {
 
     @Transactional
     public FollowUp reschedule(Long id, LocalDate date, LocalTime time) {
+        if (java.time.LocalDateTime.of(date, time).isBefore(java.time.LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new date and time cannot be in the past.");
+        }
+        requireClinicSlot(time);
         FollowUp f = get(id);
         if (followUps.existsByBookedSlotAndIdNot(FollowUp.slotKey(date, time), id)) {
             throw slotTaken(date, time);

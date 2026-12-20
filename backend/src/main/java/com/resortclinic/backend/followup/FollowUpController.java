@@ -111,7 +111,7 @@ public class FollowUpController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('PATIENT')")
     public FollowUpDto rebook(@PathVariable Long id, @Valid @RequestBody RescheduleRequest r, @AuthenticationPrincipal Jwt jwt) {
-        Long patientId = currentUser.requirePatientId(jwt);
+        Long patientId = currentUser.requirePatientIdForChange(jwt);
         return dto(service.rebookMissed(patientId, id, r.date(), r.time(), LocalDate.now()));
     }
 
@@ -124,13 +124,16 @@ public class FollowUpController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('PATIENT')")
     public FollowUpDto book(@Valid @RequestBody BookingRequest r, @AuthenticationPrincipal Jwt jwt) {
-        Long patientId = currentUser.requirePatientId(jwt);
+        Long patientId = currentUser.requirePatientIdForChange(jwt);
         return dto(service.book(patientId, r.date(), r.time(), r.reason(), LocalDate.now()));
     }
 
     @GetMapping("/api/appointments/mine")
     @PreAuthorize("hasRole('PATIENT')")
     public List<FollowUpDto> mine(@AuthenticationPrincipal Jwt jwt) {
-        return service.forPatient(currentUser.requirePatientId(jwt)).stream().map(FollowUpController::dto).toList();
+        // a room login: the appointments of everybody in the room who has used the clinic
+        return currentUser.myPatientIds(jwt).stream().flatMap(id -> service.forPatient(id).stream())
+                .sorted(java.util.Comparator.comparing(FollowUp::getDate).thenComparing(FollowUp::getTime))
+                .map(FollowUpController::dto).toList();
     }
 }

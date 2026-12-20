@@ -17,14 +17,15 @@
 // =============================================================
 import { followUps as seedFollowUps, todayISO } from '../data/mockData';
 import { apiFetch, isBackendEnabled } from './api';
+import { localISO } from './dates';
+import { clinicSlots } from './clinicSettings';
+import { getEncountersOnDate } from './encounterStore';
 
 const KEY = 'clinic-follow-ups';
 
-// Clinic hours for patient bookings: 09:00 – 16:30, every 30 minutes (same as the backend)
-export const CLINIC_SLOTS = Array.from({ length: 16 }, (_, i) => {
-  const minutes = 9 * 60 + i * 30;
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`;
-});
+// Clinic hours for patient bookings: the doctor's working hours (one or two periods), every 30 minutes
+// (clinicSettings.js – the same rule as the backend). Emergencies can be reported at any time.
+export { clinicSlots } from './clinicSettings';
 
 // Statuses that keep the time slot busy
 const BLOCKING = ['Requested', 'Upcoming', 'Completed'];
@@ -109,11 +110,41 @@ export function isSlotTaken(date, time, ignoreId = null) {
   );
 }
 
-/** Free clinic slots of a day; past times of today are not offered. */
-export function getFreeSlots(date, now = new Date()) {
-  const today = todayISO();
+/** The clinic slots of a day that are not over yet (past times of today are not offered). */
+export function bookableSlots(date, now = new Date()) {
   const nowTime = now.toTimeString().slice(0, 5);
-  return CLINIC_SLOTS.filter((t) => !(date === today && t <= nowTime)).filter((t) => !isSlotTaken(date, t));
+  return clinicSlots().filter((t) => !(date === todayISO() && t <= nowTime));
+}
+
+const toMinutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/**
+ * The one doctor's schedule = bookings AND visits: a walk-in visit (not started from a booking) keeps the doctor busy
+ * in the 30-minute slot it started in. Same rule as FollowUpService.freeSlots in the backend.
+ */
+export function hasWalkInVisit(date, slot) {
+  const start = toMinutes(slot);
+  return getEncountersOnDate(date).some((e) => !e.followUpId && e.time
+    && toMinutes(e.time) >= start && toMinutes(e.time) < start + 30);
+}
+
+/** Free clinic slots of a day, from the lists in this browser (staff: every booking; demo mode: everything). */
+export function getFreeSlots(date, now = new Date()) {
+  return bookableSlots(date, now).filter((t) => !isSlotTaken(date, t) && !hasWalkInVisit(date, t));
+}
+
+/**
+ * Free slots for the PATIENT booking. Backend on: asked from the database (GET /api/appointments/free-slots) –
+ * a patient's browser only holds her/his own bookings, so the times other patients took are only known there.
+ * Without a backend: the shared demo list. Returns a Promise of the free times, or null when the server cannot be reached.
+ */
+export async function loadFreeSlots(date) {
+  if (!isBackendEnabled()) return getFreeSlots(date);
+  try {
+    return await apiFetch(`/api/appointments/free-slots?date=${date}`);
+  } catch {
+    return null;
+  }
 }
 
 const takenMessage = (date, time) => `The time ${date} ${time} is already booked. Please choose another time.`;
@@ -130,10 +161,14 @@ function insert(entry) {
  * source: 'STAFF' | 'ENCOUNTER'; encounterId: the encounter that planned it.
  * Returns { ok: true, followUp } or { ok: false, message }.
  */
+/** Same text as FollowUpService: the one doctor only works in the clinic hours (clinic settings). */
+export const OUTSIDE_HOURS = 'The doctor only sees patients in the clinic hours – choose one of the clinic time slots.';
+
 export function addFollowUp({ patientId, date, time, reason, source = 'STAFF', encounterId = null }) {
   if (!patientId || !date || !time || !String(reason || '').trim()) {
     return { ok: false, message: 'Patient, date, time and reason are required.' };
   }
+  if (!clinicSlots().includes(time)) return { ok: false, message: OUTSIDE_HOURS };
   if (isSlotTaken(date, time)) return { ok: false, message: takenMessage(date, time) };
   const followUp = insert({
     patientId: Number(patientId), date, time, reason: reason.trim(), status: 'Upcoming', source, encounterId,
@@ -149,11 +184,45 @@ export function requestAppointment({ patientId, date, time, reason }) {
   return result;
 }
 
+function checkRequest({ date, time, reason }) {
+  if (!date || date < todayISO()) return 'Please choose today or a later date.';
+  if (!clinicSlots().includes(time)) return 'Please choose one of the free time slots.';
+  if (!String(reason || '').trim()) return 'Please write the reason for the visit.';
+  return '';
+}
+
+/**
+ * Patient booking that WAITS for the database (backend on): the server decides whether the time is still free
+ * (another patient may have taken it a second ago) – the patient sees "sent" only when it was really saved.
+ * Without a backend it is requestAppointment(). Returns a Promise of { ok, followUp | message }.
+ */
+export async function sendAppointmentRequest({ patientId, date, time, reason }) {
+  if (!isBackendEnabled()) return requestAppointment({ patientId, date, time, reason });
+  const problem = checkRequest({ date, time, reason });
+  if (problem) return { ok: false, message: problem };
+  return saveOnServer('/api/appointments', { date, time, reason: reason.trim() });
+}
+
+/** Patient: book a missed appointment again, waiting for the database (backend on). */
+export async function sendRebook(id, { date, time }) {
+  if (!isBackendEnabled()) return rebookMissed(id, { date, time });
+  return saveOnServer(`/api/appointments/${id}/rebook`, { date, time });
+}
+
+async function saveOnServer(path, body) {
+  try {
+    const saved = fromApi(await apiFetch(path, { method: 'POST', body }));
+    await syncFollowUps('patient');
+    return { ok: true, followUp: saved };
+  } catch (error) {
+    return { ok: false, message: error.message };
+  }
+}
+
 function addRequest({ patientId, date, time, reason }) {
-  if (!date || date < todayISO()) return { ok: false, message: 'Please choose today or a later date.' };
-  if (!CLINIC_SLOTS.includes(time)) return { ok: false, message: 'Please choose one of the free time slots.' };
-  if (!String(reason || '').trim()) return { ok: false, message: 'Please write the reason for the visit.' };
-  if (isSlotTaken(date, time)) return { ok: false, message: takenMessage(date, time) };
+  const problem = checkRequest({ date, time, reason });
+  if (problem) return { ok: false, message: problem };
+  if (isSlotTaken(date, time) || hasWalkInVisit(date, time)) return { ok: false, message: takenMessage(date, time) };
   const followUp = insert({
     patientId: Number(patientId), date, time, reason: reason.trim(), status: 'Requested', source: 'PATIENT_BOOKING', encounterId: null,
   });
@@ -192,8 +261,12 @@ export function undoMissed(id) {
 }
 
 /** Staff: move an appointment. A missed one gets the new time and is upcoming again. */
+const nowHHMM = (d = new Date()) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
 export function reschedule(id, date, time) {
   if (!date || !time) return { ok: false, message: 'Choose the new date and time.' };
+  if (`${date} ${time}` < `${todayISO()} ${nowHHMM()}`) return { ok: false, message: 'The new date and time cannot be in the past.' };
+  if (!clinicSlots().includes(time)) return { ok: false, message: OUTSIDE_HOURS };
   if (isSlotTaken(date, time, id)) return { ok: false, message: takenMessage(date, time) };
   const current = getFollowUp(id);
   if (current?.status === 'Missed') {
@@ -207,7 +280,7 @@ export function reschedule(id, date, time) {
 export function getMissedToRebook(patientId, today = todayISO()) {
   const from = new Date(`${today}T12:00:00`);
   from.setDate(from.getDate() - 30);
-  const since = from.toISOString().slice(0, 10);
+  const since = localISO(from);
   return getFollowUpsForPatient(patientId)
     .filter((f) => f.status === 'Missed' && !f.rebookedAs && f.date >= since)
     .reverse();

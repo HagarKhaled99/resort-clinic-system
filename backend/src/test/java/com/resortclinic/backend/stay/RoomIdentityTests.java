@@ -179,6 +179,20 @@ class RoomIdentityTests {
     }
 
     @Test
+    void oneOpenAppointmentPerPersonAndDay() throws Exception {
+        String token = JsonPath.read(setUp(nora, "1977-12-01", "SE7712001", "1234").andReturn().getResponse().getContentAsString(), "$.token");
+        Number patient = JsonPath.read(mockMvc.perform(get("/api/patients/mine").header("Authorization", room)
+                .header("X-Identity-Token", token)).andReturn().getResponse().getContentAsString(), "$[0].id");
+        String day = TODAY.plusDays(1).toString();
+        for (String[] t : new String[][] {{"09:00", "201"}, {"09:30", "409"}}) {
+            mockMvc.perform(post("/api/appointments").header("Authorization", room).header("X-Patient-Id", patient.toString())
+                            .header("X-Identity-Token", token).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"date\":\"" + day + "\",\"time\":\"" + t[0] + "\",\"reason\":\"Check-up\"}"))
+                    .andExpect(status().is(Integer.parseInt(t[1])));
+        }
+    }
+
+    @Test
     void theReceptionCanRejectAPinRequest() throws Exception {
         setUp(nora, "1977-12-01", "SE7712001", "1234").andExpect(status().isOk());
         forgot(nora, "1977-12-01", "SE7712001").andExpect(status().isAccepted());
@@ -223,6 +237,24 @@ class RoomIdentityTests {
                 .andReturn().getResponse().getContentAsString();
         room = "Bearer " + JsonPath.read(login, "$.token");
         setUpWith(code, stay, "1977-12-01", "SE7712009", "1234").andExpect(status().isOk());
+    }
+
+    @Test
+    void bookingForAnotherAdultNeedsTheirPin() throws Exception {
+        Number erikPatient = JsonPath.read(mockMvc.perform(post("/api/room/guests/" + erik + "/clinic").header("Authorization", room))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        String nextDay = TODAY.plusDays(1).toString();
+        String booking = "{\"date\":\"" + nextDay + "\",\"time\":\"09:00\",\"reason\":\"Check-up\"}";
+        // Nora (verified) cannot book or send the intake form for Erik
+        String noraToken = JsonPath.read(setUp(nora, "1977-12-01", "SE7712001", "1234").andReturn().getResponse().getContentAsString(), "$.token");
+        mockMvc.perform(post("/api/appointments").header("Authorization", room).header("X-Patient-Id", erikPatient.toString())
+                        .header("X-Identity-Token", noraToken).contentType(MediaType.APPLICATION_JSON).content(booking))
+                .andExpect(status().isForbidden());
+        // with Erik's own PIN it works
+        String erikToken = JsonPath.read(setUp(erik, "1975-03-11", "SE7503112", "5678").andReturn().getResponse().getContentAsString(), "$.token");
+        mockMvc.perform(post("/api/appointments").header("Authorization", room).header("X-Patient-Id", erikPatient.toString())
+                        .header("X-Identity-Token", erikToken).contentType(MediaType.APPLICATION_JSON).content(booking))
+                .andExpect(status().isCreated());
     }
 
 }

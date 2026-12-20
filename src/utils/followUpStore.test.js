@@ -1,6 +1,7 @@
+import { localISO } from './dates';
 import {
   addFollowUp, requestAppointment, confirmRequest, declineRequest, markMissed, reschedule,
-  completeFollowUp, displayStatus, getFreeSlots, getFollowUp, getFollowUps, CLINIC_SLOTS,
+  completeFollowUp, displayStatus, getFreeSlots, getFollowUp, getFollowUps, clinicSlots,
   undoMissed, rebookMissed, getMissedToRebook,
 } from './followUpStore';
 import { todayISO } from '../data/mockData';
@@ -8,7 +9,7 @@ import { todayISO } from '../data/mockData';
 const inDays = (n) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };
 
 beforeEach(() => localStorage.clear());
@@ -26,7 +27,7 @@ test('no double booking: the same date and time is refused', () => {
 });
 
 test('overdue and today are calculated, not stored', () => {
-  const { followUp } = addFollowUp({ patientId: 1, date: inDays(-2), time: '08:00', reason: 'Old' });
+  const { followUp } = addFollowUp({ patientId: 1, date: inDays(-2), time: '18:00', reason: 'Old' });
   expect(followUp.status).toBe('Upcoming');
   expect(displayStatus(followUp)).toBe('Overdue');
   expect(displayStatus({ status: 'Upcoming', date: todayISO() })).toBe('Today');
@@ -47,20 +48,22 @@ test('patients can only book clinic slots in the future', () => {
 
 test('a declined request frees the slot', () => {
   const day = inDays(7);
-  const { followUp } = requestAppointment({ patientId: 1, date: day, time: '14:00', reason: 'Rash' });
-  expect(getFreeSlots(day)).not.toContain('14:00');
+  const { followUp } = requestAppointment({ patientId: 1, date: day, time: '10:00', reason: 'Rash' });
+  expect(getFreeSlots(day)).not.toContain('10:00');
   declineRequest(followUp.id);
-  expect(getFreeSlots(day)).toContain('14:00');
-  expect(getFreeSlots(day)).toHaveLength(CLINIC_SLOTS.length);
+  expect(getFreeSlots(day)).toContain('10:00');
+  expect(getFreeSlots(day)).toHaveLength(clinicSlots().length);
 });
 
 test('mark missed, reschedule and start visit', () => {
   const day = inDays(3);
-  const a = addFollowUp({ patientId: 1, date: day, time: '11:00', reason: 'A' }).followUp;
-  const b = addFollowUp({ patientId: 2, date: day, time: '11:30', reason: 'B' }).followUp;
+  const a = addFollowUp({ patientId: 1, date: day, time: '09:00', reason: 'A' }).followUp;
+  const b = addFollowUp({ patientId: 2, date: day, time: '09:30', reason: 'B' }).followUp;
 
-  expect(reschedule(b.id, day, '11:00').ok).toBe(false);          // taken by A
-  expect(reschedule(b.id, day, '12:00').followUp.time).toBe('12:00');
+  expect(reschedule(b.id, day, '09:00').ok).toBe(false);          // taken by A
+  expect(reschedule(b.id, inDays(-1), '10:30').message).toMatch(/past/); // never to a day that is over
+  expect(reschedule(b.id, day, '12:00').message).toMatch(/clinic hours/); // the doctor is not working at noon
+  expect(reschedule(b.id, day, '10:30').followUp.time).toBe('10:30');
 
   expect(markMissed(a.id).followUp.status).toBe('Missed');
   expect(completeFollowUp(b.id, 42).followUp.status).toBe('Completed');
@@ -68,13 +71,13 @@ test('mark missed, reschedule and start visit', () => {
 });
 
 test('a missed appointment: staff undo it or move it – it is upcoming again', () => {
-  const { followUp } = addFollowUp({ patientId: 1, date: inDays(-2), time: '11:00', reason: 'Wound check' });
+  const { followUp } = addFollowUp({ patientId: 1, date: inDays(-2), time: '19:00', reason: 'Wound check' });
   markMissed(followUp.id);
   expect(undoMissed(followUp.id).followUp.status).toBe('Upcoming');
 
   markMissed(followUp.id);
-  const moved = reschedule(followUp.id, inDays(5), '12:00');
-  expect(moved.followUp).toEqual(expect.objectContaining({ status: 'Upcoming', date: inDays(5), time: '12:00' }));
+  const moved = reschedule(followUp.id, inDays(5), '10:30');
+  expect(moved.followUp).toEqual(expect.objectContaining({ status: 'Upcoming', date: inDays(5), time: '10:30' }));
 });
 
 test('the patient books a missed appointment again – once; it stays missed for the statistics', () => {
@@ -86,6 +89,6 @@ test('the patient books a missed appointment again – once; it stays missed for
   expect(again.followUp).toEqual(expect.objectContaining({ status: 'Requested', reason: 'Dressing change', time: '10:30' }));
   expect(getFollowUp(followUp.id)).toEqual(expect.objectContaining({ status: 'Missed', rebookedAs: again.followUp.id }));
   expect(getMissedToRebook(1)).toEqual([]);
-  expect(rebookMissed(followUp.id, { date: inDays(2), time: '11:00' }).ok).toBe(false);
+  expect(rebookMissed(followUp.id, { date: inDays(2), time: '19:30' }).ok).toBe(false);
   expect(undoMissed(followUp.id).ok).toBe(false); // already booked again by the patient
 });

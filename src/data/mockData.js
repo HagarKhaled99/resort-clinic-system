@@ -6,13 +6,16 @@
 //  Dates are generated relative to today so the data always looks "live".
 // =============================================================
 
+import { localISO } from '../utils/dates';
+
 const addDays = (days) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10); // "YYYY-MM-DD"
+  return localISO(d); // "YYYY-MM-DD", local day
 };
 
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+// local date, not UTC: just after midnight it is already the new day here
+export const todayISO = () => localISO();
 
 // Demo login accounts moved to src/utils/auth.js (DEMO_USERS).
 

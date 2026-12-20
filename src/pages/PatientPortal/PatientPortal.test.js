@@ -69,6 +69,24 @@ test('the patient can change the language of the portal', () => {
   expect(screen.getByText('مواعيدك').closest('.portal')).toHaveAttribute('dir', 'rtl');
 });
 
+test('a missed appointment can be booked again from the portal', async () => {
+  const { followUp } = addFollowUp({ patientId: 1, date: inDays(-2), time: '10:30', reason: 'Wound check' });
+  markMissed(followUp.id);
+  renderPortal();
+  expect(screen.getByText('Missed appointments')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Book again' }));
+  expect(screen.getByText('Booking again: Wound check')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Reason')).not.toBeInTheDocument(); // same reason as before
+  fireEvent.click(screen.getByRole('button', { name: dayName(inDays(3)) }));
+  fireEvent.click(screen.getByRole('button', { name: '18:30' }));
+  fireEvent.click(screen.getByRole('button', { name: /send request/i }));
+
+  expect(await screen.findByRole('status')).toHaveTextContent(/request sent/i);
+  expect(screen.queryByText('Missed appointments')).not.toBeInTheDocument();
+  expect(await screen.findByText('18:30 · Wound check')).toBeInTheDocument();
+  expect(getFollowUp(followUp.id).status).toBe('Missed'); // still counted as missed
+});
+
 test('an error message changes with the language (it is not left in English)', async () => {
   renderPortal();
   fireEvent.click(screen.getByRole('button', { name: /report an emergency/i }));
@@ -107,6 +125,32 @@ test('the intake form starts with the guest\'s own details from the hotel check-
   expect(details).toHaveTextContent('Anna Müller');
   expect(details).toHaveTextContent(/Sunrise Resort, 214/);
   expect(details).toHaveTextContent(/from the hotel check-in/);
+});
+
+test('a family room shows everybody; the mother books for her daughter, who only then becomes a clinic patient', async () => {
+  renderPortal();
+  const people = screen.getByRole('region', { name: 'In this room' });
+  expect(people).toHaveTextContent('3');
+  expect(screen.getByRole('button', { name: /^Anna Müller/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('Child – Anna Müller handles the clinic for them')).toBeInTheDocument();
+
+  const before = getPatients().length;
+  fireEvent.click(screen.getByRole('button', { name: /^Lena Müller/ }));
+  expect(screen.getByRole('button', { name: /^Lena Müller/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByText(/Ankle swelling review/)).not.toBeInTheDocument(); // Anna's appointment, not Lena's
+  expect(getPatients()).toHaveLength(before); // choosing her is not using the clinic
+
+  fireEvent.click(screen.getByRole('button', { name: /book an appointment/i }));
+  fireEvent.click(screen.getByRole('button', { name: dayName(inDays(4)) }));
+  fireEvent.click(screen.getByRole('button', { name: '10:00' }));
+  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Ear ache' } });
+  fireEvent.click(screen.getByRole('button', { name: /send request/i }));
+
+  expect(await screen.findByRole('status')).toHaveTextContent(/request sent/i);
+  const lena = getPatients().find((p) => p.name === 'Lena Müller');
+  expect(lena).toEqual(expect.objectContaining({ patientType: 'Guest', phone: '+49 15122334455' })); // reached through her mother
+  expect(getFollowUpsForPatient(lena.id)).toEqual([expect.objectContaining({ reason: 'Ear ache' })]);
+  expect(getPatients().find((p) => p.name === 'Markus Müller')).toBeUndefined(); // the father has not used the clinic
 });
 
 test('the intake form of a child says who filled it in', () => {

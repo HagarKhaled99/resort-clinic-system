@@ -7,6 +7,7 @@
 // =============================================================
 import { visits as seedVisits } from '../data/mockData';
 import { apiFetch, isBackendEnabled, notifyDataChanged, splitDateTime } from './api';
+import { localISO } from './dates';
 
 const KEY = 'resortClinicEncounters';
 
@@ -50,7 +51,7 @@ export function addEncounter(encounter) {
   const created = {
     status: 'Completed',
     prescriptions: [],
-    date: now.toISOString().slice(0, 10),
+    date: localISO(now), // local day, not UTC
     time: now.toTimeString().slice(0, 5),
     ...encounter,
     id: Math.max(0, ...list.map((e) => Number(e.id) || 0)) + 1,
