@@ -20,3 +20,13 @@
 .empty-note { color: var(--ink-muted); font-size: 13px; padding: 16px 0; }
 .report-title { font-weight: 700; color: var(--lagoon); }
 @media (max-width: 1050px) { .report-grid { grid-template-columns: 1fr; } }
+
+@media print {
+  /* keep chart colours on paper */
+  .statistics-page, .statistics-page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .statistics-controls { display: none !important; }
+  .analytics-grid { grid-template-columns: 1fr 1fr; }
+  .report-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .panel, .metric-card { break-inside: avoid; }
+  .report-title { font-size: 18px; color: var(--ink); }
+}
