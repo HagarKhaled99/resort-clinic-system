@@ -82,3 +82,20 @@ export function buildMonthlyStats(month, { encounters, patients, followUps, emer
 
 const TYPE_LABEL = { GUEST: 'Guest', STAFF: 'Staff', NON_GUEST: 'Non-guest' };
 const numbered = (groups) => (groups || []).map((g) => ({ ...g, percent: Number(g.percent) }));
+
+/** The report from the database (StatisticsService) in the shape the pages draw. */
+export function reportFromApi(r) {
+  return {
+    ...r,
+    title: reportTitle(r.month),
+    byClassification: numbered(r.byClassification),
+    byNationality: numbered(r.byNationality),
+    byPlaceOfStay: numbered(r.byPlaceOfStay),
+    byPatientType: numbered(r.byPatientType).map((g) => ({ ...g, label: TYPE_LABEL[g.label] || g.label })),
+    topMedicines: numbered(r.topMedicines),
+    casesPerDay: r.casesPerDay || [],
+    ownHotel: r.ownHotel ?? null,
+    ownHotelCases: r.ownHotelCases ?? null,
+    ownHotelByClassification: numbered(r.ownHotelByClassification),
+  };
+}
