@@ -7,3 +7,12 @@ jest.mock('../../utils/roomStatsStore', () => ({
     { room: 'CB-101', hotel: 'Coral Bay Hotel', guests: 4, clinicPatients: 0, visits: 0, emergencies: 0, appointments: 0, missed: 0 },
   ],
 }));
+
+test('the clinic sees only rooms whose guests used the clinic, and no hotel guest counts', () => {
+  render(<RoomStats month="2026-12" clinic />);
+  expect(screen.getByText('SR-214')).toBeInTheDocument();
+  expect(screen.queryByText('CB-101')).not.toBeInTheDocument();
+  expect(screen.queryByRole('columnheader', { name: 'Guests' })).not.toBeInTheDocument();
+  expect(screen.getByRole('columnheader', { name: 'Patients' })).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Only rooms with clinic activity/)).not.toBeInTheDocument();
+});
