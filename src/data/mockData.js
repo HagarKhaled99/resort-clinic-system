@@ -66,20 +66,3 @@ export const emergencyAlerts = [
 ];
 
 // The medication inventory now lives in src/utils/medicationStore.js (one source for every page).
-
-// ---------------------------------------------------------------------------
-// LEGACY – still imported by pages that are not moved to the stores yet
-// (old Dashboard / Statistics / Encounter). Removed by Menna's clean-up pull request.
-// ---------------------------------------------------------------------------
-export const medications = [
-  { id: 1, name: 'Paracetamol 500mg', form: 'Tablets', quantity: 240, minQuantity: 50, expiryDate: addDays(210) },
-  { id: 2, name: 'Ibuprofen 400mg', form: 'Tablets', quantity: 18, minQuantity: 40, expiryDate: addDays(150) },
-  { id: 3, name: 'Loperamide 2mg', form: 'Capsules', quantity: 60, minQuantity: 20, expiryDate: addDays(12) },
-  { id: 4, name: 'Oral Rehydration Salts', form: 'Sachets', quantity: 8, minQuantity: 30, expiryDate: addDays(95) },
-  { id: 5, name: 'Hydrocortisone Cream 1%', form: 'Tubes', quantity: 14, minQuantity: 5, expiryDate: addDays(-6) },
-  { id: 6, name: 'Cetirizine 10mg', form: 'Tablets', quantity: 90, minQuantity: 30, expiryDate: addDays(25) },
-  { id: 7, name: 'Adrenaline 1mg/ml', form: 'Ampoules', quantity: 6, minQuantity: 4, expiryDate: addDays(300) },
-];
-
-// Small helper: find a patient by id (pages now use getPatient from src/utils/patientStore.js)
-export const getPatient = (id) => patients.find((p) => p.id === id);
