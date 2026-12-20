@@ -26,4 +26,12 @@ public class StatisticsService {
 
     public record Day(LocalDate date, long count) {
     }
+
+    /** ownHotel* are only filled for a hotel reception (its own guests' share); null/empty otherwise. */
+    public record Report(String month, String title, long totalCases, long patientsSeen,
+                         List<Group> byClassification, List<Group> byNationality, List<Group> byPlaceOfStay,
+                         List<Group> byPatientType, List<Day> casesPerDay,
+                         long followUpsCompleted, long followUpsMissed, long emergencies, List<Group> topMedicines,
+                         String ownHotel, Long ownHotelCases, List<Group> ownHotelByClassification) {
+    }
 }
