@@ -31,5 +31,13 @@ public class RoomStatistics {
         public boolean usedClinic() {
             return clinicPatients + visits + emergencies + appointments > 0;
         }
+
+        /**
+         * The clinic's view (user decision, Dec 2026): a hotel guest is not the clinic's business until they use the
+         * clinic – so the doctor sees only rooms with clinic activity and not how many hotel guests stayed there.
+         */
+        public Room forClinic() {
+            return new Room(room, hotel, 0, clinicPatients, visits, emergencies, appointments, missed);
+        }
     }
 }
