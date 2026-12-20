@@ -34,4 +34,12 @@ public class StatisticsService {
                          long followUpsCompleted, long followUpsMissed, long emergencies, List<Group> topMedicines,
                          String ownHotel, Long ownHotelCases, List<Group> ownHotelByClassification) {
     }
+
+    private static final String IN_MONTH = "e.visit_datetime >= ? AND e.visit_datetime < ?";
+
+    private final JdbcTemplate jdbc;
+
+    public StatisticsService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 }
