@@ -11,3 +11,15 @@ export function percent(part, total) {
   if (!total) return 0;
   return Math.round((part * 1000) / total) / 10;
 }
+
+/** [{ label, count, percent }] sorted by count (largest first), then label. */
+export function groupCount(items, keyOf, total = items.length) {
+  const counts = new Map();
+  items.forEach((item) => {
+    const key = keyOf(item) || 'Unknown';
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count, percent: percent(count, total) }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
