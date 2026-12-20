@@ -98,4 +98,9 @@ public class StatisticsController {
         return new MonthlyReport(ym.toString(), title, total, byClassification, byNationality, byPlace, byType,
                 completed, missed, emergencies, topMedicines);
     }
+
+    private long count(String sql, Object... args) {
+        Long n = jdbc.queryForObject(sql, Long.class, args);
+        return n == null ? 0 : n;
+    }
 }
