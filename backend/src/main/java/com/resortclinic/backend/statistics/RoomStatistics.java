@@ -121,4 +121,13 @@ public class RoomStatistics {
         }
         return null;
     }
+
+    private static List<Room> result(Map<String, Counts> byRoom) {
+        return byRoom.values().stream()
+                .map(c -> new Room(c.room, c.hotel, c.guests, c.patients.size(), c.visits, c.emergencies, c.appointments, c.missed))
+                .sorted(Comparator.comparingLong(Room::visits).reversed()
+                        .thenComparing(Comparator.comparingLong(Room::emergencies).reversed())
+                        .thenComparing(Room::room))
+                .toList();
+    }
 }
