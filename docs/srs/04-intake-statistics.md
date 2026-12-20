@@ -20,7 +20,7 @@ Owner: Marvey
 | FR-STAT-4 | "Print report" prints the report with all charts visible and the title "‹Month Year› Clinic Report" (charts are SVG). | High |
 | FR-PRINT-1 | Printed intake form and statistics report: white page, nothing cut off, cards do not split badly; the form number and the page number ("Page X of Y") are printed in the page margin, never over a question. | High |
 
-## Activity – intake workflow (see `docs/diagrams/activity-intake-workflow.md`)
+## Activity – intake workflow
 
 Nurse selects the language → prints the blank form → patient ticks every answer and signs → nurse opens
 "Enter answers", selects the patient, enters the ticks → system checks completeness → saves into the record →
