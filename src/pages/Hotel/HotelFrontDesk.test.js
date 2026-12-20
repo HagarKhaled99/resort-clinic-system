@@ -7,7 +7,7 @@ import { hotelCheckIn } from '../../utils/hotel';
 import { getPatients } from '../../utils/patientStore';
 
 const openDesk = () => fireEvent.click(screen.getByRole('button', { name: /Front desk/ }));
-/** Signed in, the page opens on the front desk. */
+/** Signed in, the page opens on the dashboard; most tests work on the front desk. */
 const renderPage = ({ desk = true } = {}) => {
   render(<MemoryRouter><HotelFrontDesk /></MemoryRouter>);
   if (desk && screen.queryByRole('button', { name: /Front desk/ })) openDesk();
@@ -29,7 +29,7 @@ test('the hotel signs in on its own page (doctors and nurses are refused)', asyn
 
   fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'hotel' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  expect(await screen.findByRole('button', { name: /Front desk/ })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Clinic dashboard' })).toBeInTheDocument();
   openDesk();
   expect(await screen.findByRole('region', { name: 'Check in a guest' })).toBeInTheDocument();
 });
@@ -129,6 +129,24 @@ test('a hotel reception only sees its own rooms, gives a new password and can sw
 
   fireEvent.change(screen.getByLabelText('Interface language'), { target: { value: 'ar' } });
   expect(screen.getByRole('heading', { name: /مكتب الاستقبال/ })).toBeInTheDocument();
+});
+
+test('the hotel dashboard shows the clinic figures – numbers only, never a guest name', async () => {
+  await login('sunrise', '1234', 'hotel');
+  renderPage({ desk: false });
+  expect(screen.getByRole('heading', { name: 'Clinic dashboard' })).toBeInTheDocument();
+  const figures = await screen.findByRole('region', { name: 'Key figures' });
+  // the same cards as the clinic's Monthly Statistics page
+  ['Total cases', 'Follow-ups completed', 'Emergencies', 'Guests / staff'].forEach((title) =>
+    expect(within(figures).getByText(title)).toBeInTheDocument());
+  expect(screen.getByText('Your guests – Sunrise Resort')).toBeInTheDocument();
+  expect(screen.getByText('Top prescribed medicines')).toBeInTheDocument();
+  expect(screen.getByText(/no names and no guest's diagnosis/)).toBeInTheDocument();
+  // the figures per room: its own hotel's rooms (SR-…), counts only
+  const rooms = await screen.findByRole('article', { name: 'Statistics per room' });
+  expect(within(rooms).getByRole('columnheader', { name: 'Visits' })).toBeInTheDocument();
+  expect(within(rooms).queryByText(/^CB-|^DR-/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Anna Müller/)).not.toBeInTheDocument();
 });
 
 test('a guest\'s "Forgot password?" reaches the hotel desk, and the reception gives the new password', async () => {

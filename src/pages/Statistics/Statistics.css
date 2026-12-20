@@ -64,3 +64,31 @@
   .activity-table td { padding: 7px 10px; }
   .demo-note { font-size: 9px; }
 }
+
+/* Shared by the clinic's Statistics page and the hotels' dashboard (MonthlyReport) */
+/* the bar chart keeps its text size: it does not grow with a wide panel */
+.bar-svg { max-width: 640px; }
+.day-panel { margin-bottom: 20px; }
+.day-chart { max-height: 230px; }
+.day-chart-value { font-size: 10px; font-weight: 700; text-anchor: middle; fill: var(--lagoon-ink); }
+.day-chart-label { font-size: 10px; text-anchor: middle; fill: var(--ink-muted); }
+.own-hotel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; margin-bottom: 20px; align-items: start; }
+@media (max-width: 1050px) { .own-hotel-grid { grid-template-columns: 1fr; } }
+
+/* Statistics per room (owner: Marvey) */
+.room-stats { margin-top: 18px; }
+.room-stats-hint { margin: -4px 0 12px; font-size: 13px; color: var(--ink-muted); }
+.room-stats-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 10px; font-size: 13.5px; }
+.room-stats-tools input[type='search'] { padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); min-width: 180px; }
+.room-stats-tools label { display: inline-flex; align-items: center; gap: 6px; }
+.room-stats .table-scroll { overflow-x: auto; }
+.room-stats table { min-width: 640px; }
+.room-stats tfoot td { border-top: 2px solid var(--line-strong); font-weight: 600; }
+.room-stats-alert { color: var(--danger-ink); font-weight: 700; }
+
+/* Potential outbreak detection and the decision-support rules page */
+.outbreak-signals ul { padding-left: 1.1rem; }
+.outbreak-signals small { display: block; color: #64748b; }
+.dss-rules-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.dss-rules-table th, .dss-rules-table td { text-align: left; padding: 0.45rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.dss-rules-table small { color: #64748b; }

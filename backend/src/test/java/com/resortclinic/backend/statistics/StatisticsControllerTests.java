@@ -42,9 +42,9 @@ class StatisticsControllerTests {
 
     @Test
     void percentageIsRoundedToOneDecimal() {
-        assertThat(StatisticsController.percent(1, 3)).isEqualTo(new BigDecimal("33.3"));
-        assertThat(StatisticsController.percent(2, 3)).isEqualTo(new BigDecimal("66.7"));
-        assertThat(StatisticsController.percent(0, 0)).isEqualTo(new BigDecimal("0.0"));
+        assertThat(StatisticsService.percent(1, 3)).isEqualTo(new BigDecimal("33.3"));
+        assertThat(StatisticsService.percent(2, 3)).isEqualTo(new BigDecimal("66.7"));
+        assertThat(StatisticsService.percent(0, 0)).isEqualTo(new BigDecimal("0.0"));
     }
 
     @Test
