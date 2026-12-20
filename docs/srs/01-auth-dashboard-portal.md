@@ -14,23 +14,23 @@ Owner: Hagar Khaled
 | FR-AUTH-5 | The session shall end when the browser is closed. | Medium |
 | FR-AUTH-7 | Every user shall be able to change her/his password (current password + new password, min. 4 characters). | High |
 | FR-AUTH-8 | "Forgot password?" on the login page sends a reset request without login (same answer whether the account exists or not). The doctor resets any account, the nurse guest/patient accounts: a temporary 6-digit password is shown once and handed over in person; at the next sign-in the user must choose a new password first. | High |
-| FR-AUTH-10 | The "Forgot password?" dialog explains the next steps (1. the request goes to the clinic, 2. the nurse/doctor gives a temporary 6-digit password in person, 3. a new password is chosen at the next sign-in) and has a "Back to sign in" button. Staff see the number of waiting requests as a badge in the top bar and next to "Guest Accounts" in the menu. | High |
+| FR-AUTH-10 | The "Forgot password?" dialog explains the next steps (1. the request is sent, 2. the hotel reception (guests and resort employees) or the doctor (clinic staff) gives a temporary 6-digit password in person or by phone, 3. a new password is chosen at the next sign-in) and has a "Back to sign in" button. The doctor sees waiting staff requests as a badge in the top bar; the hotel sees its requests as a count on the Front desk tab. | High |
 | FR-AUTH-9 | The login page follows the design system (sky and beach illustration, "Doctor on call now") and can be shown in English, Arabic (right to left), German, Italian, Russian and Polish. | Medium |
 | FR-UI-1 | All pages use the design-system colour tokens (lagoon, sun, palm, orchid, danger); doctor and nurse can switch to the dark "Night shift" theme; printing always uses the light colours. | Medium |
 | FR-DASH-1 | The dashboard shall show today's visits, follow-ups today and overdue, medication alerts and active emergencies. | High |
 | FR-DASH-2 | All dashboard numbers shall come from the shared stores / API – the same data as the other pages. | High |
 | FR-DASH-3 | The nurse's dashboard shall list appointment requests waiting for confirmation. | Medium |
 | FR-DASH-4 | The doctor shall see a red banner on every page while an emergency sent to the doctor is not completed; the nurse sees a yellow banner while patient reports wait for her review. | High |
-| FR-DASH-5 | Doctor and nurse see waiting password-reset requests on the dashboard. | Medium |
+| FR-DASH-5 | The doctor sees waiting password-reset requests of clinic staff on the dashboard (guest requests go to the hotel). | Medium |
 | FR-PORTAL-1 | A patient shall be able to book an appointment (only free time slots). | High |
 | FR-PORTAL-2 | A patient shall be able to report an emergency (type, location, description, **required photo of the incident**, optional phone). | High |
 | FR-PORTAL-5 | Phone-style portal: header with room, hotel and "Hello, <first name>"; two big buttons (Book an appointment, Report an emergency) that open their own screen with a back arrow; "Your appointments" as cards with a date badge and a status pill. Patients always see the Day colours (Night shift is for staff only). | Medium |
 | FR-PORTAL-3 | A patient shall see only her/his own upcoming appointments and their status. | High |
 | FR-PORTAL-4 | The login page shall have a "Report an emergency" button that works without an account. | High |
 | FR-PORTAL-6 | The patient chooses the portal language (EN · ع · DE · IT · RU · PL; Arabic right-to-left). The choice is remembered and also used by the login page. On a laptop the portal shows two columns (greeting and buttons left, appointments right); on a phone one column. | High |
-| FR-PORTAL-7 | Guest accounts page (nurse and doctor, `/guest-accounts`): waiting "Forgot password" requests with the Reset button, new staying guests without a room login (Check in → room, check-out date, temporary password) and all rooms with Check out. | High |
+| FR-PORTAL-7 | Guest accounts belong to the hotel (Dec 2026: the clinic's Guest accounts page was removed). The hotel front desk checks guests in and out, changes the departure (copied into the clinic record at once), gives new room passwords and handles "Forgot password" requests. The clinic sees each guest's hotel stays read-only in Patient Records (filters "In the hotel" / "Checked out"). | High |
 
-## Use cases (see `docs/diagrams/use-case.puml`)
+## Use cases (see `docs/diagrams/guestcare-use-case.drawio`)
 
 **UC-1 Log in.** Actor: doctor / nurse / patient (room number + password). Main flow: choose tab → enter credentials → system checks the
 password (BCrypt) and the role → returns a JWT → user lands on the dashboard (staff) or the portal (patient).
