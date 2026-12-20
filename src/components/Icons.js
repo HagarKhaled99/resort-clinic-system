@@ -98,3 +98,27 @@ export const CameraIcon = (p) => (
 export const ChevronDownIcon = (p) => (
   <Svg {...p}><path d="M6 9l6 6 6-6" /></Svg>
 );
+export const MicIcon = (p) => (
+  <Svg {...p}><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" /></Svg>
+);
+export const SpeakerIcon = (p) => (
+  <Svg {...p}><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /></Svg>
+);
+export const SwapIcon = (p) => (
+  <Svg {...p}><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></Svg>
+);
+export const ScanIcon = (p) => (
+  <Svg {...p}><path d="M3 7V4a1 1 0 0 1 1-1h3M17 3h3a1 1 0 0 1 1 1v3M21 17v3a1 1 0 0 1-1 1h-3M7 21H4a1 1 0 0 1-1-1v-3M7 12h10" /></Svg>
+);
+export const LanguagesIcon = (p) => (
+  <Svg {...p}><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-7 8" /><path d="M13 21l4-9 4 9M14.5 18h5" /></Svg>
+);
+export const BellIcon = (p) => (
+  <Svg {...p}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></Svg>
+);
+export const BellOffIcon = (p) => (
+  <Svg {...p}><path d="M8.7 3A6 6 0 0 1 18 8c0 2.4.4 4.2 1 5.6M17 17H3s3-2 3-9a6 6 0 0 1 .3-1.9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0M2 2l20 20" /></Svg>
+);
+export const ChatIcon = (p) => (
+  <Svg {...p}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.3M12 16.5h.01" /></Svg>
+);
