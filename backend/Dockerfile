@@ -17,6 +17,8 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 # Render tells the app which port to use in $PORT
 ENV PORT=8080
+# The resort's clock (the app also sets it itself; APP_TIME_ZONE overrides it)
+ENV TZ=Africa/Cairo
 EXPOSE 8080
 # Secrets (DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, CORS_ORIGINS) come from Render's environment variables
 ENTRYPOINT ["sh", "-c", "java -jar app.jar --server.port=${PORT}"]
