@@ -14,3 +14,18 @@ const encounters = [
 ];
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+
+test('one report for the clinic and the hotels: counts per day and per place, never names or rooms', () => {
+  const s = buildMonthlyStats('2026-12', { encounters, patients, followUps: [], emergencies: [{ date: '2026-12-05' }] }, 'SR');
+  expect(s.totalCases).toBe(3);
+  expect(s.patientsSeen).toBe(2);
+  expect(s.casesPerDay).toEqual([{ date: '2026-12-03', count: 2 }, { date: '2026-12-10', count: 1 }]);
+  expect(s.byPlaceOfStay[0]).toEqual({ label: 'Sunrise Resort', count: 2, percent: 66.7 });
+  expect(s.ownHotel).toBe('Sunrise Resort');
+  expect(s.ownHotelCases).toBe(2);
+  expect(s.emergencies).toBe(1);
+  expect(JSON.stringify(s)).not.toMatch(/Anna|214|secret/);
+  // the clinic gets the same figures, only without the own-hotel part
+  const clinic = buildMonthlyStats('2026-12', { encounters, patients, followUps: [], emergencies: [{ date: '2026-12-05' }] });
+  expect({ ...clinic, ownHotel: s.ownHotel, ownHotelCases: s.ownHotelCases, ownHotelByClassification: s.ownHotelByClassification }).toEqual(s);
+});
