@@ -44,3 +44,23 @@
 .report-table .activity-table td:not(:first-child) { width: 1%; white-space: nowrap; text-align: end; }
 .report-grid { align-items: start; }
 
+/* ---- Printed report: white paper, readable charts, no empty boxes ---- */
+@media print {
+  @page { size: A4; margin: 12mm 12mm 16mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 9px; color: #444; } }
+  .statistics-page { background: #fff; }
+  .statistics-header { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid #1c2533; }
+  .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .metric-card { padding: 10px 12px; border-radius: 10px; }
+  .metric-value { font-size: 22px; margin: 6px 0 4px; }
+  /* one chart per line: the bar chart is printed at full size, so its labels stay readable */
+  .analytics-grid { grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+  .panel { padding: 14px 16px; border-radius: 10px; }
+  .chart-svg { max-height: 200px; margin-top: 8px; }
+  .donut-layout { justify-content: flex-start; padding: 8px 0 0; }
+  .donut-svg { width: 140px; height: 140px; flex-basis: 140px; }
+  .donut-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+  .report-grid { grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .report-grid > :first-child { grid-column: 1 / -1; }
+  .activity-table td { padding: 7px 10px; }
+  .demo-note { font-size: 9px; }
+}
