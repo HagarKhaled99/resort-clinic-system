@@ -22,7 +22,7 @@ Owner: Menna
 | FR-ENC-8 | The encounter, its prescriptions, stock changes and follow-up are saved in one transaction (all or nothing). | High |
 | FR-ENC-9 | Each encounter section can be closed and opened with an arrow next to its title ("Open all" / "Close all"); a section with an error opens again when saving fails. The prescription row never overflows (medicine and quantity on one line, dose, frequency and days on the next, the Add button below). | Medium |
 
-## Main scenario – encounter with prescription (see `docs/diagrams/sequence-encounter-prescription.md`)
+## Main scenario – encounter with prescription
 
 1. Doctor selects the patient → allergy banner is shown.
 2. Doctor enters vital signs, complaint, examination, classification and diagnosis.
