@@ -62,32 +62,54 @@
 
 /* ---------- Sections ---------- */
 .enc-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   margin: 0;
   min-width: 0;
   padding: 14px 16px 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
 }
-.enc-section legend {
-  padding: 0 8px;
+.enc-section legend { padding: 0 4px; }
+.enc-section-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.enc-section-body[hidden] { display: none; } /* "flex" above must not show a closed section */
+.enc-section.is-closed { padding-bottom: 6px; background: var(--surface-sunken); }
+
+/* The title with the open/close arrow */
+.enc-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--primary);
+  font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: var(--primary);
+  cursor: pointer;
 }
+.enc-section-toggle:hover { background: var(--lagoon-soft); }
+.enc-section-toggle:focus-visible { outline: 2px solid var(--lagoon); outline-offset: 2px; }
+.enc-section-toggle svg { transition: transform 0.15s; }
+.enc-section.is-closed .enc-section-toggle svg { transform: rotate(-90deg); }
+[dir='rtl'] .enc-section.is-closed .enc-section-toggle svg { transform: rotate(90deg); }
+
+.enc-sections-bar { display: flex; justify-content: flex-end; gap: 14px; margin-bottom: -4px; }
 
 .enc-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   min-width: 0;
 }
-.enc-grid-2 { grid-template-columns: repeat(2, 1fr); }
+.enc-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* fields may shrink so a row never runs out of its card */
+.enc-grid > * { min-width: 0; }
+.enc-grid input,
+.enc-grid select { width: 100%; min-width: 0; }
 .enc-span-all { grid-column: 1 / -1; }
 .enc-exam-item { display: flex; flex-direction: column; gap: 8px; }
-.enc-warn { color: #c2410c; font-size: 12.5px; font-weight: 600; }
+.enc-warn { color: var(--danger); font-size: 12.5px; font-weight: 600; }
 .enc-hint { color: var(--text-muted); font-size: 13px; }
 
 /* ---------- Chips ---------- */
@@ -96,7 +118,7 @@
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   font-family: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -107,7 +129,7 @@
 .enc-chip.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--surface);
   font-weight: 600;
 }
 
@@ -147,7 +169,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 8px 0;
-  background: #fff;
+  background: var(--surface);
 }
 
 /* ---------- Patient picker ---------- */
@@ -165,7 +187,7 @@
   list-style: none;
   margin: 0;
   padding: 6px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(20, 32, 52, 0.12);
@@ -204,7 +226,7 @@
   display: grid;
   place-items: center;
   background: var(--primary);
-  color: #fff;
+  color: var(--surface);
   font-weight: 800;
   font-size: 14px;
 }
@@ -236,12 +258,12 @@
   padding: 12px 16px;
   border-radius: var(--radius);
   background: var(--danger-soft);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--danger-soft);
+  color: var(--danger-ink);
 }
 .enc-alert svg { color: var(--danger); flex-shrink: 0; }
 .enc-alert strong { display: block; font-size: 14px; }
-.enc-alert span { font-size: 13.5px; color: #991b1b; font-weight: 400; }
+.enc-alert span { font-size: 13.5px; color: var(--danger-ink); font-weight: 400; }
 
 .enc-message { margin: 0; font-weight: 600; font-size: 14px; }
 .enc-message.success { color: var(--success); }
@@ -272,7 +294,7 @@
 .enc-details {
   margin-top: 8px;
   padding: 10px 12px;
-  background: #f7f9fc;
+  background: var(--surface-sunken);
   border-radius: 10px;
 }
 .enc-details p { margin: 3px 0; font-size: 13px; }
@@ -284,3 +306,30 @@
   .enc-grid,
   .enc-grid-2 { grid-template-columns: 1fr; }
 }
+/* ---- Phase 2: prescription box linked to stock, follow-up link ---- */
+.enc-rx { display: flex; flex-direction: column; gap: 10px; }
+/* Prescription: medicine + quantity on the first line, dose / frequency / days on the second,
+   the button under them – everything stays inside the card (fields may shrink: min-width 0). */
+.enc-rx-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; }
+.enc-rx-grid > * { min-width: 0; }
+.enc-rx-grid input,
+.enc-rx-grid select { width: 100%; min-width: 0; }
+.enc-rx-grid > :nth-child(1) { grid-column: span 4; }
+.enc-rx-grid > :nth-child(2) { grid-column: span 2; }
+.enc-rx-grid > :nth-child(3),
+.enc-rx-grid > :nth-child(4),
+.enc-rx-grid > :nth-child(5) { grid-column: span 2; }
+.enc-rx-add { grid-column: 1 / -1; justify-self: end; white-space: nowrap; }
+.enc-rx-warning { display: block; padding: 8px 12px; border-radius: 8px; background: var(--sun-soft); }
+.enc-rx-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 2; }
+.enc-rx-list .badge { margin-left: 8px; }
+.enc-rx-list .enc-link { margin-left: 10px; }
+.enc-followup-link { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--lagoon-soft); color: var(--lagoon-ink); font-size: 13px; }
+@media (max-width: 600px) {
+  .enc-rx-grid > :nth-child(n) { grid-column: 1 / -1; }
+  .enc-rx-add { justify-self: stretch; }
+}
+
+/* ---- Fix: the sticky patient bar stays BELOW the top bar (it used to cover the page title) ---- */
+.enc-patient-bar { top: 65px; z-index: 5; }
+@media (max-width: 900px) { .enc-patient-bar { top: 61px; } }
