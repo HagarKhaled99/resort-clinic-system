@@ -37,6 +37,17 @@ public class VitalSigns {
     private Integer spo2;
     private BigDecimal weight;
 
+    /** NEWS2 inputs (Flyway V25): A/C/V/P/U, supplemental oxygen, SpO2 scale chosen by the doctor, unobtainable measures. */
+    private String consciousness;
+
+    @Column(name = "on_oxygen")
+    private Boolean onOxygen;
+
+    @Column(name = "spo2_scale")
+    private Integer spo2Scale;
+
+    private String unobtainable;
+
     protected VitalSigns() {
         // for JPA
     }
@@ -53,6 +64,10 @@ public class VitalSigns {
         this.respiratoryRate = v.respiratoryRate();
         this.spo2 = v.spo2();
         this.weight = v.weight();
+        this.consciousness = v.consciousness() == null || v.consciousness().isBlank() ? null : v.consciousness().trim().toUpperCase();
+        this.onOxygen = v.onOxygen();
+        this.spo2Scale = v.spo2Scale();
+        this.unobtainable = v.unobtainable() == null || v.unobtainable().isEmpty() ? null : String.join(",", v.unobtainable());
     }
 
     /** Same warnings as the React form: fever, low SpO2, abnormal blood pressure or pulse. */
@@ -68,6 +83,8 @@ public class VitalSigns {
     }
 
     public EncounterDtos.VitalSignsDto toDto() {
-        return new EncounterDtos.VitalSignsDto(temperature, systolic, diastolic, pulse, respiratoryRate, spo2, weight);
+        return new EncounterDtos.VitalSignsDto(temperature, systolic, diastolic, pulse, respiratoryRate, spo2, weight,
+                consciousness, onOxygen, spo2Scale,
+                unobtainable == null ? List.of() : List.of(unobtainable.split(",")));
     }
 }

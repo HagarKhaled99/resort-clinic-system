@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public final class EncounterDtos {
@@ -25,7 +26,17 @@ public final class EncounterDtos {
             @Min(20) @Max(250) Integer pulse,
             @Min(5) @Max(60) Integer respiratoryRate,
             @Min(50) @Max(100) Integer spo2,
-            BigDecimal weight) {
+            BigDecimal weight,
+            @Pattern(regexp = "(?i)[ACVPU]", message = "Consciousness must be A, C, V, P or U") String consciousness,
+            Boolean onOxygen,
+            @Min(1) @Max(2) Integer spo2Scale,
+            List<@Pattern(regexp = "rr|spo2|sbp|pulse|consciousness|temp") String> unobtainable) {
+
+        /** The seven values of the first version (older callers and tests). */
+        public VitalSignsDto(BigDecimal temperature, Integer systolic, Integer diastolic, Integer pulse,
+                             Integer respiratoryRate, Integer spo2, BigDecimal weight) {
+            this(temperature, systolic, diastolic, pulse, respiratoryRate, spo2, weight, null, null, null, List.of());
+        }
     }
 
     /** One line of the prescription box (TA comments 7 and 9). */
@@ -57,7 +68,17 @@ public final class EncounterDtos {
             @Valid VitalSignsDto vitalSigns,
             @Valid List<PrescriptionRequest> prescriptions,
             @Valid FollowUpRequest followUp,
-            Long fromFollowUpId) {
+            Long fromFollowUpId,
+            Encounter.PregnancyStatus pregnancyStatus,
+            @Min(1) @Max(45) Integer gestationWeeks,
+            @Valid List<AlertAcknowledgement> acknowledgedAlerts,
+            @Size(max = 64) String submissionId,
+            Long nurseVitalSignsId) {   // the nurse's pre-visit measurement the doctor reviewed in this form (V34)
+    }
+
+    /** A critical DSS alert the doctor confirmed before saving, with the optional reason (kept in dss_alert_log). */
+    public record AlertAcknowledgement(@NotBlank @Size(max = 20) String ruleCode, @Size(max = 100) String subject,
+                                       @Size(max = 500) String reason) {
     }
 
     public record PrescriptionDto(Long id, Long medicationId, String medicationName, int quantity, String dose,
@@ -69,6 +90,17 @@ public final class EncounterDtos {
             String complaint, String history, String examination, String diagnosis, String diagnosisStatus,
             String treatment, String instructions, String notes, VitalSignsDto vitalSigns,
             List<String> vitalSignWarnings, List<PrescriptionDto> prescriptions,
-            Long fromFollowUpId, Long plannedFollowUpId, List<String> warnings) {
+            Long fromFollowUpId, Long plannedFollowUpId, List<String> warnings,
+            String pregnancyStatus, Integer gestationWeeks) {
+    }
+
+    /**
+     * The guest portal's report of a completed visit (GET /api/patients/me/visit-reports). Only what the patient needs:
+     * the diagnosis once the doctor confirmed it, the prescribed medicines, the doctor's instructions and the follow-up.
+     * History, examination, vital signs and internal notes are not shown.
+     */
+    public record VisitReport(Long id, LocalDateTime visitDateTime, String diagnosis, boolean diagnosisFinal, String treatment,
+                              String instructions, List<PrescriptionDto> prescriptions, LocalDate followUpDate,
+                              String followUpTime, String followUpReason) {
     }
 }
