@@ -1,13 +1,15 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { localISO } from '../../utils/dates';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import FollowUps from './FollowUps';
 import BookAppointmentForm from './BookAppointmentForm';
-import { requestAppointment, getFollowUps, addFollowUp, markMissed, getFollowUp } from '../../utils/followUpStore';
+import { requestAppointment, getFollowUps, addFollowUp, markMissed, getFollowUp, bookableSlots } from '../../utils/followUpStore';
+import fakeBackend from '../../utils/fakeBackend';
 
 const inDays = (n) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };
 
 function ShowLocation() {
@@ -31,7 +33,7 @@ beforeEach(() => localStorage.clear());
 test('displays follow-up appointments from the shared store', () => {
   renderPage();
   expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
-  expect(screen.getByText('Sara Hassan')).toBeInTheDocument();
+  expect(screen.getByText('Olga Smirnova')).toBeInTheDocument();
 });
 
 test('filters upcoming appointments', () => {
@@ -47,7 +49,7 @@ test('adds a new follow-up and refuses double booking', () => {
     fireEvent.click(screen.getByRole('button', { name: /new follow-up/i }));
     fireEvent.change(screen.getByLabelText('Patient'), { target: { value: patientId } });
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: inDays(20) } });
-    fireEvent.change(screen.getByLabelText('Time'), { target: { value: '14:00' } });
+    fireEvent.change(screen.getByLabelText('Time'), { target: { value: '18:00' } });
     fireEvent.change(screen.getByLabelText('Reason for follow-up'), { target: { value: reason } });
     fireEvent.click(screen.getByRole('button', { name: 'Add follow-up' }));
   };
@@ -113,10 +115,86 @@ test('booking: taken times are crossed out and a time must be chosen', () => {
 });
 
 test('a missed appointment can still be changed: undo or move it', () => {
-  const { followUp } = addFollowUp({ patientId: 2, date: inDays(-1), time: '15:30', reason: 'Blood pressure check' });
+  const { followUp } = addFollowUp({ patientId: 2, date: inDays(-1), time: '19:00', reason: 'Blood pressure check' });
   markMissed(followUp.id);
   renderPage('/follow-ups?tab=Missed');
   fireEvent.click(screen.getByRole('button', { name: 'Undo missed for Ivan Petrov' }));
   expect(screen.getByRole('status')).toHaveTextContent(/upcoming again/i);
   expect(getFollowUp(followUp.id).status).toBe('Upcoming');
+});
+
+test('just after midnight the booking starts today, not yesterday (local time, not UTC)', () => {
+  jest.useFakeTimers('modern');
+  jest.setSystemTime(new Date(2026, 11, 5, 0, 9)); // Saturday 5 December, 00:09
+  try {
+    render(<BookAppointmentForm patientId={1} />);
+    const days = screen.getAllByRole('button', { name: /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i });
+    expect(days[0]).toHaveAccessibleName('Saturday 5 December');
+    expect(screen.queryByRole('button', { name: 'Friday 4 December' })).not.toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('times that are already over today cannot be booked', () => {
+  jest.useFakeTimers('modern');
+  jest.setSystemTime(new Date(2026, 11, 5, 18, 10)); // 18:10 – evening period
+  try {
+    render(<BookAppointmentForm patientId={1} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Saturday 5 December' }));
+    expect(screen.queryByRole('button', { name: '18:00' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '09:00' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '18:30' })).toBeEnabled();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+describe('booking with the backend: the free times come from the database', () => {
+  // The patient's browser only holds her/his OWN bookings. Other patients' times are known only to the database,
+  // so the portal must ask it – otherwise a time already on the doctor's schedule would look free.
+  let api;
+  afterEach(() => api.stop());
+
+  test('times other patients booked are crossed out, a time taken meanwhile is refused', async () => {
+    let taken = ['09:30', '10:00', '10:30'];
+    api = fakeBackend({
+      'GET /api/appointments/free-slots': (_, path) => {
+        const date = path.split('date=')[1];
+        return bookableSlots(date).filter((t) => !taken.includes(t));
+      },
+      'POST /api/appointments': () => ({ status: 409, message: 'The time is already booked. Please choose another time.' }),
+      'GET /api/appointments/mine': [],
+    });
+    render(<BookAppointmentForm patientId={1} />);
+    fireEvent.click(await screen.findByRole('button', { name: dayName(inDays(2)) }));
+    expect(await screen.findByRole('button', { name: '09:30 (taken)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '10:00 (taken)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '10:30 (taken)' })).toBeDisabled();
+    expect(api.calls.some((c) => c.path === `/api/appointments/free-slots?date=${inDays(2)}`)).toBe(true);
+
+    // 09:00 looks free, but another patient takes it before this one presses "Send"
+    fireEvent.click(screen.getByRole('button', { name: '09:00' }));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Ear pain' } });
+    taken = [...taken, '09:00'];
+    fireEvent.click(screen.getByRole('button', { name: /send request/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/already booked/i);
+    expect(await screen.findByRole('button', { name: '09:00 (taken)' })).toBeDisabled();
+  });
+
+  test('a request counts as sent only when the database saved it', async () => {
+    api = fakeBackend({
+      'GET /api/appointments/free-slots': (_, path) => bookableSlots(path.split('date=')[1]),
+      'POST /api/appointments': (body) => ({ id: 77, patientId: 1, source: 'PATIENT_BOOKING', status: 'REQUESTED', ...body }),
+      'GET /api/appointments/mine': [],
+    });
+    const onBooked = jest.fn();
+    render(<BookAppointmentForm patientId={1} onBooked={onBooked} />);
+    fireEvent.click(await screen.findByRole('button', { name: dayName(inDays(3)) }));
+    fireEvent.click(await screen.findByRole('button', { name: '18:30' }));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Ear pain' } });
+    fireEvent.click(screen.getByRole('button', { name: /send request/i }));
+    await waitFor(() => expect(onBooked).toHaveBeenCalledWith(expect.objectContaining({ id: 77, status: 'Requested', time: '18:30' })));
+    expect(api.calls).toContainEqual(expect.objectContaining({ method: 'POST', path: '/api/appointments', body: { date: inDays(3), time: '18:30', reason: 'Ear pain' } }));
+  });
 });

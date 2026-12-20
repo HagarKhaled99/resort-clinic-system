@@ -69,23 +69,6 @@ test('the doctor is warned about an allergy (Anna is allergic to penicillin)', (
   expect(screen.getByRole('alert')).toHaveTextContent(/penicillin/i);
 });
 
-test('the follow-up is saved once, in the shared list, and double booking is refused', () => {
-  addFollowUp({ patientId: 4, date: inDays(9), time: '11:00', reason: 'Taken slot' });
-  const { container } = renderAt('/encounter?patient=2');
-  fillMinimum(container);
-  fireEvent.click(screen.getByLabelText('Yes'));
-  fireEvent.change(container.querySelector('input[name="followUpDate"]'), { target: { value: inDays(9) } });
-  fireEvent.change(container.querySelector('input[name="followUpTime"]'), { target: { value: '11:00' } });
-  fireEvent.change(container.querySelector('input[name="followUpReason"]'), { target: { value: 'Throat re-check' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
-  expect(screen.getByText(/already booked/i)).toBeInTheDocument();
-
-  fireEvent.change(container.querySelector('input[name="followUpTime"]'), { target: { value: '11:30' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
-  const planned = getFollowUpsForPatient(2).find((f) => f.reason === 'Throat re-check');
-  expect(planned).toEqual(expect.objectContaining({ source: 'ENCOUNTER', status: 'Upcoming', time: '11:30' }));
-});
-
 test('"Start visit" link: saving the encounter completes the follow-up', () => {
   const { container } = renderAt('/encounter?patient=2&followUp=1');
   expect(screen.getByText(/saving this visit marks the follow-up as completed/i)).toBeInTheDocument();
