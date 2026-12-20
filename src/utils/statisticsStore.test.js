@@ -29,3 +29,16 @@ test('one report for the clinic and the hotels: counts per day and per place, ne
   const clinic = buildMonthlyStats('2026-12', { encounters, patients, followUps: [], emergencies: [{ date: '2026-12-05' }] });
   expect({ ...clinic, ownHotel: s.ownHotel, ownHotelCases: s.ownHotelCases, ownHotelByClassification: s.ownHotelByClassification }).toEqual(s);
 });
+
+describe('with the backend: the figures come from the database', () => {
+  const fromDatabase = {
+    month: '2026-12', title: 'December 2026 Clinic Report', totalCases: 19, patientsSeen: 15,
+    byClassification: [{ label: 'Injury / Trauma', count: 6, percent: 31.6 }], byNationality: [],
+    byPlaceOfStay: [{ label: 'Coral Bay Hotel', count: 6, percent: 31.6 }],
+    byPatientType: [{ label: 'GUEST', count: 15, percent: 78.9 }, { label: 'STAFF', count: 4, percent: 21.1 }],
+    casesPerDay: [{ date: '2026-12-10', count: 4 }], followUpsCompleted: 5, followUpsMissed: 2, emergencies: 9,
+    topMedicines: [{ label: 'Paracetamol 500mg', count: 30, percent: 40.0 }], ownHotel: null, ownHotelCases: null, ownHotelByClassification: [],
+  };
+  let api;
+  afterEach(() => api.stop());
+});
