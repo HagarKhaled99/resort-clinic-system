@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { getCurrentUser } from '../../utils/auth';
+import { setActingPatient } from '../../utils/api';
+import { loadRoomGuests, roomGuestsNow, startClinicFor } from '../../utils/roomGuests';
 import { getPatient } from '../../utils/patientStore';
 import { getFollowUpsForPatient, getMissedToRebook, displayStatus, syncFollowUps } from '../../utils/followUpStore';
 import { todayISO } from '../../data/mockData';
@@ -7,7 +10,7 @@ import BookAppointmentForm from '../FollowUps/BookAppointmentForm';
 import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
 import BeachScene from '../Login/BeachScene';
-import { AlertIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, KeyIcon } from '../../components/Icons';
+import { AlertIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, KeyIcon, UserIcon } from '../../components/Icons';
 import { DATE_LOCALE, PORTAL_LANGUAGES, PORTAL_TEXT, savedLanguage, saveLanguage } from './portalText';
 import './PatientPortal.css';
 import useClinicData from '../../utils/useClinicData';
@@ -16,6 +19,10 @@ const statusBadge = {
   Requested: 'warning', Upcoming: 'info', Today: 'info', Overdue: 'danger',
   Completed: 'success', Missed: 'danger', Declined: 'muted',
 };
+
+/** Each screen of the portal has its own address, so the sidebar can open it: /portal/book, /portal/intake … */
+export const PORTAL_PATHS = { book: 'book', intake: 'intake', chat: 'health-questions', emergency: 'emergency' };
+const SCREEN_OF = Object.fromEntries(Object.entries(PORTAL_PATHS).map(([screen, path]) => [path, screen]));
 
 const dateOf = (iso) => new Date(`${iso}T12:00:00`);
 
@@ -40,13 +47,42 @@ function LanguagePills({ lang, onChange, label }) {
  * The patient chooses the language (EN · ع · DE · IT · RU · PL). Missed appointments can be booked again.
  * TA comment 1: a patient can only book an appointment, report an emergency
  * and see their OWN appointments – never other patients or medical notes.
+ *
+ * A room login is shared by everybody in the room (user feedback, Dec 2026): a mother with her children, two parents and
+ * a child… The portal shows them all ("In this room") and everything is done for the person chosen there – a parent
+ * books, fills in the intake form or reports an emergency for the child. A guest becomes a clinic patient only when
+ * they send something (startClinicFor); before that the clinic does not see them. Employees (phone login): one person.
  */
 function PatientPortal() {
-  useClinicData(); // backend on: draw again when new data arrives from the database
+  const dataVersion = useClinicData(); // backend on: draw again when new data arrives from the database
   const user = getCurrentUser();
-  const patient = getPatient(user?.patientId);
+  const [guests, setGuests] = useState(roomGuestsNow); // the people in the room (empty for an employee's phone login)
+  const [chosenStay, setChosenStay] = useState(null);
+  const reloadGuests = useCallback(() => {
+    if (!user?.roomId) return Promise.resolve();
+    return loadRoomGuests().then(setGuests).catch(() => {});
+  }, [user?.roomId]);
+  useEffect(() => { reloadGuests(); }, [reloadGuests, dataVersion]);
+  const selected = guests.find((g) => g.stayId === chosenStay) || guests[0] || null;
+  const canRead = true; // the personal PIN for reading comes with Hagar PR5
+  const patientId = selected ? selected.patientId : user?.patientId;
+  const patient = getPatient(patientId);
+  // the backend acts for the chosen person of the room (X-Patient-Id)
+  useEffect(() => {
+    if (user?.roomId) setActingPatient(selected?.patientId ?? null);
+  }, [user?.roomId, selected?.patientId]);
+  /** Sending something for the chosen person: from now on they are a clinic patient. */
+  const resolvePatientId = selected ? async () => {
+    const id = await startClinicFor(selected);
+    reloadGuests();
+    return id;
+  } : undefined;
+  const forWhom = guests.length > 1 && selected ? t => t.forPerson(selected.name) : () => '';
+  const guardianOf = (g) => g?.guardianName || guests.find((x) => x.mainGuest)?.name || '';
   const [lang, setLang] = useState(savedLanguage);
-  const [screen, setScreen] = useState(''); // '' (home) | 'book' | 'emergency'
+  const navigate = useNavigate();
+  const { '*': sub = '' } = useParams();
+  const screen = SCREEN_OF[sub.replace(/\/+$/, '')] || ''; // '' (home) | 'book' | 'intake' | 'emergency' | 'chat'
   const [rebook, setRebook] = useState(null); // the missed appointment booked again
   const [notice, setNotice] = useState('');
   const [, setRefresh] = useState(0);
@@ -70,18 +106,22 @@ function PatientPortal() {
   };
 
   const today = todayISO();
-  const myAppointments = getFollowUpsForPatient(user?.patientId)
+  const myAppointments = (patientId == null ? [] : getFollowUpsForPatient(patientId))
     .filter((f) => f.date >= today || f.status === 'Requested')
     .filter((f) => f.status !== 'Missed');
-  const missed = getMissedToRebook(user?.patientId);
-  const firstName = (patient?.name || user?.name || '').split(' ')[0];
+  const missed = patientId == null ? [] : getMissedToRebook(patientId);
+  // The next confirmed visit – e.g. the follow-up the doctor planned at the first visit – shown big on the home screen
+  const nextVisit = myAppointments.find((f) => f.status === 'Upcoming' && displayStatus(f) !== 'Overdue');
+  const firstName = (guests.find((g) => g.mainGuest)?.name || patient?.name || user?.name || '').split(' ')[0];
 
   const open = (name, missedOne = null) => {
     setNotice('');
     setRebook(missedOne);
-    setScreen(name);
+    navigate(`/portal/${PORTAL_PATHS[name]}`);
   };
-  const home = () => { setScreen(''); setRebook(null); };
+  const home = () => { setRebook(null); navigate('/portal'); };
+  // opened from the sidebar: a fresh booking, not the missed one chosen earlier
+  useEffect(() => { if (screen !== 'book') setRebook(null); }, [screen]);
 
   const header = (
     <div className="portal-bar">
@@ -96,10 +136,14 @@ function PatientPortal() {
         <section className="card portal-screen">
           <header className="portal-screen-head">
             <button type="button" className="portal-back" onClick={home} aria-label={t.back}><ChevronLeftIcon /></button>
-            <h2>{rebook ? t.bookAgain : t.book}</h2>
+            <div>
+              <h2>{rebook ? t.bookAgain : t.book}</h2>
+              {forWhom(t) && <p>{forWhom(t)}</p>}
+            </div>
           </header>
           <BookAppointmentForm
-            patientId={user?.patientId}
+            patientId={patientId}
+            resolvePatientId={resolvePatientId}
             rebook={rebook}
             text={t.booking}
             locale={locale}
@@ -122,14 +166,15 @@ function PatientPortal() {
             <button type="button" className="portal-back" onClick={home} aria-label={t.back}><ChevronLeftIcon /></button>
             <div>
               <h2>{t.emergency}</h2>
-              <p>{t.emergencyNote}</p>
+              <p>{forWhom(t) ? `${forWhom(t)} · ` : ''}{t.emergencyNote}</p>
             </div>
           </header>
           <EmergencyReportForm
-            reporter={{ name: user?.name, role: 'patient', patientId: user?.patientId }}
+            reporter={{ name: selected?.name || user?.name, role: 'patient', patientId }}
+            resolvePatientId={resolvePatientId}
             showPhone
             text={t.form}
-            submitLabel={t.sendToNurse}
+            submitLabel={t.sendToDoctor}
             onSent={() => setRefresh((n) => n + 1)}
           />
         </section>
@@ -157,6 +202,45 @@ function PatientPortal() {
             </div>
           </section>
 
+          {guests.length > 1 && (
+            <section className="portal-people" aria-label={t.people}>
+              <h3>{t.people} <span className="portal-people-count">{guests.length}</span></h3>
+              <p className="portal-people-hint">{t.whoFor}</p>
+              <div className="portal-people-list" role="group" aria-label={t.whoFor}>
+                {guests.map((g) => (
+                  <button key={g.stayId} type="button" aria-pressed={g === selected}
+                          className={`portal-person${g === selected ? ' is-on' : ''}${g.child ? ' is-child' : ''}`}
+                          onClick={() => { setChosenStay(g.stayId); setNotice(''); }}>
+                    <UserIcon size={18} />
+                    <span>
+                      <strong>{g.name}</strong>
+                      <small>{g.child ? t.withParent(guardianOf(g)) : g.dateOfBirth}</small>
+                    </span>
+                    {g.child && <span className="badge badge-info">{t.child}</span>}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {canRead && nextVisit && (
+            <section className="portal-next" aria-label={t.nextVisit}>
+              <span className="portal-date" aria-hidden="true">
+                <small>{dateOf(nextVisit.date).toLocaleDateString(locale, { weekday: 'short' })}</small>
+                <strong>{dateOf(nextVisit.date).getDate()}</strong>
+              </span>
+              <div>
+                <h3>
+                  {t.nextVisit}
+                  {displayStatus(nextVisit) === 'Today' && <span className="badge badge-info">{t.status.Today}</span>}
+                </h3>
+                <p className="portal-next-when"><ClockIcon size={15} /> {longDate(nextVisit.date)} · {nextVisit.time}</p>
+                <p className="portal-next-reason">{nextVisit.reason}</p>
+                <small>{nextVisit.source === 'PATIENT_BOOKING' ? t.nextVisitConfirmed : t.nextVisitPlanned}</small>
+              </div>
+            </section>
+          )}
+
           <section className="portal-actions">
             <button type="button" className="portal-action" onClick={() => open('book')}>
               <CalendarIcon size={26} />
@@ -179,7 +263,7 @@ function PatientPortal() {
 
         {/* ---------- Right (laptop) / below (phone): appointments and reports ---------- */}
         <div className="portal-side">
-          {missed.length > 0 && (
+          {canRead && missed.length > 0 && (
             <section className="portal-list portal-missed">
               <h3>{t.missedTitle}</h3>
               <p className="portal-missed-text">{t.missedText}</p>
@@ -203,6 +287,7 @@ function PatientPortal() {
             </section>
           )}
 
+          {canRead && (
           <section className="portal-list">
             <h3>{t.yourAppointments}</h3>
             {myAppointments.length === 0 ? (
@@ -231,9 +316,10 @@ function PatientPortal() {
               </ul>
             )}
           </section>
+          )}
 
-          {/* The nurse checks every report first; her answer appears here */}
-          <MyEmergencyReports patientId={user?.patientId} text={t.reports} typeLabels={t.form.types} />
+          {/* The status of each report and the doctor's answer appear here */}
+          {canRead && <MyEmergencyReports patientId={patientId} text={t.reports} typeLabels={t.form.types} />}
         </div>
       </div>
     </div>
