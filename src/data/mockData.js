@@ -1,6 +1,8 @@
 // =============================================================
-//  Dummy data shared by ALL pages (no backend yet).
-//  Everyone imports from this file so the pages stay consistent.
+//  Demo data (no backend yet). It is only the STARTING data of the shared
+//  stores in src/utils (patientStore, encounterStore, followUpStore,
+//  medicationStore, emergencyStorage). Pages never read this file directly
+//  for lists – they always go through a store, so every page sees the same data.
 //  Dates are generated relative to today so the data always looks "live".
 // =============================================================
 
@@ -12,11 +14,7 @@ const addDays = (days) => {
 
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 
-// ---- Users (login) ----
-export const users = [
-  { username: 'doctor', password: '1234', name: 'Dr. Mena', role: 'doctor' },
-  { username: 'nurse', password: '1234', name: 'Nurse Mona Ali', role: 'nurse' },
-];
+// Demo login accounts moved to src/utils/auth.js (DEMO_USERS).
 
 // ---- Case classifications (used by Clinical Encounter + Statistics) ----
 export const caseClassifications = [
@@ -29,45 +27,50 @@ export const caseClassifications = [
   'Other',
 ];
 
-// ---- Languages for the printable patient form ----
-export const formLanguages = [
-  { code: 'en', label: 'English' },
-  { code: 'ar', label: 'العربية' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'ru', label: 'Русский' },
-  { code: 'it', label: 'Italiano' },
-];
-
 // ---- Patients ----
+// Age is NOT stored (TA comment 3): it is calculated from dateOfBirth with ageFromDob (src/utils/age.js).
+// No hotel name on the form (TA comment 4): the place of stay is kept here as placeOfStay + room.
 export const patients = [
-  { id: 1, name: 'Anna Müller', age: 34, gender: 'Female', nationality: 'German', language: 'de', room: '214', phone: '+49 151 2233 4455', allergies: 'Penicillin', checkIn: addDays(-4), checkOut: addDays(3) },
-  { id: 2, name: 'Ivan Petrov', age: 52, gender: 'Male', nationality: 'Russian', language: 'ru', room: '108', phone: '+7 912 345 6677', allergies: 'None', checkIn: addDays(-2), checkOut: addDays(1) },
-  { id: 3, name: 'Sara Hassan', age: 27, gender: 'Female', nationality: 'Egyptian', language: 'ar', room: '305', phone: '+20 100 123 4567', allergies: 'None', checkIn: addDays(-1), checkOut: addDays(5) },
-  { id: 4, name: 'James Wilson', age: 61, gender: 'Male', nationality: 'British', language: 'en', room: '412', phone: '+44 7700 900123', allergies: 'Aspirin', checkIn: addDays(-6), checkOut: addDays(2) },
-  { id: 5, name: 'Giulia Rossi', age: 9, gender: 'Female', nationality: 'Italian', language: 'it', room: '220', phone: '+39 347 111 2222', allergies: 'Peanuts', checkIn: addDays(-3), checkOut: addDays(4) },
-  { id: 6, name: 'Olga Smirnova', age: 45, gender: 'Female', nationality: 'Russian', language: 'ru', room: '119', phone: '+7 903 765 4321', allergies: 'None', checkIn: addDays(-5), checkOut: addDays(0) },
+  { id: 1, name: 'Anna Müller', dateOfBirth: '1992-03-14', gender: 'Female', nationality: 'German', language: 'de', patientType: 'Guest', placeOfStay: 'Sunrise Resort', room: '214', phone: '+49 15122334455', allergies: 'Penicillin', chronicDiseases: '', arrivalDate: addDays(-4), departureDate: addDays(3) },
+  { id: 2, name: 'Ivan Petrov', dateOfBirth: '1974-07-02', gender: 'Male', nationality: 'Russian', language: 'ru', patientType: 'Guest', placeOfStay: 'Coral Bay Hotel', room: '108', phone: '+7 9123456677', allergies: 'None', chronicDiseases: 'High blood pressure', arrivalDate: addDays(-2), departureDate: addDays(1) },
+  { id: 3, name: 'Sara Hassan', dateOfBirth: '1999-11-20', gender: 'Female', nationality: 'Egyptian', language: 'ar', patientType: 'Staff', placeOfStay: 'Staff housing', room: '305', phone: '+20 1001234567', allergies: 'None', chronicDiseases: '', arrivalDate: '', departureDate: '' },
+  { id: 4, name: 'James Wilson', dateOfBirth: '1965-05-09', gender: 'Male', nationality: 'British', language: 'en', patientType: 'Guest', placeOfStay: 'Sunrise Resort', room: '412', phone: '+44 7700900123', allergies: 'Aspirin', chronicDiseases: 'Heart disease', arrivalDate: addDays(-6), departureDate: addDays(2) },
+  { id: 5, name: 'Giulia Rossi', dateOfBirth: '2017-06-18', gender: 'Female', nationality: 'Italian', language: 'it', patientType: 'Guest', placeOfStay: 'Coral Bay Hotel', room: '220', phone: '+39 3471112222', allergies: 'Peanuts', chronicDiseases: '', arrivalDate: addDays(-3), departureDate: addDays(4) },
+  { id: 6, name: 'Olga Smirnova', dateOfBirth: '1981-09-25', gender: 'Female', nationality: 'Russian', language: 'ru', patientType: 'Guest', placeOfStay: 'Desert Rose Hotel', room: '119', phone: '+7 9037654321', allergies: 'None', chronicDiseases: '', arrivalDate: addDays(-5), departureDate: addDays(0) },
 ];
 
 // ---- Clinic visits (encounters) ----
 export const visits = [
-  { id: 1, patientId: 3, date: addDays(0), time: '08:40', complaint: 'Abdominal pain & diarrhea', classification: 'Gastrointestinal', status: 'Completed' },
-  { id: 2, patientId: 5, date: addDays(0), time: '09:25', complaint: 'Jellyfish sting on leg', classification: 'Skin & Allergy', status: 'Completed' },
-  { id: 3, patientId: 4, date: addDays(0), time: '10:10', complaint: 'Dizziness after sun exposure', classification: 'Heat-related', status: 'In progress' },
-  { id: 4, patientId: 1, date: addDays(0), time: '11:05', complaint: 'Sprained ankle at the gym', classification: 'Injury / Trauma', status: 'Waiting' },
-  { id: 5, patientId: 2, date: addDays(-1), time: '18:30', complaint: 'Sore throat and fever', classification: 'Respiratory', status: 'Completed' },
-  { id: 6, patientId: 6, date: addDays(-2), time: '14:15', complaint: 'Food poisoning', classification: 'Gastrointestinal', status: 'Completed' },
+  { id: 1, patientId: 3, date: addDays(0), time: '08:40', complaint: 'Abdominal pain & diarrhea', classification: 'Gastrointestinal', diagnosis: 'Acute gastroenteritis', status: 'Completed' },
+  { id: 2, patientId: 5, date: addDays(0), time: '09:25', complaint: 'Jellyfish sting on leg', classification: 'Skin & Allergy', diagnosis: 'Jellyfish sting', status: 'Completed' },
+  { id: 3, patientId: 4, date: addDays(0), time: '10:10', complaint: 'Dizziness after sun exposure', classification: 'Heat-related', diagnosis: 'Heat exhaustion', status: 'In progress' },
+  { id: 4, patientId: 1, date: addDays(0), time: '11:05', complaint: 'Sprained ankle at the gym', classification: 'Injury / Trauma', diagnosis: 'Ankle sprain', status: 'Waiting' },
+  { id: 5, patientId: 2, date: addDays(-1), time: '18:30', complaint: 'Sore throat and fever', classification: 'Respiratory', diagnosis: 'Pharyngitis', status: 'Completed' },
+  { id: 6, patientId: 6, date: addDays(-2), time: '14:15', complaint: 'Food poisoning', classification: 'Gastrointestinal', diagnosis: 'Food poisoning', status: 'Completed' },
 ];
 
-// ---- Follow-ups ----
+// ---- Follow-ups (starting data of followUpStore) ----
 export const followUps = [
   { id: 1, patientId: 2, date: addDays(0), time: '12:00', reason: 'Re-check fever & throat' },
   { id: 2, patientId: 6, date: addDays(0), time: '13:30', reason: 'Hydration check before check-out' },
-  { id: 3, patientId: 3, date: addDays(0), time: '17:00', reason: 'Review response to treatment' },
+  { id: 3, patientId: 3, date: addDays(0), time: '16:00', reason: 'Review response to treatment' },
   { id: 4, patientId: 1, date: addDays(1), time: '10:00', reason: 'Ankle swelling review' },
   { id: 5, patientId: 4, date: addDays(1), time: '16:00', reason: 'Blood pressure follow-up' },
 ];
 
-// ---- Medication inventory ----
+// ---- Emergency alerts (starting data of emergencyStorage) ----
+export const emergencyAlerts = [
+  { id: 1, type: 'Near drowning', location: 'Main pool', details: 'Child pulled from water, conscious, coughing', sentBy: 'Nurse Mona Ali', date: addDays(0), time: '10:42', status: 'Active' },
+  { id: 2, type: 'Fall / injury', location: 'Room 412', details: 'Elderly guest fell in bathroom', sentBy: 'Nurse Mona Ali', date: addDays(0), time: '07:15', status: 'Resolved' },
+  { id: 3, type: 'Allergic reaction', location: 'Beach restaurant', details: 'Lip swelling after seafood', sentBy: 'Nurse Mona Ali', date: addDays(-1), time: '21:05', status: 'Resolved' },
+];
+
+// The medication inventory now lives in src/utils/medicationStore.js (one source for every page).
+
+// ---------------------------------------------------------------------------
+// LEGACY – still imported by pages that are not moved to the stores yet
+// (old Dashboard / Statistics / Encounter). Removed by Menna's clean-up pull request.
+// ---------------------------------------------------------------------------
 export const medications = [
   { id: 1, name: 'Paracetamol 500mg', form: 'Tablets', quantity: 240, minQuantity: 50, expiryDate: addDays(210) },
   { id: 2, name: 'Ibuprofen 400mg', form: 'Tablets', quantity: 18, minQuantity: 40, expiryDate: addDays(150) },
@@ -78,12 +81,5 @@ export const medications = [
   { id: 7, name: 'Adrenaline 1mg/ml', form: 'Ampoules', quantity: 6, minQuantity: 4, expiryDate: addDays(300) },
 ];
 
-// ---- Emergency alerts ----
-export const emergencyAlerts = [
-  { id: 1, type: 'Near drowning', location: 'Main pool', details: 'Child pulled from water, conscious, coughing', sentBy: 'Nurse Mona Ali', date: addDays(0), time: '10:42', status: 'Active' },
-  { id: 2, type: 'Fall / injury', location: 'Room 412', details: 'Elderly guest fell in bathroom', sentBy: 'Nurse Mona Ali', date: addDays(0), time: '07:15', status: 'Resolved' },
-  { id: 3, type: 'Allergic reaction', location: 'Beach restaurant', details: 'Lip swelling after seafood', sentBy: 'Nurse Mona Ali', date: addDays(-1), time: '21:05', status: 'Resolved' },
-];
-
-// Small helper: find a patient by id
+// Small helper: find a patient by id (pages now use getPatient from src/utils/patientStore.js)
 export const getPatient = (id) => patients.find((p) => p.id === id);
