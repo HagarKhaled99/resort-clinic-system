@@ -19,5 +19,31 @@ const monthName = (month, locale) => {
 export default function HotelDashboard({ t }) {
   const [month, setMonth] = useState(currentMonth());
   const stats = useMonthlyStats(month);
-  return null;
+
+  return (
+    <main className="statistics-page hd-dashboard" aria-label={t.dashboardTitle}>
+      <header className="statistics-header">
+        <div>
+          <p className="eyebrow">{t.dashboardEyebrow}</p>
+          <h2 className="hd-dash-title">{t.dashboardTitle}</h2>
+          <p className="page-subtitle report-title">{monthName(month, t.locale || 'en-GB')}</p>
+        </div>
+        <div className="statistics-controls">
+          <label className="period-pill">
+            <span>{t.month}</span>
+            <input type="month" value={month} max={currentMonth()} aria-label={t.month}
+                   onChange={(e) => setMonth(e.target.value || currentMonth())} />
+          </label>
+          <button className="text-button" type="button" onClick={() => window.print()}>{t.print}</button>
+        </div>
+      </header>
+
+      {stats === undefined && <p className="empty-note">{t.loading}</p>}
+      {stats === null && <p className="form-error" role="alert">{t.noConnection}</p>}
+      {stats && <MonthlyReport stats={stats} text={t.report} />}
+      <RoomStats month={month} text={t.roomStats} />
+
+      <p className="demo-note">{t.privacyNote}</p>
+    </main>
+  );
 }
