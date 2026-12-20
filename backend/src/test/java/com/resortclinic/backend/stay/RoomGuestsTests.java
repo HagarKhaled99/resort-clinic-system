@@ -81,6 +81,33 @@ class RoomGuestsTests {
     }
 
     @Test
+    void theHotelChecksInTheWholeFamilyAndTheChildGetsHerMotherAsGuardian() throws Exception {
+        long patientsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class);
+        checkIn(MOTHER, FATHER + "," + CHILD).andExpect(status().isOk())
+                .andExpect(jsonPath("$.guestName").value("Sofia Bianchi"))
+                .andExpect(jsonPath("$.guests.length()").value(3))
+                .andExpect(jsonPath("$.knownToClinic").isEmpty());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class)).isEqualTo(patientsBefore);
+
+        String guests = guests(roomToken());
+        assertThat(JsonPath.<String>read(guests, "$[0].name")).isEqualTo("Sofia Bianchi"); // the main guest first
+        assertThat(JsonPath.<java.util.List<Boolean>>read(guests, "$[?(@.name == 'Giulia Bianchi')].child")).containsExactly(true);
+        assertThat(JsonPath.<java.util.List<String>>read(guests, "$[?(@.name == 'Giulia Bianchi')].guardianName"))
+                .containsExactly("Sofia Bianchi");
+        assertThat(JsonPath.<java.util.List<Boolean>>read(guests, "$[?(@.name == 'Marco Bianchi')].child")).containsExactly(false);
+
+        // the hotel sees the names; the clinic sees an occupied room but not the guests who have not come to it
+        mockMvc.perform(get("/api/hotel/rooms").header("Authorization", tokens.hotel()))
+                .andExpect(jsonPath("$[?(@.roomId == 'SR-121')].guestCount").value(3))
+                .andExpect(jsonPath("$[?(@.roomId == 'SR-121')].guests[*].name").value(
+                        org.hamcrest.Matchers.containsInAnyOrder("Sofia Bianchi", "Marco Bianchi", "Giulia Bianchi")));
+        String clinicRooms = mockMvc.perform(get("/api/auth/room-accounts").header("Authorization", tokens.nurse()))
+                .andExpect(jsonPath("$[?(@.roomId == 'SR-121')].occupied").value(true))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(clinicRooms).doesNotContain("Bianchi");
+    }
+
+    @Test
     void aChildCannotBeTheMainGuestAndNobodyIsEnteredTwice() throws Exception {
         checkIn(CHILD.replace("\"nationality\"", "\"phone\":\"+39 3471234567\",\"nationality\""), MOTHER)
                 .andExpect(status().isBadRequest());
@@ -112,4 +139,14 @@ class RoomGuestsTests {
                         org.hamcrest.Matchers.containsInAnyOrder("Sofia Bianchi", "Marco Bianchi", "Giulia Bianchi")));
     }
 
+    @Test
+    void anyAdultWithThePhoneGivenToTheHotelCanAskForANewPassword() throws Exception {
+        checkIn(MOTHER, FATHER + "," + CHILD).andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/password-reset-requests").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"Marco Bianchi\",\"phone\":\"+39 347 123 4567\",\"checkInDate\":\"%s\"}".formatted(TODAY)))
+                .andExpect(status().isAccepted()); // by his own name; the room's phone matches
+        mockMvc.perform(post("/api/auth/password-reset-requests").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"SR-121\",\"phone\":\"+39 3000000000\",\"checkInDate\":\"%s\"}".formatted(TODAY)))
+                .andExpect(status().isBadRequest());
+    }
 }
