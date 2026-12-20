@@ -105,3 +105,73 @@ function GroupTable({ title, groups, unit = 'Cases' }) {
     </article>
   );
 }
+
+/** Monthly statistics and printable report for the hotels (owner: Marvey). Doctor only. */
+export default function Statistics() {
+  useClinicData(); // backend on: draw again when new data arrives from the database
+  const [month, setMonth] = useState(currentMonth());
+
+  const stats = buildMonthlyStats(month, {
+    encounters: getEncounters(),
+    patients: getPatients(),
+    followUps: getFollowUps(),
+    emergencies: getEmergencyAlerts(),
+  });
+
+  return (
+    <main className="statistics-page">
+      <header className="statistics-header">
+        <div>
+          <p className="eyebrow">CLINIC OVERVIEW</p>
+          <h1>Monthly Statistics</h1>
+          <p className="page-subtitle report-title">{stats.title}</p>
+        </div>
+        <div className="statistics-controls">
+          <label className="period-pill">
+            <span>Month</span>
+            <input type="month" value={month} max={currentMonth()} onChange={(e) => setMonth(e.target.value || currentMonth())}
+                   aria-label="Month" />
+          </label>
+          <button className="text-button" type="button" onClick={() => window.print()}>Print report</button>
+        </div>
+      </header>
+
+      <section className="metrics-grid" aria-label="Monthly key figures">
+        <MetricCard title="Total cases" value={stats.totalCases} caption={`${stats.patientsSeen} different patients`} tone="blue" />
+        <MetricCard title="Follow-ups completed" value={stats.followUpsCompleted} caption={`${stats.followUpsMissed} missed`} tone="green" />
+        <MetricCard title="Emergencies" value={stats.emergencies} caption="Reported this month" tone="orange" />
+        <MetricCard title="Guests / staff"
+                    value={`${stats.byPatientType.find((g) => g.label === 'Guest')?.count || 0} / ${stats.byPatientType.find((g) => g.label === 'Staff')?.count || 0}`}
+                    caption="Cases by patient type" tone="purple" />
+      </section>
+
+      <section className="analytics-grid">
+        <article className="panel">
+          <div className="panel-heading">
+            <div><h2>Cases by classification</h2><p>Number and percentage of all cases</p></div>
+          </div>
+          {stats.totalCases === 0 ? <p className="empty-note">No visits in this month.</p> : <BarChart groups={stats.byClassification} />}
+        </article>
+
+        <article className="panel">
+          <div className="panel-heading">
+            <div><h2>Cases by nationality</h2><p>Share of all cases</p></div>
+          </div>
+          {stats.totalCases === 0 ? <p className="empty-note">No visits in this month.</p>
+            : <DonutChart groups={stats.byNationality} total={stats.totalCases} label="nationality" />}
+        </article>
+      </section>
+
+      <section className="report-grid">
+        <GroupTable title="Place of stay / room" groups={stats.byPlaceOfStay} />
+        <GroupTable title="Guest vs staff" groups={stats.byPatientType} />
+        <GroupTable title="Top prescribed medicines" groups={stats.topMedicines} unit="Units" />
+      </section>
+
+      <p className="demo-note">
+        Calculated automatically from the saved visits, follow-ups and emergency reports.
+        Percentage = cases in a group ÷ total cases × 100, rounded to one decimal.
+      </p>
+    </main>
+  );
+}
