@@ -57,4 +57,10 @@ class RoomStatisticsTests {
         jdbc.update("INSERT INTO follow_ups (patient_id, source, appointment_date, appointment_time, reason, status)"
                 + " VALUES (?, 'STAFF', DATE '2031-03-05', TIME '10:00:00', 'x', 'MISSED')", anna);  // in SR-901
     }
+
+    private void stay(Long patient, String room, String hotel, String from, String to) {
+        jdbc.update("INSERT INTO guest_stays (patient_id, room, hotel, arrival_date, planned_departure, checked_out_at, check_out_type)"
+                + " VALUES (?, ?, ?, CAST(? AS DATE), CAST(? AS DATE), CAST(? AS TIMESTAMP), 'HOTEL')",
+                patient, room, hotel, from, to, to + " 10:00:00");
+    }
 }
