@@ -5,7 +5,7 @@ import { getPatient } from '../../utils/patientStore';
 import { getEncountersOnDate } from '../../utils/encounterStore';
 import { getFollowUps, displayStatus } from '../../utils/followUpStore';
 import { getMedicationAlerts } from '../../utils/medicationStore';
-import { getEmergencyAlerts, getReportsToReview, isActive, isForDoctor } from '../../utils/emergencyStorage';
+import { getEmergencyAlerts, isActive, isForDoctor } from '../../utils/emergencyStorage';
 import {
   EncounterIcon, CalendarIcon, PillIcon, AlertIcon, PlusIcon,
   ClockIcon, PinIcon, ArrowRightIcon, PatientsIcon,
@@ -43,18 +43,15 @@ function Dashboard() {
   const overdueFollowUps = followUps.filter((f) => displayStatus(f) === 'Overdue');
   const pendingRequests = followUps.filter((f) => f.status === 'Requested');
   const medAlerts = getMedicationAlerts();
-  // The doctor only sees what was sent to him; the nurse also sees patient reports waiting for her
-  const alerts = isDoctor() ? getEmergencyAlerts().filter(isForDoctor) : getEmergencyAlerts();
+  // Every report goes straight to the doctor
+  const alerts = getEmergencyAlerts().filter(isForDoctor);
   const activeEmergencies = alerts.filter(isActive);
-  const reportsToReview = isNurse() ? getReportsToReview() : [];
 
   const stats = [
     { label: "Today's visits", value: todaysVisits.length, hint: `${todaysVisits.filter((v) => v.status !== 'Completed').length} still open`, icon: EncounterIcon, tone: 'teal', to: '/encounter' },
     { label: 'Follow-ups today', value: todaysFollowUps.length, hint: `${overdueFollowUps.length} overdue`, icon: CalendarIcon, tone: 'blue', to: '/follow-ups?tab=Today' },
     { label: 'Medication alerts', value: medAlerts.length, hint: `${medAlerts.filter((m) => m.status === 'Expired').length} expired`, icon: PillIcon, tone: 'amber', to: '/medications' },
-    isNurse()
-      ? { label: 'Reports to review', value: reportsToReview.length, hint: `${activeEmergencies.length} active with the doctor`, icon: AlertIcon, tone: 'red', to: '/emergency' }
-      : { label: 'Active emergencies', value: activeEmergencies.length, hint: activeEmergencies.length ? 'Needs attention' : 'All clear', icon: AlertIcon, tone: 'red', to: '/emergency' },
+    { label: 'Active emergencies', value: activeEmergencies.length, hint: activeEmergencies.length ? 'Needs attention' : 'All clear', icon: AlertIcon, tone: 'red', to: '/emergency' },
   ];
 
   const followUpRow = (f) => {

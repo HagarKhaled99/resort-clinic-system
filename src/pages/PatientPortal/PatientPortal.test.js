@@ -58,6 +58,17 @@ test('the back arrow returns to the home screen', () => {
   expect(screen.getByText('Your appointments')).toBeInTheDocument();
 });
 
+test('the emergency form is one click away; the photo is optional', () => {
+  renderPortal();
+  fireEvent.click(screen.getByRole('button', { name: /report an emergency/i }));
+  expect(screen.getByLabelText('Emergency type')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add photo (optional)' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Emergency type'), { target: { value: 'Allergic reaction' } });
+  expect(screen.getByLabelText('Photo of the incident')).toBeInTheDocument();
+  expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /send the report to the doctor/i })).toBeInTheDocument();
+});
+
 test('the patient can change the language of the portal', () => {
   renderPortal();
   fireEvent.click(screen.getByRole('button', { name: 'DE' }));
