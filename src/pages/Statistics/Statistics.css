@@ -85,3 +85,10 @@
 .room-stats table { min-width: 640px; }
 .room-stats tfoot td { border-top: 2px solid var(--line-strong); font-weight: 600; }
 .room-stats-alert { color: var(--danger-ink); font-weight: 700; }
+
+/* Potential outbreak detection and the decision-support rules page */
+.outbreak-signals ul { padding-left: 1.1rem; }
+.outbreak-signals small { display: block; color: #64748b; }
+.dss-rules-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.dss-rules-table th, .dss-rules-table td { text-align: left; padding: 0.45rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.dss-rules-table small { color: #64748b; }
