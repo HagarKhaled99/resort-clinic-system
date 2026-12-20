@@ -49,4 +49,18 @@ class HotelStatisticsTests {
                 .andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("Anna").doesNotContain("secret diagnosis");
     }
+
+    /** One calculation for both: the hotel's dashboard shows exactly the doctor's Statistics page numbers. */
+    @Test
+    void theHotelSeesTheSameStatisticsAsTheClinic() throws Exception {
+        String month = YearMonth.now().toString();
+        String clinic = mockMvc.perform(get("/api/statistics/monthly").param("month", month)
+                        .header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String hotel = mockMvc.perform(get("/api/hotel/statistics").param("month", month)
+                        .header("Authorization", tokens.hotel()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(hotel).isEqualTo(clinic);
+        assertThat(clinic).contains("\"topMedicines\"", "\"casesPerDay\"", "\"byPlaceOfStay\"");
+    }
 }
