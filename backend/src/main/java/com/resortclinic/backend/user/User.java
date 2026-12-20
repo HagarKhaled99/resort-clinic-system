@@ -66,6 +66,13 @@ public class User {
     @Column(name = "deactivation_reason")
     private String deactivationReason;
 
+    /** Wrong passwords in a row and the end of the temporary lock (Flyway V33). */
+    @Column(name = "failed_logins", nullable = false)
+    private int failedLogins;
+
+    @Column(name = "login_locked_until")
+    private LocalDateTime loginLockedUntil;
+
     /** HOTEL accounts: the hotel this reception works for ("SR", "CB", "DR"); null = all hotels (Flyway V14). */
     @Column(name = "hotel_code")
     private String hotelCode;
@@ -172,6 +179,21 @@ public class User {
     public Long getPatientId() { return patientId; }
     public boolean isActive() { return active; }
 
+    public boolean loginLocked(LocalDateTime now) { return loginLockedUntil != null && now.isBefore(loginLockedUntil); }
+    public LocalDateTime getLoginLockedUntil() { return loginLockedUntil; }
+    public int getFailedLogins() { return failedLogins; }
+
+    /** A wrong password: the fifth in a row locks the account for lockMinutes. */
+    public void loginFailed(LocalDateTime now, int maxTries, int lockMinutes) {
+        if (loginLockedUntil != null && !now.isBefore(loginLockedUntil)) failedLogins = 0;
+        failedLogins++;
+        loginLockedUntil = failedLogins >= maxTries ? now.plusMinutes(lockMinutes) : null;
+    }
+
+    public void loginSucceeded() {
+        failedLogins = 0;
+        loginLockedUntil = null;
+    }
     public LocalDate getCheckOutDate() { return checkOutDate; }
     public boolean isMustChangePassword() { return mustChangePassword; }
     public LocalDateTime getCreatedAt() { return createdAt; }

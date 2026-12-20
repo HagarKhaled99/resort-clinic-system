@@ -1,6 +1,7 @@
 package com.resortclinic.backend.auth;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,16 +35,43 @@ public class AuthController {
         this.accounts = accounts;
     }
 
-    /** POST /api/auth/login  {"username":"doctor","password":"1234","role":"doctor"} */
+    static final int MAX_FAILED_LOGINS = 5;
+    static final int LOCK_MINUTES = 15;
+
+    /**
+     * POST /api/auth/login  {"username":"doctor","password":"1234","role":"doctor"}
+     * Five wrong passwords in a row lock the account for 15 minutes (429), also across restarts; a correct password
+     * resets the count. An unknown username gets the same answer as a wrong password.
+     */
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        User user = accounts.find(request.username())
-                .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong username or password."));
+        LocalDateTime now = LocalDateTime.now();
+        User found = accounts.find(request.username()).orElse(null);
+        if (found != null && found.loginLocked(now)) {
+            long minutes = Math.max(1, java.time.Duration.between(now, found.getLoginLockedUntil()).toMinutes() + 1);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many wrong passwords. This account is locked – try again in " + minutes + " minutes.");
+        }
+        if (found == null || !passwordEncoder.matches(request.password(), found.getPasswordHash())) {
+            if (found != null) {
+                found.loginFailed(now, MAX_FAILED_LOGINS, LOCK_MINUTES);
+                users.save(found);
+            }
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong username or password.");
+        }
+        User user = found;
+        if (user.getFailedLogins() > 0 || user.getLoginLockedUntil() != null) {
+            user.loginSucceeded();
+            users.save(user);
+        }
 
+        if (!user.isRoomAccount() && !user.isActive()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "This account was deactivated. Please contact the hotel reception.");
+        }
         if (!user.canLogIn(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "This room account is not active. Please ask the clinic at check-in.");
+                    "This room account is not active. The hotel reception opens it when you check in.");
         }
         if (request.role() != null && request.role() != user.getRole() && user.isRoomAccount()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "This is the room account of a hotel guest: choose the "
