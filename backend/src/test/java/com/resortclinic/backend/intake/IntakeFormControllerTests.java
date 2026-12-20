@@ -1,6 +1,7 @@
 package com.resortclinic.backend.intake;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,6 +31,7 @@ class IntakeFormControllerTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private com.resortclinic.backend.user.UserRepository users;
 
     private Long ivan;
 
@@ -110,5 +112,34 @@ class IntakeFormControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].language").value("ru"))
                 .andExpect(jsonPath("$[0].answers.31.answer").value("NO"));
+    }
+
+    @Test
+    void thePatientFillsTheFormInTheAppAndTheClinicReviewsItBeforeTheRecordChanges() throws Exception {
+        users.save(com.resortclinic.backend.user.User.patientAccount("Ivan Petrov", "test-ivan-intake", "-", ivan));
+        String patient = tokens.bearer("test-ivan-intake", "Ivan Petrov", com.resortclinic.backend.user.Role.PATIENT);
+        String before = jdbc.queryForObject("SELECT COALESCE(allergies, '') FROM patients WHERE id = ?", String.class, ivan);
+        String own = body("MALE", Map.of(15, "{\"answer\":\"YES\"}"), 0).replace(",\"signedDate\":\"2026-11-30\"", "");
+
+        mockMvc.perform(post("/api/patients/me/intake-forms").header("Authorization", tokens.nurse())
+                .contentType(MediaType.APPLICATION_JSON).content(own)).andExpect(status().isForbidden());
+        Integer id = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(post("/api/patients/me/intake-forms").header("Authorization", patient)
+                        .contentType(MediaType.APPLICATION_JSON).content(own))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.submittedByPatient").value(true))
+                .andExpect(jsonPath("$.verified").value(false))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        // not in the record yet: the clinic reviews it first
+        org.assertj.core.api.Assertions.assertThat(
+                jdbc.queryForObject("SELECT COALESCE(allergies, '') FROM patients WHERE id = ?", String.class, ivan)).isEqualTo(before);
+
+        mockMvc.perform(get("/api/intake-forms/to-review").header("Authorization", tokens.nurse()))
+                .andExpect(jsonPath("$[?(@.id == " + id + ")]").isNotEmpty());
+        mockMvc.perform(patch("/api/intake-forms/" + id + "/verify").header("Authorization", tokens.nurse()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.verified").value(true));
+        mockMvc.perform(get("/api/patients/" + ivan).header("Authorization", tokens.doctor()))
+                .andExpect(jsonPath("$.allergies").value("Penicillin / antibiotics"));
+        mockMvc.perform(patch("/api/intake-forms/" + id + "/verify").header("Authorization", tokens.nurse()))
+                .andExpect(status().isConflict());
     }
 }
