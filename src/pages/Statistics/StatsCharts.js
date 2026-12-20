@@ -48,3 +48,35 @@ export function BarChart({ groups, label = 'cases per classification' }) {
     </svg>
   );
 }
+
+/** Donut chart drawn as SVG circles with stroke-dasharray (circumference = 100). */
+export function DonutChart({ groups, total, label, unit = 'cases' }) {
+  let offset = 25; // start at 12 o'clock
+  return (
+    <div className="donut-layout">
+      <svg className="donut-svg" viewBox="0 0 42 42" role="img" aria-label={`Donut chart of cases by ${label}`}>
+        <circle cx="21" cy="21" r="15.915" fill="none" style={{ stroke: 'var(--surface-sunken)' }} strokeWidth="6" />
+        {groups.map((g, i) => {
+          const share = total ? (g.count / total) * 100 : 0;
+          const circle = (
+            <circle key={g.label} cx="21" cy="21" r="15.915" fill="none" style={{ stroke: COLORS[i % COLORS.length] }}
+                    strokeWidth="6" strokeDasharray={`${share} ${100 - share}`} strokeDashoffset={offset} />
+          );
+          offset -= share;
+          return circle;
+        })}
+        <text x="21" y="21" className="donut-total">{total}</text>
+        <text x="21" y="26" className="donut-caption">{unit}</text>
+      </svg>
+      <ul className="donut-legend">
+        {groups.map((g, i) => (
+          <li key={g.label}>
+            <i className="legend-dot" style={{ background: COLORS[i % COLORS.length] }} />
+            <span>{g.label}</span>
+            <strong>{g.count} · {g.percent}%</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
