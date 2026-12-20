@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.resortclinic.backend.stay.GuestStay;
 import com.resortclinic.backend.stay.RoomGuestService;
+import com.resortclinic.backend.stay.RoomIdentityService;
 import com.resortclinic.backend.stay.StayService;
 
 /**
@@ -32,16 +33,23 @@ public class CurrentUserService {
     private final UserRepository users;
     private final RoomGuestService roomGuests;
     private final StayService stays;
+    private final RoomIdentityService identity;
 
-    public CurrentUserService(UserRepository users, RoomGuestService roomGuests, StayService stays) {
+    public CurrentUserService(UserRepository users, RoomGuestService roomGuests, StayService stays,
+                              RoomIdentityService identity) {
         this.users = users;
         this.roomGuests = roomGuests;
         this.stays = stays;
+        this.identity = identity;
     }
 
     public User require(Jwt jwt) {
         if (jwt == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        // G2: the 30-minute identity token (same signing key) only proves who is reading inside a room – it is never a login
+        if (RoomIdentityService.ISSUER.equals(jwt.getClaimAsString("iss"))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not a login token.");
         }
         User user = users.findByUsername(jwt.getSubject())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user."));
@@ -51,10 +59,18 @@ public class CurrentUserService {
         return user;
     }
 
-    /** PATIENT users: the patient records this request may READ. A room login: everybody checked in to the room. */
+    /**
+     * PATIENT users: the patient records this request may READ. A room login (G2): only the person who proved who they
+     * are with their own PIN (header X-Identity-Token), plus the children they are responsible for – never another
+     * adult in the room. Without a valid identity token: nothing.
+     */
     public List<Long> myPatientIds(Jwt jwt) {
         User user = requirePatientAccount(jwt);
-        if (user.isRoomAccount()) return roomGuests.patientIds(user);
+        if (user.isRoomAccount()) {
+            List<Long> inRoom = roomGuests.patientIds(user);
+            return identity.readablePatientIds(user, header(RoomIdentityService.IDENTITY_HEADER)).stream()
+                    .filter(inRoom::contains).toList();
+        }
         return user.getPatientId() == null ? List.of() : List.of(user.getPatientId());
     }
 
@@ -66,14 +82,35 @@ public class CurrentUserService {
         return actingPatientId(jwt, true);
     }
 
-    /** A change that writes to the person's record or plans for them (booking, intake form). */
+    /**
+     * G2: a change that writes to the person's record or plans for them (booking, intake form). In a room shared by
+     * several people, a change for an ADULT needs that adult's identity token (their own PIN); a child can be acted for
+     * by anybody in the room (the family). Emergency reports use requirePatientId and are never refused.
+     */
     public Long requirePatientIdForChange(Jwt jwt) {
-        return actingPatientId(jwt, true);
+        Long id = actingPatientId(jwt, true);
+        User user = require(jwt);
+        if (!user.isRoomAccount()) return id;
+        List<GuestStay> inRoom = stays.inRoom(user);
+        boolean adult = inRoom.stream().anyMatch(s -> id.equals(s.getPatientId()) && !s.isChild());
+        if (inRoom.size() > 1 && adult && !myPatientIds(jwt).contains(id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Enter this person's personal PIN first – changes for another adult need their PIN.");
+        }
+        return id;
     }
 
-    /** Like requirePatientId, but only LOOKS: a room guest who has not used the clinic yet is not made a patient (404). */
+    /**
+     * Like requirePatientId, but only LOOKS: a room guest who has not used the clinic yet is not made a patient (404).
+     * Reading needs the identity of the reader (G2): the person must be readable with the X-Identity-Token.
+     */
     public Long viewingPatientId(Jwt jwt) {
-        return actingPatientId(jwt, false);
+        Long id = actingPatientId(jwt, false);
+        User user = require(jwt);
+        if (user.isRoomAccount() && !myPatientIds(jwt).contains(id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Enter your personal PIN to see this information.");
+        }
+        return id;
     }
 
     private Long actingPatientId(Jwt jwt, boolean useClinic) {
