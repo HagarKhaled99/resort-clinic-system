@@ -1,0 +1,114 @@
+package com.resortclinic.backend.intake;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.resortclinic.backend.support.TestTokens;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestTokens.class)
+@Transactional
+class IntakeFormControllerTests {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private TestTokens tokens;
+    @Autowired private JdbcTemplate jdbc;
+
+    private Long ivan;
+
+    @BeforeEach
+    void ids() {
+        ivan = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Ivan Petrov'", Long.class);
+    }
+
+    /** All 31 answered "NO", then the given overrides, as JSON. */
+    private String body(String sex, Map<Integer, String> overrides, int skipQuestion) {
+        Map<Integer, String> answers = new TreeMap<>();
+        for (int q = 1; q <= 31; q++) {
+            if (q != skipQuestion) answers.put(q, "{\"answer\":\"NO\"}");
+        }
+        answers.putAll(overrides);
+        StringBuilder json = new StringBuilder();
+        answers.forEach((q, a) -> json.append(json.isEmpty() ? "" : ",").append('"').append(q).append("\":").append(a));
+        return "{\"language\":\"ru\",\"sex\":\"" + sex + "\",\"signedDate\":\"2026-11-30\",\"answers\":{" + json + "}}";
+    }
+
+    @Test
+    void completeFormIsSavedAndUpdatesThePatientRecord() throws Exception {
+        mockMvc.perform(post("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("MALE", Map.of(
+                                15, "{\"answer\":\"YES\"}",
+                                21, "{\"answer\":\"YES\"}",
+                                20, "{\"answer\":\"YES\"}",
+                                5, "{\"answer\":\"YES\"}"), 0)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.allergies").value("Penicillin / antibiotics"))
+                .andExpect(jsonPath("$.chronicDiseases").value("High blood pressure"))
+                .andExpect(jsonPath("$.suggestedClassification").value("Gastrointestinal"))
+                .andExpect(jsonPath("$.warnings[1]").value("Takes blood thinners – bleeding risk."));
+
+        mockMvc.perform(get("/api/patients/" + ivan).header("Authorization", tokens.doctor()))
+                .andExpect(jsonPath("$.allergies").value("Penicillin / antibiotics"))
+                .andExpect(jsonPath("$.currentMedicines").value("Takes blood thinners"));
+    }
+
+    @Test
+    void everyQuestionIsMandatory() throws Exception {
+        mockMvc.perform(post("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("MALE", Map.of(), 7)))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason(org.hamcrest.Matchers.containsString("Question 7 needs Yes or No")));
+    }
+
+    @Test
+    void specifyIsRequiredWhenYesIsChosen() throws Exception {
+        mockMvc.perform(post("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("MALE", Map.of(17, "{\"answer\":\"YES\",\"details\":\"\"}"), 0)))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason(org.hamcrest.Matchers.containsString("Question 17: please specify")));
+    }
+
+    @Test
+    void womenOnlyQuestionsAreRequiredForWomen() throws Exception {
+        mockMvc.perform(post("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("FEMALE", Map.of(), 29)))
+                .andExpect(status().isBadRequest());
+        // a man may leave 29 and 30 empty
+        mockMvc.perform(post("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("MALE", Map.of(), 29)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void savedFormsCanBeListed() throws Exception {
+        mockMvc.perform(post("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON).content(body("MALE", Map.of(), 0)))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/patients/" + ivan + "/intake-forms").header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].language").value("ru"))
+                .andExpect(jsonPath("$[0].answers.31.answer").value("NO"));
+    }
+}
