@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import IdentityGate from './IdentityGate';
 import { getCurrentUser } from '../../utils/auth';
 import { setActingPatient } from '../../utils/api';
-import { loadRoomGuests, roomGuestsNow, startClinicFor } from '../../utils/roomGuests';
+import { forgetIdentity, loadRoomGuests, needsIdentity, roomGuestsNow, startClinicFor } from '../../utils/roomGuests';
 import { getPatient } from '../../utils/patientStore';
 import { getFollowUpsForPatient, getMissedToRebook, displayStatus, syncFollowUps } from '../../utils/followUpStore';
 import { todayISO } from '../../data/mockData';
 import BookAppointmentForm from '../FollowUps/BookAppointmentForm';
 import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
+import MyVisitReports from './MyVisitReports';
 import BeachScene from '../Login/BeachScene';
 import { AlertIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, KeyIcon, UserIcon } from '../../components/Icons';
 import { DATE_LOCALE, PORTAL_LANGUAGES, PORTAL_TEXT, savedLanguage, saveLanguage } from './portalText';
@@ -64,7 +66,21 @@ function PatientPortal() {
   }, [user?.roomId]);
   useEffect(() => { reloadGuests(); }, [reloadGuests, dataVersion]);
   const selected = guests.find((g) => g.stayId === chosenStay) || guests[0] || null;
-  const canRead = true; // the personal PIN for reading comes with Hagar PR5
+  // G2: reading needs the chosen person's own PIN (the backend enforces it); a parent's PIN also opens their children
+  const [identity, setIdentity] = useState(null); // { stayId, patientId, readable, expiresInMinutes }
+  const canRead = !needsIdentity() || !selected || Boolean(identity && (identity.stayId === selected.stayId
+    || (selected.patientId != null && identity.readable.includes(selected.patientId))));
+  const onVerified = (v) => {
+    setIdentity(v);
+    syncFollowUps('patient');
+    reloadGuests();
+  };
+  useEffect(() => { // the identity token lasts 30 minutes: ask again after that
+    if (!identity) return undefined;
+    const timer = setTimeout(() => { forgetIdentity(); setIdentity(null); }, (identity.expiresInMinutes || 30) * 60 * 1000);
+    return () => clearTimeout(timer);
+  }, [identity]);
+  useEffect(() => () => forgetIdentity(), []);
   const patientId = selected ? selected.patientId : user?.patientId;
   const patient = getPatient(patientId);
   // the backend acts for the chosen person of the room (X-Patient-Id)
@@ -263,6 +279,7 @@ function PatientPortal() {
 
         {/* ---------- Right (laptop) / below (phone): appointments and reports ---------- */}
         <div className="portal-side">
+          {!canRead && <IdentityGate key={selected.stayId} guest={selected} lang={lang} onVerified={onVerified} />}
           {canRead && missed.length > 0 && (
             <section className="portal-list portal-missed">
               <h3>{t.missedTitle}</h3>
@@ -317,6 +334,8 @@ function PatientPortal() {
             )}
           </section>
           )}
+
+          {canRead && <MyVisitReports key={patientId} patientId={patientId} lang={lang} locale={locale} onBookFollowUp={() => open('book')} />}
 
           {/* The status of each report and the doctor's answer appear here */}
           {canRead && <MyEmergencyReports patientId={patientId} text={t.reports} typeLabels={t.form.types} />}
