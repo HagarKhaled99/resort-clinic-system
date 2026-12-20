@@ -9,7 +9,8 @@ import { HOTEL_LANGUAGES, HOTEL_TEXT } from './hotelText';
 import { localISO, localISOInDays } from '../../utils/dates';
 import { isChildOn } from '../../utils/stayStore';
 import { NATIONALITIES, bareDialCode, withNationality } from '../Patients/formOptions';
-import { KeyIcon, LogoutIcon, PatientsIcon, UserIcon } from '../../components/Icons';
+import { ChartIcon, KeyIcon, LogoutIcon, PatientsIcon, UserIcon } from '../../components/Icons';
+import HotelDashboard from './HotelDashboard';
 import PasswordResetRequests from '../../components/PasswordResetRequests/PasswordResetRequests';
 import SmsButton from '../../components/SmsButton/SmsButton';
 import './HotelFrontDesk.css';
@@ -123,7 +124,7 @@ function HotelLogin({ onDone }) {
 }
 
 /**
- * Hotel front desk (owner: Hagar) – stands in for the hotel's own reservation system in the demo.
+ * Hotel front desk (owner: Menna) – stands in for the hotel's own reservation system in the demo.
  * Check-in here = the hotel's system calling /api/hotel/check-in: the clinic finds or creates the patient record
  * and opens the room login (room ID + password). Check-out closes it at once; the departure day closes it
  * by itself the night after. Employees get a phone-number account.
@@ -141,6 +142,7 @@ function HotelFrontDesk() {
   const [message, setMessage] = useState(null);
   const [editing, setEditing] = useState(null); // { roomId, date }
   const [filter, setFilter] = useState('occupied');
+  const [view, setView] = useState('dashboard'); // 'dashboard' | 'desk'
   const [lang, setLang] = useState(() => localStorage.getItem(LANGUAGE_KEY) || 'en');
   const t = HOTEL_TEXT[lang] || HOTEL_TEXT.en;
   const myHotel = user?.hotelCode || null; // a reception sees only its own hotel; null = central system
@@ -241,9 +243,9 @@ function HotelFrontDesk() {
       </header>
 
       <nav className="hd-tabs" aria-label="Hotel pages">
-        {[['desk', t.tabDesk, KeyIcon]].map(([key, label, Icon]) => (
-          <button key={key} type="button" className="hd-tab is-on"
-                  aria-current="page">
+        {[['dashboard', t.tabDashboard, ChartIcon], ['desk', t.tabDesk, KeyIcon]].map(([key, label, Icon]) => (
+          <button key={key} type="button" className={`hd-tab${view === key ? ' is-on' : ''}`}
+                  aria-current={view === key ? 'page' : undefined} onClick={() => setView(key)}>
             <Icon size={17} /> {label}
             {key === 'desk' && waitingRequests > 0 && (
               <span className="hd-tab-count" title={t.passwordRequests}>{waitingRequests}</span>
@@ -252,6 +254,7 @@ function HotelFrontDesk() {
         ))}
       </nav>
 
+      {view === 'dashboard' ? <HotelDashboard t={t} /> : (
       <>
       {/* "Forgot password" of guests and employees: the hotel resets them, not the clinic (user decision, Dec 2026) */}
       <PasswordResetRequests />
@@ -429,6 +432,7 @@ function HotelFrontDesk() {
         ) : <p className="hd-msg error" role="alert">{employeeResult.message}</p>)}
       </section>
       </>
+      )}
     </div>
   );
 }
