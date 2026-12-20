@@ -7,8 +7,9 @@ import { getFollowUpsForPatient, displayStatus } from "../../utils/followUpStore
 import { ageFromDob, formatAge, isFutureDate } from "../../utils/age";
 import { hasAllergy } from "../../utils/allergyCheck";
 import { isDoctor } from "../../utils/auth";
+import PortalAccess from "./PortalAccess";
 import {
-  PlusIcon, EncounterIcon, PinIcon, AlertIcon, PatientsIcon, CalendarIcon,
+  PlusIcon, EncounterIcon, PinIcon, AlertIcon, PatientsIcon, CalendarIcon, PrinterIcon,
 } from "../../components/Icons";
 import {
   NATIONALITIES, DIAL_CODES, SUGGESTIONS, PLACES_OF_STAY, findCountry, splitPhone, joinPhone,
@@ -145,7 +146,9 @@ function Patients() {
   const [list, setList] = useState(() => getPatients());
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(() => getPatients()[0]?.id);
-  const [showForm, setShowForm] = useState(false);
+  // /patients?new=1 (from the intake form) opens the "New patient" form directly
+  const [showForm, setShowForm] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
+  const [justAdded, setJustAdded] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyPatient);
   const [formError, setFormError] = useState("");
@@ -245,6 +248,7 @@ function Patients() {
     setSaving(false);
     setList(getPatients());
     setSelectedId(saved.id);
+    setJustAdded(editingId ? null : saved);
     return closeForm();
   };
 
@@ -260,6 +264,25 @@ function Patients() {
           <PlusIcon size={17} /> {showForm ? "Cancel" : "New patient"}
         </button>
       </section>
+
+      {/* ---------- New patient saved: next step is the intake form (print it or fill it in) ---------- */}
+      {justAdded && (
+        <section className="card pt-next" role="status">
+          <div>
+            <strong>{justAdded.name} was added.</strong>
+            <span>Next: the intake form. Print it for the patient to tick and sign, or fill it in on screen.</span>
+          </div>
+          <div className="pt-next-actions">
+            <button className="btn btn-outline" onClick={() => navigate(`/patient-intake?patient=${justAdded.id}&mode=print`)}>
+              <PrinterIcon size={16} /> Print intake form
+            </button>
+            <button className="btn btn-primary" onClick={() => navigate(`/patient-intake?patient=${justAdded.id}&mode=entry`)}>
+              Fill in intake form
+            </button>
+            <button className="icon-btn" onClick={() => setJustAdded(null)} aria-label="Close">×</button>
+          </div>
+        </section>
+      )}
 
       {/* ---------- Add / edit patient form (same sections as the printed intake form) ---------- */}
       {showForm && (
@@ -546,6 +569,9 @@ function Patients() {
                 <button className="btn btn-outline" onClick={startEdit}>
                   Edit
                 </button>
+                <button className="btn btn-outline" onClick={() => navigate(`/patient-intake?patient=${selected.id}&mode=print`)}>
+                  <PrinterIcon size={16} /> Intake form
+                </button>
                 {isDoctor() && (
                   <button
                     className="btn btn-primary"
@@ -556,8 +582,6 @@ function Patients() {
                 )}
               </header>
 
-
-
               {hasAllergy(selected.allergies) && (
                 <div className="pt-alert">
                   <AlertIcon size={18} />
@@ -567,6 +591,9 @@ function Patients() {
                   </div>
                 </div>
               )}
+
+              {/* Room check-in / check-out for guests, phone account for staff (doctor's feedback) */}
+              <PortalAccess patient={selected} />
 
               <h4 className="pt-sub">Personal information</h4>
               <div className="pt-grid">
