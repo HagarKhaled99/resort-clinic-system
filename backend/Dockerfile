@@ -21,4 +21,5 @@ ENV PORT=8080
 ENV TZ=Africa/Cairo
 EXPOSE 8080
 # Secrets (DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, CORS_ORIGINS) come from Render's environment variables
-ENTRYPOINT ["sh", "-c", "java -jar app.jar --server.port=${PORT}"]
+# DB_URL may be given directly (e.g. Neon) or built from DB_HOST/DB_PORT/DB_NAME (Render PostgreSQL)
+ENTRYPOINT ["sh", "-c", "if [ -z \"$DB_URL\" ] && [ -n \"$DB_HOST\" ]; then export DB_URL=\"jdbc:postgresql://${DB_HOST}:${DB_PORT:-5432}/${DB_NAME}\"; fi; exec java -jar app.jar --server.port=${PORT}"]
