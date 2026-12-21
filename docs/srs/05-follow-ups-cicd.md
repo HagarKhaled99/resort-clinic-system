@@ -23,7 +23,7 @@ Owner: Ahmed
 | FR-CI-1 | Every pull request runs frontend tests + build and backend `mvn test` once; a red check blocks the merge. | High |
 | FR-CI-2 | After a merge into `main` and green CI, the frontend is deployed to Vercel and the backend to Render. | Medium |
 
-## Main scenario – booking (see `docs/diagrams/sequence-booking.md`)
+## Main scenario – booking
 
 Patient opens the portal → Book appointment → chooses 4 Dec, sees only free times → 10:00, "Sunburn" →
 request (Requested) → nurse sees it on the dashboard → Confirm → Upcoming; the patient's list shows "Upcoming".

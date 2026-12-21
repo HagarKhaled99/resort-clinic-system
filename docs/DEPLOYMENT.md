@@ -61,3 +61,10 @@ docker run -p 8080:8080 --env-file backend/.env resort-clinic-backend
 |---|---|
 | Frontend (Vercel) | `https://…vercel.app` |
 | Backend (Render) | `https://…onrender.com/api/health` |
+
+## Optional settings (Dec 2026)
+| Variable | What it does |
+|---|---|
+| `APP_TIME_ZONE` | The resort's clock (default `Africa/Cairo`). Render's servers run on UTC; without this, visit times, "today" and which booking slots are already over were 2–3 hours off. The Dockerfile also sets `TZ=Africa/Cairo`. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Automatic SMS with the guest's temporary password (paid Twilio account). Leave empty to use the free "Send by SMS" button at the desk. |
+| `APP_URL` | The sign-in link written in that SMS (default the Vercel address). |
