@@ -299,6 +299,7 @@
 
 /* "Send by SMS" next to a temporary password */
 .hd-sms { display: block; margin-top: 8px; }
+.send-buttons { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .sms-button { text-decoration: none; }
 .sms-sent { color: var(--palm-ink); font-weight: 600; }
 .sms-none { color: var(--ink-muted); font-size: 13px; }
