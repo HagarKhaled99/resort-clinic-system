@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listPasswordResetRequests, rejectResetRequest, resetPassword, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import { KeyIcon } from '../Icons';
 import SmsButton from '../SmsButton/SmsButton';
+import WhatsAppButton from '../SmsButton/WhatsAppButton';
 import './PasswordResetRequests.css';
 
 /**
@@ -12,8 +13,10 @@ import './PasswordResetRequests.css';
  * a single-use activation code goes by SMS to that guest's own phone; the desk sees it only when SMS is not set up).
  */
 const PIN = 'PERSONAL_PIN_RESET';
-const pinSmsLink = (phone, name, code) => `sms:${phone.replace(/\s/g, '')}?body=${encodeURIComponent(
-  `GuestCare clinic app – ${name}: your single-use code to set a new personal PIN is ${code}. Do not share this code.`)}`;
+const pinText = (name, code) =>
+  `GuestCare clinic app – ${name}: your single-use code to set a new personal PIN is ${code}. Do not share this code.`;
+const pinSmsLink = (phone, name, code) =>
+  `sms:${phone.replace(/\s/g, '')}?body=${encodeURIComponent(pinText(name, code))}`;
 export default function PasswordResetRequests({ showEmpty = false }) {
   const [requests, setRequests] = useState([]);
   const [given, setGiven] = useState(null);
@@ -80,9 +83,12 @@ export default function PasswordResetRequests({ showEmpty = false }) {
               <code>{given.pinCode}</code></small>
           )}
           {!given.smsSent && given.phone && <>
-                <small>SMS is not set up: send the single-use code to the guest's own phone {given.phone} with the button. Do not read it out to anybody else.</small>
+                <small>SMS is not set up: send the single-use code to the guest's own phone {given.phone} with a button below. Do not read it out to anybody else.</small>
                 {given.phone && given.pinCode && (
-                  <a className="btn btn-outline btn-sm sms-button" href={pinSmsLink(given.phone, given.name, given.pinCode)}>Send code by SMS</a>
+                  <span className="send-buttons">
+                    <a className="btn btn-outline btn-sm sms-button" href={pinSmsLink(given.phone, given.name, given.pinCode)}>Send code by SMS</a>
+                    <WhatsAppButton phone={given.phone} text={pinText(given.name, given.pinCode)} />
+                  </span>
                 )}
               </>}
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setGiven(null)}>Done</button>

@@ -24,3 +24,13 @@ test('a PIN request: approve sends the code by SMS (not shown), reject is possib
   fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
   expect(auth.rejectResetRequest).toHaveBeenCalledWith(9);
 });
+
+test('without SMS set up the code can be sent by SMS or WhatsApp', async () => {
+  auth.listPasswordResetRequests.mockResolvedValue([pinRequest]);
+  auth.resetPassword.mockResolvedValue({ ok: true, type: 'PERSONAL_PIN_RESET', name: 'Nora Lind', username: 'SR-121',
+    phone: '+46 701234567', smsSent: false, pinCode: 'ABCD2345' });
+  render(<PasswordResetRequests />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve – send code' }));
+  expect(await screen.findByRole('link', { name: 'Send code by SMS' })).toHaveAttribute('href', expect.stringMatching(/^sms:\+46701234567\?body=.*ABCD2345/));
+  expect(screen.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/46701234567\?text=.*ABCD2345/));
+});

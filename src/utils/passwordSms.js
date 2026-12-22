@@ -19,3 +19,15 @@ export const passwordSmsText = (language, login, password) => (TEXT[language] ||
 /** sms: link with the number and the text (Android and iPhone both understand "?body="). */
 export const passwordSmsLink = (phone, language, login, password) =>
   `sms:${String(phone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(passwordSmsText(language, login, password))}`;
+
+/**
+ * WhatsApp link (free, phone app or WhatsApp Web): opens the chat with the text ready, the desk still presses send.
+ * wa.me wants the full international number, digits only. '' = no usable number (no country code).
+ * An Egyptian mobile typed as "+20 0100…" loses the extra 0.
+ */
+export const whatsAppLink = (phone, text) => {
+  const number = String(phone || '').trim();
+  if (!number.startsWith('+')) return '';
+  const digits = number.replace(/\D/g, '').replace(/^200(?=1\d{9}$)/, '20');
+  return digits.length < 7 ? '' : `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+};
