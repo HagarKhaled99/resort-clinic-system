@@ -34,7 +34,7 @@ import com.resortclinic.backend.user.UserRepository;
 @RestController
 public class RoomAccountController {
 
-    public record RoomPerson(String name, boolean child) {
+    public record RoomPerson(Long stayId, String name, boolean child) {
     }
 
     /**
@@ -50,7 +50,7 @@ public class RoomAccountController {
             return new RoomDto(u.getUsername().toUpperCase(), true,
                     inRoom.stream().map(GuestStay::getPatientId).filter(Objects::nonNull).toList(),
                     withNames ? inRoom.get(0).getFullName() : null,
-                    withNames ? inRoom.stream().map(s -> new RoomPerson(s.getFullName(), s.isChild())).toList() : List.of(),
+                    withNames ? inRoom.stream().map(s -> new RoomPerson(s.getId(), s.getFullName(), s.isChild())).toList() : List.of(),
                     inRoom.size(), inRoom.get(0).getArrivalDate(), u.getCheckOutDate());
         }
     }

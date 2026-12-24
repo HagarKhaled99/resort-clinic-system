@@ -76,6 +76,15 @@ public class HotelController {
         return hotel.changeDeparture(roomId, request.departureDate(), scope(jwt));
     }
 
+    /**
+     * A guest without e-mail forgot their PIN and stands at the desk: after checking the passport / ID, the reception
+     * gives a new single-use PIN code (shown once). The old PIN stops working; the room password is not touched.
+     */
+    @PostMapping("/guests/{stayId}/pin-code")
+    public HotelService.NewPinCode newPinCode(@AuthenticationPrincipal Jwt jwt, @PathVariable Long stayId) {
+        return hotel.newPinCode(stayId, scope(jwt));
+    }
+
     /** New guest / forgotten password at the desk: a new temporary room password, shown once. */
     @PostMapping("/rooms/{roomId}/password")
     public HotelService.NewPassword newRoomPassword(@AuthenticationPrincipal Jwt jwt, @PathVariable String roomId) {

@@ -200,13 +200,10 @@ class RoomGuestsTests {
     }
 
     @Test
-    void anyAdultWithThePhoneGivenToTheHotelCanAskForANewPassword() throws Exception {
+    void roomGuestsAreSentToTheEmailCodeInsteadOfARequest() throws Exception {
         checkIn(MOTHER, FATHER + "," + CHILD).andExpect(status().isOk());
         mockMvc.perform(post("/api/auth/password-reset-requests").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"Marco Bianchi\",\"phone\":\"+39 347 123 4567\",\"checkInDate\":\"%s\"}".formatted(TODAY)))
-                .andExpect(status().isAccepted()); // by his own name; the room's phone matches
-        mockMvc.perform(post("/api/auth/password-reset-requests").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"SR-121\",\"phone\":\"+39 3000000000\",\"checkInDate\":\"%s\"}".formatted(TODAY)))
-                .andExpect(status().isBadRequest());
+                        .content("{\"username\":\"Marco Bianchi\"}"))
+                .andExpect(status().isBadRequest()); // by his own name: still the room – the e-mail code, no approval
     }
 }

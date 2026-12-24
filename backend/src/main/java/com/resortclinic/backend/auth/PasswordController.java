@@ -3,7 +3,6 @@ package com.resortclinic.backend.auth;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -33,25 +32,20 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Change and reset passwords (owner: Hagar). The clinic has no e-mail server, so a reset goes through the staff:
+ * Change and reset passwords (owner: Hagar).
  *   POST /api/auth/change-password                      (logged in) {"currentPassword":"..","newPassword":".."}
- *   POST /api/auth/password-reset-requests              (no login)  {"username":"nurse"}, or for a hotel room
- *                                                       {"username":"SR-214","phone":"+49 15122334455","checkInDate":"2026-12-03"}
- *        A room guest proves who they are with the phone number they gave the hotel and the check-in date. A guest who
- *        already left cannot ask for the next guest's room: the details would not match, and a request still waiting
- *        is closed when the hotel checks the room out or in (HotelService). The reception then CALLS the number on
- *        record to give the temporary password – never a number the person typed in the request.
- *   Who resets (user decision, Dec 2026: the clinic does not handle guest accounts at all):
+ *   POST /api/auth/password-reset-requests              (no login)  {"username":"nurse"} – clinic staff and resort
+ *        employees only. Hotel guests never wait for an approval (Dec 2026): they get a code by e-mail
+ *        (ForgotPasswordController), or, without e-mail, a new password from the reception in person.
  *   GET  /api/auth/password-reset-requests              doctor: staff accounts (doctor / nurse) only
  *   POST /api/auth/password-reset-requests/{id}/reset   doctor: gives a temporary 6-digit password (shown once)
- *   GET  /api/hotel/password-requests                   hotel: guests (rooms of its own hotel; central = all) + employees
+ *   GET  /api/hotel/password-requests                   hotel: resort employees
  *   POST /api/hotel/password-requests/{id}/reset        hotel: same, for those accounts
- *   POST /api/hotel/password-requests/{id}/reject       hotel: the details did not convince the reception (closed)
- * Request types (V30): ROOM_PASSWORD_RESET (all of the above, unchanged) and PERSONAL_PIN_RESET:
+ *   POST /api/hotel/password-requests/{id}/reject       hotel: the request is closed, nothing changes
  *   POST /api/room/guests/{stayId}/identity/forgot      (room login) {"dateOfBirth":"..","document":".."} – one guest
- *        forgot their personal PIN. Only the hotel reception handles it: approving clears the old PIN and sends a
- *        single-use activation code by e-mail to that guest's own address (never the PIN, never the room password).
- *        A guest without an e-mail: the reception checks the passport / ID in person and hands the code over.
+ *        forgot their personal PIN. If the details match and an e-mail is on record, the old PIN is cleared and a
+ *        single-use code goes to that e-mail at once (no approval). Without e-mail: the reception, in person
+ *        (POST /api/hotel/guests/{stayId}/pin-code).
  */
 @RestController
 public class PasswordController {
@@ -60,7 +54,7 @@ public class PasswordController {
                                         @NotBlank @Size(min = 4, max = 64, message = "The new password needs at least 4 characters") String newPassword) {
     }
 
-    public record ResetRequestBody(@NotBlank String username, @Size(max = 30) String phone, LocalDate checkInDate) {
+    public record ResetRequestBody(@NotBlank String username) {
     }
 
     /**
@@ -106,16 +100,14 @@ public class PasswordController {
     public record Message(String message) {
     }
 
-    /** Same answer whether the account exists or not, so nobody can find out which usernames exist. */
-    static final String NO_MATCH =
-            "The phone number or check-in date does not match what the hotel saved for this room. Please check them or ask reception.";
-    static final String REQUEST_SENT = "Your request was sent. Guests and resort employees: the hotel reception calls you "
-            + "with a new password. Clinic staff: the doctor gives you a temporary password.";
-
-    static final String PIN_REQUEST_IN_PERSON = "Your request was sent to the hotel reception. No e-mail address of yours "
-            + "is on record, so please go to the reception with your passport / ID: they give you a single-use code in person.";
-    static final String PIN_REQUEST_SENT = "Your request was sent to the hotel reception. After they check it, you get a "
-            + "single-use code by e-mail – use it with \"First time? Set your PIN\".";
+    static final String REQUEST_SENT = "Your request was sent. Resort employees: the hotel reception gives you a new "
+            + "password. Clinic staff: the doctor gives you a temporary password.";
+    /** Room guests never wait for an approval: the e-mail code (ForgotPasswordController), or the desk in person. */
+    static final String ROOM_USE_EMAIL = "Hotel guests: use \"Forgot password?\" on the Patient tab – a code comes by e-mail. "
+            + "No e-mail at the hotel? Go to the reception with your passport / ID: they give you a new password at once.";
+    static final String PIN_CODE_EMAILED = "A single-use code was sent to your e-mail. Use it with \"First time? Set your PIN\".";
+    static final String PIN_AT_RECEPTION = "No e-mail of yours is on record. Please go to the hotel reception with your "
+            + "passport / ID: they give you a new single-use PIN code at once.";
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -163,17 +155,17 @@ public class PasswordController {
     @Transactional
     public Message requestReset(@Valid @RequestBody ResetRequestBody r) {
         var account = accounts.find(r.username()).filter(u -> u.canLogIn(LocalDate.now())); // empty rooms cannot be reset
-        // A room guest whose phone / check-in date do not match is told so (before: silently dropped, the guest waited
-        // for nothing). The same answer for an unknown or empty room, so nobody learns which rooms are occupied.
-        boolean guestForm = r.phone() != null || r.checkInDate() != null;
-        if (account.map(User::isRoomAccount).orElse(guestForm) && !account.map(u -> provesIdentity(u, r)).orElse(false)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, NO_MATCH);
+        if (account.map(User::isRoomAccount).orElse(false) || ROOM_ID.matcher(r.username().trim()).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ROOM_USE_EMAIL);
         }
         account.filter(u -> !requests.existsByUserIdAndStatusAndRequestType(u.getId(), PasswordResetRequest.PENDING,
                         PasswordResetRequest.ROOM_PASSWORD_RESET))
                 .ifPresent(u -> requests.save(new PasswordResetRequest(u)));
         return new Message(REQUEST_SENT);
     }
+
+    /** "SR-214", "sr214", "SR 214" – a hotel room, occupied or not. */
+    private static final java.util.regex.Pattern ROOM_ID = java.util.regex.Pattern.compile("(?i)^[a-z]{2}[- ]?\\d{2,4}$");
 
     @PostMapping("/api/room/guests/{stayId}/identity/forgot")
     @PreAuthorize("hasRole('PATIENT')")
@@ -183,10 +175,11 @@ public class PasswordController {
         User room = currentUser.require(jwt);
         if (!room.isRoomAccount()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is not a room login.");
         GuestStay guest = identity.checkForgotPin(room, stayId, r.dateOfBirth(), r.document());
-        if (!requests.existsByGuestStayIdAndStatus(guest.getId(), PasswordResetRequest.PENDING)) {
-            requests.save(PasswordResetRequest.forPin(room, guest.getId()));
-        }
-        return new Message(guest.getEmail() == null ? PIN_REQUEST_IN_PERSON : PIN_REQUEST_SENT);
+        // no approval: date of birth + passport / ID matched, and the code goes only to the e-mail saved at check-in
+        if (guest.getEmail() == null || !mail.isConfigured()) return new Message(PIN_AT_RECEPTION);
+        String code = identity.resetByReception(guest.getId());
+        mail.sendPinCode(guest.getEmail(), guest.getLanguage(), guest.getFullName(), code);
+        return new Message(PIN_CODE_EMAILED);
     }
 
     @PostMapping("/api/hotel/password-requests/{id}/reject")
@@ -283,32 +276,6 @@ public class PasswordController {
         boolean byEmail = mail.sendPassword(email, language, username, temporary);
         return new ResetResult(username, account.getFullName(), temporary, email, language, byEmail,
                 request.getRequestType(), null);
-    }
-
-    /**
-     * Staff accounts: the doctor knows them in person. Phone accounts (employees): the login IS their phone number,
-     * and the nurse calls it. Room accounts: the phone number must match the one the hotel gave at check-in, and
-     * the check-in date too (one day either way – guests arriving after midnight).
-     */
-    private boolean provesIdentity(User account, ResetRequestBody r) {
-        if (!account.isRoomAccount()) return true;
-        if (r.checkInDate() == null) return false;
-        // any adult in the room with a phone given to the hotel (several guests may share the room)
-        return stays.inRoom(account).stream()
-                .filter(s -> s.getPhone() != null && samePhone(s.getPhone(), r.phone()))
-                .anyMatch(s -> Math.abs(ChronoUnit.DAYS.between(s.getArrivalDate(), r.checkInDate())) <= 1);
-    }
-
-    /** "+49 151 2233 4455", "0049151…" and "0151 22334455" are the same phone: the last 9 digits are compared. */
-    static boolean samePhone(String onRecord, String typed) {
-        String a = lastDigits(onRecord);
-        String b = lastDigits(typed);
-        return a.length() >= 7 && a.equals(b);
-    }
-
-    private static String lastDigits(String phone) {
-        String digits = phone == null ? "" : phone.replaceAll("\\D", "");
-        return digits.length() > 9 ? digits.substring(digits.length() - 9) : digits;
     }
 
     /** The doctor resets the clinic staff (doctor / nurse) – the hotel resets everything else. */

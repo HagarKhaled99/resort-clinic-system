@@ -57,6 +57,12 @@ public class HotelService {
     private final StayService stays;
     private final RoomGuestService roomGuests;
     private final com.resortclinic.backend.mail.EmailSender mail;
+    private com.resortclinic.backend.stay.RoomIdentityService roomIdentity;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setRoomIdentity(@org.springframework.context.annotation.Lazy com.resortclinic.backend.stay.RoomIdentityService roomIdentity) {
+        this.roomIdentity = roomIdentity;
+    }
     private final com.resortclinic.backend.patient.PatientIdentityService identity;
 
     public HotelService(UserRepository users, PatientRepository patients, PasswordEncoder passwordEncoder,
@@ -280,6 +286,20 @@ public class HotelService {
         String language = main == null ? null : main.getLanguage();
         return new NewPassword(login, room.getFullName(), password, email, language,
                 mail.sendPassword(email, language, login, password));
+    }
+
+    public record NewPinCode(String roomId, String guestName, String code) {
+    }
+
+    /** In person at the desk (see HotelController): a guest of a room of this hotel, staying now. */
+    @Transactional
+    public NewPinCode newPinCode(Long stayId, String scope) {
+        User room = users.findAll().stream().filter(User::isRoomAccount)
+                .filter(u -> stays.inRoom(u).stream().anyMatch(s -> s.getId().equals(stayId)))
+                .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This guest is not staying here now."));
+        requireOwnHotel(room.getUsername(), scope);
+        GuestStay guest = stays.inRoom(room).stream().filter(s -> s.getId().equals(stayId)).findFirst().orElseThrow();
+        return new NewPinCode(room.getUsername().toUpperCase(), guest.getFullName(), roomIdentity.resetByReception(stayId));
     }
 
     /** email: of the guest it was sent to (null = no e-mail on record); emailSent: false = the desk gives it in person. */
