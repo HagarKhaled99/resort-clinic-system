@@ -21,6 +21,7 @@ import {
   LEGEND, addDaysISO, buildSchedule, clinicDay, clinicPeriods, closedBands, daysOf, firstToOpen, inClinicHours, layoutDay,
   nowPosition, toMinutes, visibleHours,
 } from './schedule';
+import EmergencyAlerts from '../../components/EmergencyAlerts/EmergencyAlerts';
 import './Dashboard.css';
 
 const greeting = (now) => {
@@ -260,6 +261,9 @@ function Dashboard() {
           )}
         </div>
       </section>
+
+      {/* the doctor's phone rings for every new emergency (push), also when locked */}
+      {doctor && <EmergencyAlerts />}
 
       {/* "Forgot password" requests – only shown when one is waiting */}
       <PasswordResetRequests />
