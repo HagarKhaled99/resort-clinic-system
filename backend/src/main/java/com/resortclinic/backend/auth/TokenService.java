@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import com.resortclinic.backend.user.Role;
 import com.resortclinic.backend.user.User;
 
 /** Creates the signed JWT token that the frontend sends with every request. */
@@ -20,19 +21,32 @@ public class TokenService {
 
     private final JwtEncoder encoder;
     private final long expirationMinutes;
+    private final long rememberDays;
 
     public TokenService(JwtEncoder encoder,
-                        @Value("${app.jwt.expiration-minutes:480}") long expirationMinutes) {
+                        @Value("${app.jwt.expiration-minutes:480}") long expirationMinutes,
+                        @Value("${app.jwt.remember-days:30}") long rememberDays) {
         this.encoder = encoder;
         this.expirationMinutes = expirationMinutes;
+        this.rememberDays = rememberDays;
     }
 
     public String createToken(User user) {
+        return createToken(user, false);
+    }
+
+    /**
+     * remember = "Keep me signed in": a long session (30 days) for the doctor and the nurse only, so an emergency
+     * alert on their own phone never waits for a login. Room logins and hotel desks always get the normal 8 hours.
+     */
+    public String createToken(User user, boolean remember) {
         Instant now = Instant.now();
+        boolean longSession = remember && (user.getRole() == Role.DOCTOR || user.getRole() == Role.NURSE);
+        long minutes = longSession ? rememberDays * 24 * 60 : expirationMinutes;
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("resort-clinic")
                 .issuedAt(now)
-                .expiresAt(now.plus(expirationMinutes, ChronoUnit.MINUTES))
+                .expiresAt(now.plus(minutes, ChronoUnit.MINUTES))
                 .subject(user.getUsername())
                 .claim("name", user.getFullName())
                 .claim("roles", List.of(user.getRole().name()))

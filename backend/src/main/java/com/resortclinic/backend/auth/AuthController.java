@@ -81,7 +81,7 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                     "This account is not a " + request.role().name().toLowerCase() + " account.");
         }
-        return new LoginResponse(tokenService.createToken(user), UserDto.from(user));
+        return new LoginResponse(tokenService.createToken(user, Boolean.TRUE.equals(request.remember())), UserDto.from(user));
     }
 
     /** GET /api/auth/me  (needs "Authorization: Bearer <token>") */
