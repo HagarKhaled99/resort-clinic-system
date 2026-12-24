@@ -50,6 +50,7 @@ public class HotelService {
     public static final String STAFF_HOUSING = "Staff housing";
 
     private final UserRepository users;
+    @org.springframework.beans.factory.annotation.Autowired private com.resortclinic.backend.auth.DemoAccounts demo; // the login-page demo logins stay as they are
     private final PatientRepository patients;
     private final PasswordEncoder passwordEncoder;
 
@@ -275,6 +276,7 @@ public class HotelService {
     @Transactional
     public NewPassword newRoomPassword(String roomId, String scope) {
         User room = room(roomId, scope);
+        demo.requireChangeable(room);
         if (!room.canLogIn(LocalDate.now()) || stays.inRoom(room).isEmpty()) throw conflict("Room " + roomId.toUpperCase() + " is empty.");
         String password = newPassword();
         room.changePassword(passwordEncoder.encode(password), true);

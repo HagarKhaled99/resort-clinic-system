@@ -59,6 +59,7 @@ public class ForgotPasswordController {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    @org.springframework.beans.factory.annotation.Autowired private DemoAccounts demo; // the login-page demo logins stay as they are
     private final AccountFinder accounts;
     private final StayService stays;
     private final LoginCodeRepository codes;
@@ -84,6 +85,7 @@ public class ForgotPasswordController {
         LocalDateTime now = LocalDateTime.now();
         User room = room(r.roomId());
         if (room == null) return new Message(CODE_SENT);
+        demo.requireChangeable(room);
         List<GuestStay> inRoom = stays.inRoom(room);
         GuestStay guest = inRoom.stream().filter(s -> RoomIdentityService.detailsMatch(s, r.dateOfBirth(), r.document()))
                 .findFirst().orElse(null);
@@ -110,6 +112,7 @@ public class ForgotPasswordController {
             code.wrongTry();
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, WRONG_CODE);
         }
+        demo.requireChangeable(room);
         code.use(now);
         room.changePassword(passwordEncoder.encode(r.newPassword()), false);
         users.save(room);

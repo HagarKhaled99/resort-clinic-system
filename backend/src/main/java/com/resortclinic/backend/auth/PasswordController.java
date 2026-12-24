@@ -111,6 +111,7 @@ public class PasswordController {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
+    @org.springframework.beans.factory.annotation.Autowired private DemoAccounts demo; // the login-page demo logins stay as they are
     private final PasswordResetRequestRepository requests;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUser;
@@ -139,6 +140,7 @@ public class PasswordController {
     @Transactional
     public UserDto changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest r) {
         User me = currentUser.require(jwt);
+        demo.requireChangeable(me);
         if (!passwordEncoder.matches(r.currentPassword(), me.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The current password is not correct.");
         }
@@ -245,6 +247,7 @@ public class PasswordController {
             return new ResetResult(account.getUsername().toUpperCase(), guest.getFullName(), null, to,
                     guest.getLanguage(), sent, request.getRequestType(), sent ? null : code);
         }
+        demo.requireChangeable(account);
         String temporary = String.format("%06d", RANDOM.nextInt(1_000_000));
         account.changePassword(passwordEncoder.encode(temporary), true);
         users.save(account);
