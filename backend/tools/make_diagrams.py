@@ -414,7 +414,26 @@ def eer():
     d.attr('request_id', 1010, 150, prr, 'key')
     d.attr('status', 1140, 140, prr)
     d.attr('requested_at', 1270, 175, prr)
-    d.attr('resolved_at', 1270, 305, prr)
+    d.attr('resolved_at', 1340, 245, prr)
+
+    # one-time e-mail codes (forgot password / PIN, V36)
+    code = d.entity('LOGIN CODE', 1100, 375, 150, 46)
+    r_code = d.rel('gets code', 850, 300)
+    d.line(user, r_code, card=[('1', -0.5)])
+    d.line(r_code, code, double=True, card=[('N', 0.5)])
+    d.attr('code_id', 975, 315, code, 'key')
+    d.attr('code_hash', 1235, 315, code)
+    d.attr('expires_at', 1275, 395, code)
+    d.attr('attempts', 960, 405, code)
+    d.attr('used_at', 1170, 418, code)
+
+    # doctor's phones for emergency push alarms (V37)
+    push = d.entity('PUSH SUBSCRIPTION', 260, 770, 170, 46)
+    r_push = d.rel('rings', 200, 650, 90, 46)
+    d.line(doctor, r_push, card=[('1', -0.5)])
+    d.line(r_push, push, card=[('N', 0.5)])
+    d.attr('endpoint', 190, 855, push)
+    d.attr('created_at', 335, 855, push)
 
     # PATIENT + specialisation by patient_type
     pat = d.entity('PATIENT', 1350, 820, 160, 56)
@@ -452,6 +471,7 @@ def eer():
     d.attr('room', 430, 1080, stay)
     d.attr('arrival_date', 640, 1120, stay)
     d.attr('planned_departure', 790, 1065, stay, w=150)
+    d.attr('email', 470, 1150, stay)
     r_hosts = d.rel('hosts', 600, 760)
     d.line(room, r_hosts, card=[('1', -0.4)])
     d.line(r_hosts, stay, double=True, card=[('N', 0.5)])
@@ -585,7 +605,7 @@ def eer():
 
 # ================================================================== USE CASE
 def use_case():
-    d = D(1900, 1560)
+    d = D(1900, 1680)
     d.box(300, 60, 1300, 1330, 'GuestCare – Resort Clinic Information System', fill='#ffffff', size=16)
     visitor = d.actor('Visitor\n(not signed in)', 150, 230)
     patient = d.actor('Patient\n(room guest / employee)', 150, 600)
@@ -595,12 +615,14 @@ def use_case():
     doctor = d.actor('Doctor', 1760, 820)
     gemini = d.actor('Google Gemini AI', 880, 1475, system=True)
     azure = d.actor('Azure Translator', 1180, 1475, system=True)
-    sms = d.actor('SMS gateway (Twilio)', 560, 1475, system=True)
+    mail = d.actor('E-mail service (Brevo)', 560, 1475, system=True)
+    push = d.actor('Web Push service', 1500, 1475, system=True)
     d.line(patient, visitor, end='triangle')
 
     L = 560
-    for text, y in (('View clinic opening hours', 200), ('Request a password reset', 280)):
-        d.line(visitor, d.usecase(text, L, y))
+    d.line(visitor, d.usecase('View clinic opening hours', L, 200))
+    reset = d.usecase('Reset password / PIN with an e-mail code', L, 280)
+    d.line(visitor, reset)
     emerg = d.usecase('Report an emergency', 940, 130, shared=True)
     d.line(visitor, emerg, pts=[(400, 130)])
     pu = {}
@@ -610,7 +632,7 @@ def use_case():
         pu[key] = d.usecase(text, L, y)
         d.line(patient, pu[key])
     hu = {}
-    for key, text, y in (('in', 'Check guests in / out (opens the room login)', 930), ('pw', 'Give a new room password', 1000),
+    for key, text, y in (('in', 'Check guests in / out (opens the room login)', 930), ('pw', 'Give a new password / PIN code in person', 1000),
                          ('emp', 'Register a resort employee', 1070), ('stats', 'View room statistics', 1140)):
         hu[key] = d.usecase(text, L, y, w=250)
         d.line(hotel, hu[key])
@@ -630,7 +652,7 @@ def use_case():
     d_only = {}
     for key, text, y in (('visit', 'Record a visit: diagnosis and prescription', 730), ('ans', 'Answer an emergency report', 800),
                          ('rep', 'View monthly statistics and print the report', 870), ('hours', 'Set clinic hours', 940),
-                         ('reset', 'Resolve password reset requests', 1010)):
+                         ('reset', 'Resolve staff password requests', 1010)):
         d_only[key] = d.usecase(text, R, y, w=250)
         d.line(doctor, d_only[key])
     d.line(nurse, n_only)
@@ -648,14 +670,16 @@ def use_case():
     d.line(shared['scan'], gemini, pts=[(1080, 490), (1080, 1400)])
     d.line(shared['sila'], gemini, pts=[(1120, 560), (1120, 1420), (900, 1420)])
     d.line(shared['sila'], azure, pts=[(1160, 575), (1160, 1440)])
-    d.line(hu['in'], sms, pts=[(710, 930), (710, 1440), (580, 1440)])
+    d.line(hu['in'], mail, pts=[(710, 930), (710, 1440), (580, 1440)])
+    d.line(d_only['ans'], push, pts=[(1500, 800)])
+    d.line(reset, mail, pts=[(740, 280), (740, 1455), (585, 1455)])
 
     d.note(['Notes',
             'Green = shared by the Doctor and the Nurse (Report an emergency: Visitor, Patient, Nurse).',
             'Hollow arrow = generalisation: a Patient can do everything a Visitor can.',
             'Grey actors are external systems or a scheduled job.',
             'A room login is shared by everybody in the room; the person is chosen in the portal.'],
-           1300, 1440, 580, 95)
+           1300, 1560, 580, 95)
     return d
 
 
@@ -686,7 +710,7 @@ def class_diagram():
         '- id: Long', '- patientId: Long', '- roomAccountId: Long', '- fullName: String', '- dateOfBirth: LocalDate',
         '- sex: String', '- nationality: String', '- phone: String', '- passportNumber: String', '- language: String',
         '- mainGuest: boolean', '- guardianStayId: Long', '- room: String', '- hotel: String', '- arrivalDate: LocalDate',
-        '- plannedDeparture: LocalDate', '- checkedInAt: LocalDateTime', '- checkedOutAt: LocalDateTime',
+        '- plannedDeparture: LocalDate', '- email: String', '- checkedInAt: LocalDateTime', '- checkedOutAt: LocalDateTime',
         '- checkOutType: CheckOutType'], [
         '+ isChild(): boolean', '+ linkPatient(patientId): void', '+ checkOut(when, automatic): void',
         '+ changePlannedDeparture(day): void'])
@@ -696,6 +720,12 @@ def class_diagram():
         '- reporterPatientId: Long', '- status: Status', '- doctorAdvice: String', '- declinedBy: Long',
         '- createdAt: LocalDateTime', '- acknowledgedAt: LocalDateTime', '- onTheWayAt: LocalDateTime',
         '- completedAt: LocalDateTime'], ['+ decline(doctorId, advice): void', '+ advance(userId): void'])
+    d.klass('LoginCode', 1630, 820, 330, [
+        '- id: Long', '- userId: Long', '- guestStayId: Long', '- codeHash: String', '- expiresAt: LocalDateTime',
+        '- attempts: int', '- usedAt: LocalDateTime'], ['+ isUsable(now): boolean', '+ wrongTry(): void', '+ use(now): void'])
+    d.klass('PushSubscription', 2100, 820, 340, [
+        '- id: Long', '- userId: Long (doctor)', '- endpoint: String', '- p256dh: String', '- auth: String',
+        '- createdAt: LocalDateTime'], [])
     intake = d.klass('IntakeForm', 2100, 90, 340, [
         '- id: Long', '- patientId: Long', '- language: String', '- answers: String (JSON)', '- signedDate: LocalDate',
         '- enteredBy: Long', '- submittedByPatient: boolean', '- verifiedBy: Long', '- verifiedAt: LocalDateTime',
@@ -783,10 +813,10 @@ def pipeline():
     stages = [
         ('1. Requirements', 'Clinic interviews, TA feedback,\nSRS (FR / NFR), Scrum backlog', '#fde9d9', '#e6b8a2'),
         ('2. Design', 'EER, use case and class diagrams,\nUI prototypes, privacy rules', '#fff2cc', '#d6b656'),
-        ('3. Database', 'PostgreSQL schema via Flyway\nmigrations V1–V27, synthetic demo data', '#dae8fc', '#6c8ebf'),
+        ('3. Database', 'PostgreSQL schema via Flyway\nmigrations V1–V37, synthetic demo data', '#dae8fc', '#6c8ebf'),
         ('4. Backend API', 'Spring Boot 4 / Java 21 REST API,\nJWT + BCrypt, role checks, JPA', '#d5e8d4', '#82b366'),
         ('5. Frontend', 'React 19 SPA: staff pages, hotel desk,\nphone-style patient portal, 6 languages', '#e1d5e7', '#9673a6'),
-        ('6. AI & integrations', 'Gemini AI, Azure Translator, SMS;\nrule-based decision support (NEWS2,\nmedication safety, outbreak alerts)', '#f8cecc', '#b85450'),
+        ('6. AI & integrations', 'Gemini AI, Azure Translator,\ne-mail (Brevo), Web Push;\nrule-based decision support (NEWS2,\nmedication safety, outbreak alerts)', '#f8cecc', '#b85450'),
         ('7. Testing & CI', 'JUnit + MockMvc, Jest + RTL,\nGitHub Actions on every pull request', '#d0e0e3', '#5b9aa0'),
         ('8. Deployment', 'Docker → Render (API), Vercel (web),\nNeon (managed PostgreSQL)', '#e6f2e6', '#4d8f4d'),
         ('9. Clinical feedback', 'Demo to clinic staff, fixes per sprint,\nnew requirements back to step 1', '#f5f5f5', '#666666'),
@@ -936,7 +966,8 @@ def seq_emergency():
         'GuestCare – Sequence diagram: an emergency report goes straight to the doctor',
         'The portal first shows "Call the doctor" with the phone number; the written report is optional. Nurses see reports but do not triage them.',
         [('g', 'Guest', 'actor'), ('ui', 'Patient portal (React)', 'obj'), ('api', 'EmergencyController', 'obj'),
-         ('db', 'PostgreSQL', 'obj'), ('app', 'Staff app (alarm)', 'obj'), ('doc', 'Doctor', 'actor')],
+         ('db', 'PostgreSQL', 'obj'), ('push', 'Push service (browser)', 'obj'), ('app', 'Staff app (alarm)', 'obj'),
+         ('doc', 'Doctor', 'actor')],
         [('m', 'g', 'ui', 'press "Emergency"'),
          ('r', 'ui', 'g', '"Call the doctor first" + phone button'),
          ('opt', '[the guest also writes a report]'),
@@ -946,7 +977,9 @@ def seq_emergency():
          ('m', 'api', 'db', 'INSERT emergency_alert (status SENT)'),
          ('r', 'api', 'ui', '201 Created'),
          ('end',),
-         ('loop', '[every 5 seconds]'),
+         ('m', 'api', 'push', 'Web Push to every doctor phone (VAPID)'),
+         ('r', 'push', 'doc', 'phone rings + "Emergency" notification, even if the app is closed'),
+         ('loop', '[app open: every 5 seconds]'),
          ('m', 'app', 'api', 'GET /api/emergencies/active'),
          ('r', 'api', 'app', 'active alerts'),
          ('end',),
@@ -963,7 +996,7 @@ def seq_emergency():
          ('m', 'ui', 'api', 'GET /api/emergencies/mine'),
          ('r', 'api', 'ui', 'status or the doctor\'s advice'),
          ('r', 'ui', 'g', 'shows the status')],
-        source='Source: EmergencyController, EmergencyAlert (statuses), Flyway V19, Layout.js (5-second refresh)')
+        gap=225, source='Source: EmergencyController, PushService + WebPush (Flyway V37), public/sw.js, Layout.js (5-second refresh)')
 
 
 def seq_visit():
