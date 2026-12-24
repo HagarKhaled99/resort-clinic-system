@@ -1037,6 +1037,56 @@ def seq_visit():
         source='Source: EncounterService.create (@Transactional), MedicationService.dispense, FollowUpService.createFromEncounter')
 
 
+def seq_session():
+    return sequence(
+        'GuestCare – Sequence diagram: a guest\'s whole session, from login to logout',
+        'Example feature: viewing the visit reports. The room login is shared, so the guest also picks who they are and enters a PIN.',
+        [('g', 'Guest', 'actor'), ('ui', 'Patient portal (React)', 'obj'), ('api', 'REST API + Spring Security', 'obj'),
+         ('auth', 'AuthController + TokenService', 'obj'), ('svc', 'RoomIdentityService,\nEncounterController', 'obj'),
+         ('db', 'PostgreSQL', 'obj'), ('mail', 'E-mail (Brevo)', 'obj')],
+        [('m', 'g', 'ui', 'Patient tab: room number + password'),
+         ('m', 'ui', 'api', 'POST /api/auth/login'),
+         ('m', 'api', 'auth', 'login(username, password)'),
+         ('m', 'auth', 'db', 'find the room account, check the BCrypt hash'),
+         ('r', 'db', 'auth', 'user (role PATIENT, room still open?)'),
+         ('alt', '[wrong password or the room is checked out]'),
+         ('r', 'auth', 'ui', '401 "wrong username or password"'),
+         ('opt', '[the guest presses "Forgot password?"]'),
+         ('m', 'ui', 'api', 'POST /api/auth/forgot-password {room, date of birth, passport}'),
+         ('m', 'api', 'mail', 'details match a guest with an e-mail: send a 6-digit code'),
+         ('r', 'mail', 'g', 'code (10 minutes, single use)'),
+         ('m', 'ui', 'api', 'POST /api/auth/forgot-password/confirm {code, new password}'),
+         ('end',),
+         ('else', '[correct]'),
+         ('s', 'auth', 'createToken(user): JWT, HS256, 8 hours'),
+         ('r', 'auth', 'ui', '200 OK {token, role, mustChangePassword}'),
+         ('s', 'ui', 'keep the token in sessionStorage'),
+         ('end',),
+         ('opt', '[first login with the password from the reception]'),
+         ('m', 'ui', 'api', 'POST /api/auth/change-password  (JWT)'),
+         ('end',),
+         ('m', 'ui', 'api', 'GET /api/room/guests  (JWT)'),
+         ('r', 'api', 'ui', 'people in this room'),
+         ('m', 'g', 'ui', 'choose a person, type the PIN'),
+         ('m', 'ui', 'api', 'POST /api/room/guests/{stayId}/identity {pin}'),
+         ('m', 'api', 'svc', 'verify(room, stayId, pin)'),
+         ('m', 'svc', 'db', 'PIN hash, wrong tries (locked after 5)'),
+         ('r', 'svc', 'ui', 'OK – this person is now acting'),
+         ('m', 'g', 'ui', 'open "My visits and reports"'),
+         ('m', 'ui', 'api', 'GET /api/patients/me/visit-reports  (JWT + X-Patient-Id)'),
+         ('s', 'api', 'token valid? role PATIENT? person belongs to this room?'),
+         ('m', 'api', 'svc', 'visit reports of this patient only'),
+         ('m', 'svc', 'db', 'SELECT encounters, prescriptions'),
+         ('r', 'svc', 'ui', '200 OK  list of reports'),
+         ('r', 'ui', 'g', 'shows the visits, diagnosis and medicines'),
+         ('m', 'g', 'ui', 'press "Log out"'),
+         ('s', 'ui', 'delete the token and the chosen person'),
+         ('r', 'ui', 'g', 'back to the login page'),
+         ('n', 'ui', 'db', 'JWT is stateless: an old token stops working after 8 hours, and at check-out the room login is closed')],
+        gap=230,
+        source='Source: AuthController, TokenService, ForgotPasswordController (V36), RoomPortalController, RoomIdentityService, EncounterController, utils/auth.js')
+
+
 # ================================================================== UML ACTIVITY DIAGRAM
 def activity():
     lanes = [('Hotel reception', '#fde9d9'), ('Guest (patient portal)', '#e1d5e7'), ('Nurse', '#d5e8d4'), ('Doctor', '#dae8fc')]
@@ -1119,5 +1169,6 @@ if __name__ == '__main__':
         write(seq_booking(), 'guestcare-sequence-booking')
         write(seq_emergency(), 'guestcare-sequence-emergency')
         write(seq_visit(), 'guestcare-sequence-visit-prescription')
+        write(seq_session(), 'guestcare-sequence-patient-session')
     if 'activity' in which:
         write(activity(), 'guestcare-activity-checkin-to-visit')
