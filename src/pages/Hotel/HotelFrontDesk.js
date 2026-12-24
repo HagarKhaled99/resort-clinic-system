@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getCurrentUser, listPasswordResetRequests, login, logout, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import {
   HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword, hotelNewPinCode,
@@ -115,6 +115,7 @@ function HotelLogin({ onDone }) {
   return (
     <div className="hd-page hd-login-page">
       <form className="card hd-login" onSubmit={submit}>
+        <Link to="/login" className="hd-back">← Back to the main sign-in</Link>
         <h2><KeyIcon size={20} /> Hotel front desk</h2>
         <p>Sign in with the hotel's account. When the reception checks a guest in here, the guest's room login for the
           clinic opens automatically.</p>
@@ -122,7 +123,7 @@ function HotelLogin({ onDone }) {
         <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
         {error && <p className="hd-msg error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary">Sign in</button>
-        <p className="hd-hint">Demo: <code>sunrise</code>, <code>coralbay</code>, <code>desertrose</code> (one hotel each) or <code>hotel</code> (all) / <code>1234</code> · <Link to="/login">Clinic login</Link></p>
+        <p className="hd-hint">Demo: <code>sunrise</code>, <code>coralbay</code>, <code>desertrose</code> (one hotel each) or <code>hotel</code> (all) / <code>1234</code></p>
       </form>
     </div>
   );
@@ -136,6 +137,7 @@ function HotelLogin({ onDone }) {
  */
 function HotelFrontDesk() {
   const [user, setUser] = useState(getCurrentUser);
+  const navigate = useNavigate();
   const [rooms, setRooms] = useState([]);
   const [guest, setGuest] = useState(emptyPerson);
   const [companions, setCompanions] = useState([]); // everybody else in the room (partner, children…)
@@ -250,7 +252,7 @@ function HotelFrontDesk() {
             {HOTEL_LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
           </select>
         </label>
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => { logout(); setUser(null); }}>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => { logout(); setUser(null); navigate('/login'); }}>
           <LogoutIcon size={16} /> {t.signOut}
         </button>
       </header>
