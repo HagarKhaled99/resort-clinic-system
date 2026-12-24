@@ -108,7 +108,7 @@ export async function hotelRooms() {
  * use the clinic (roomGuests.js). A guest the clinic already knows is linked at once.
  * Returns { ok, roomId, hotel, guestName, guests, knownToClinic, checkOutDate, temporaryPassword? }.
  */
-export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate, departureDate, password = '' }) {
+export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate, departureDate, password = '', email = '' }) {
   const id = normalRoom(roomId);
   const today = localISO();
   const people = [guest, ...companions];
@@ -141,7 +141,7 @@ export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate
       method: 'POST',
       body: {
         roomId: id, guest: personToApi(guest), companions: companions.map(personToApi), arrivalDate, departureDate,
-        password: password || null,
+        password: password || null, email: email.trim() || null,
       },
     }));
   }
@@ -247,7 +247,7 @@ export async function hotelNewRoomPassword(roomId) {
   setMustChange(id, true);
   const main = guestsInRoom(id).find((s) => s.mainGuest && s.phone) || guestsInRoom(id).find((s) => s.phone);
   return { ok: true, roomId: id, guestName: room.guestName, temporaryPassword: room.password,
-    phone: main?.phone || null, language: main?.language || null, smsSent: false };
+    email: main?.email || null, language: main?.language || null, emailSent: false };
 }
 
 /**

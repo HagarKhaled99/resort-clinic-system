@@ -297,9 +297,7 @@
 .hd-check { display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; color: var(--ink-muted); align-self: end; }
 .hd-check input { width: auto; margin: 0; }
 
-/* "Send by SMS" next to a temporary password */
-.hd-sms { display: block; margin-top: 8px; }
-.send-buttons { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-.sms-button { text-decoration: none; }
-.sms-sent { color: var(--palm-ink); font-weight: 600; }
-.sms-none { color: var(--ink-muted); font-size: 13px; }
+/* "Sent by e-mail" next to a temporary password */
+.hd-mail { display: block; margin-top: 8px; }
+.email-sent { color: var(--palm-ink); font-weight: 600; }
+.email-none { color: var(--ink-muted); font-size: 13px; }
