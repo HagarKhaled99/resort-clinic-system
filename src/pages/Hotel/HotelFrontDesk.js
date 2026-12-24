@@ -45,13 +45,18 @@ function useWaitingRequests(active) {
 }
 
 /** Name, date of birth, sex, nationality, phone, language – the same for a guest and an employee. */
-function PersonFields({ person, onChange, idPrefix, phoneRequired = false }) {
+function PersonFields({ person, onChange, idPrefix, phoneRequired = false, withEmail = false }) {
   const set = (e) => onChange({ ...person, [e.target.name]: e.target.value });
   return (
     <>
       <label className="hd-wide">Full name (as in the passport)
         <input name="name" value={person.name} onChange={set} id={`${idPrefix}-name`} autoComplete="off" required />
       </label>
+      {withEmail && (
+        <label className="hd-wide">E-mail (optional – for their own PIN codes; without it they go to a family member's)
+          <input type="email" name="email" value={person.email || ''} onChange={set} autoComplete="off" maxLength={120} />
+        </label>
+      )}
       {person.noPassport ? (
         <label>Why no passport / ID?
           <input name="noPassportReason" value={person.noPassportReason || ''} onChange={set} required maxLength={200}
@@ -309,7 +314,7 @@ function HotelFrontDesk() {
                     {isChildOn(c.dateOfBirth, stay.arrivalDate) && <span className="badge badge-info">{t.child}</span>}
                   </legend>
                   <div className="hd-form">
-                    <PersonFields person={c} idPrefix={`companion-${i}`}
+                    <PersonFields person={c} idPrefix={`companion-${i}`} withEmail={!isChildOn(c.dateOfBirth, stay.arrivalDate)}
                                   onChange={(p) => setCompanions(companions.map((x, j) => (j === i ? p : x)))} />
                   </div>
                   <button type="button" className="btn btn-outline btn-sm" aria-label={`${t.removePerson} ${t.person} ${i + 2}`}

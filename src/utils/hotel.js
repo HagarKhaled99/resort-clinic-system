@@ -56,6 +56,7 @@ const personToApi = (p) => ({
   fullName: p.name, dateOfBirth: p.dateOfBirth, sex: String(p.gender || '').toUpperCase(), nationality: p.nationality,
   phone: p.phone || null, address: p.address || null, language: p.language || null, passportNumber: p.noPassport ? null : p.passport?.trim() || null,
   noPassportReason: p.noPassport ? p.noPassportReason?.trim() || null : null,
+  email: p.email?.trim() || null, // optional: own PIN codes; without it they go to a family member's e-mail
 });
 
 function checkPerson(p, phoneRequired = false) {
