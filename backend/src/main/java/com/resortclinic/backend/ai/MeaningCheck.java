@@ -23,7 +23,7 @@ final class MeaningCheck {
     private static final Map<String, Set<String>> NEGATIONS = Map.of(
             "en", Set.of("not", "no", "never", "don't", "dont", "doesn't", "doesnt", "didn't", "didnt", "isn't", "haven't",
                     "hasn't", "can't", "cannot", "won't", "without", "none", "nothing", "neither", "nor"),
-            "ar", Set.of("لا", "ليس", "ليست", "لست", "لم", "لن", "ما", "بدون", "غير", "مش", "ماعنديش"),
+            "ar", Set.of("لا", "ليس", "ليست", "لست", "لم", "لن", "ما", "بدون", "غير", "مش", "ماعنديش", "معنديش", "مفيش", "مافيش"),
             "de", Set.of("nicht", "kein", "keine", "keinen", "keinem", "keiner", "nie", "niemals", "ohne", "nichts", "weder"),
             "it", Set.of("non", "mai", "nessun", "nessuna", "nessuno", "senza", "niente", "nulla", "né"),
             "ru", Set.of("не", "нет", "никогда", "без", "ни", "ничего", "никаких"),
@@ -50,7 +50,9 @@ final class MeaningCheck {
 
     static boolean negative(String text, String language) {
         Set<String> list = NEGATIONS.getOrDefault(language, Set.of());
-        return words(text).stream().anyMatch(list::contains);
+        // Arabic "ما" is also "what": in a question ("ما الأمر؟" = what is the matter?) it is no negation
+        boolean question = String.valueOf(text).contains("؟") || String.valueOf(text).contains("?");
+        return words(text).stream().anyMatch(w -> list.contains(w) && !("ar".equals(language) && question && w.equals("ما")));
     }
 
     /** Warnings for the doctor (empty = nothing to check). backTranslation is in the language of the original. */
