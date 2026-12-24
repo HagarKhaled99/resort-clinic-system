@@ -27,7 +27,7 @@ describe('IdentityGate (G2: personal PIN inside a shared room login)', () => {
     fireEvent.change(screen.getByLabelText('Personal PIN'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'Show my information' }));
     expect(await screen.findByText('Set your personal PIN')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Code from the reception or SMS'), { target: { value: 'K7PX2MQA' } });
+    fireEvent.change(screen.getByLabelText('Code from the reception or e-mail'), { target: { value: 'K7PX2MQA' } });
     fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1977-12-01' } });
     fireEvent.change(screen.getByLabelText('Passport / ID number (or phone number)'), { target: { value: 'SE7712001' } });
     fireEvent.change(screen.getByLabelText('New PIN (4–8 digits)'), { target: { value: '4826' } });
@@ -61,6 +61,6 @@ describe('IdentityGate (G2: personal PIN inside a shared room login)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
     await waitFor(() => expect(roomGuests.forgotPin).toHaveBeenCalledWith(7, { dateOfBirth: '1977-12-01', document: 'SE7712001' }));
     expect(await screen.findByText(/When the reception approves it/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Code from the reception or SMS')).toBeInTheDocument();
+    expect(screen.getByLabelText('Code from the reception or e-mail')).toBeInTheDocument();
   });
 });
