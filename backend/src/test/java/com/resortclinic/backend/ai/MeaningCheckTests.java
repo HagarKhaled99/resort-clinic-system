@@ -20,6 +20,15 @@ class MeaningCheckTests {
     }
 
     @Test
+    void arabicMaInAQuestionMeansWhatNotNot() {
+        // the doctor's Egyptian "إزيك عامل ايه خير" came back as "كيف حالك، ما الأمر؟" – no negation in either
+        assertThat(MeaningCheck.check("إزيك عامل ايه خير", "ar", "en", "How are you doing, what's the matter?",
+                "كيف حالك، ما الأمر؟")).isEmpty();
+        assertThat(MeaningCheck.negative("ما عندي سكر", "ar")).isTrue();   // "I do not have diabetes"
+        assertThat(MeaningCheck.negative("معنديش حساسية", "ar")).isTrue(); // Egyptian: "I have no allergy"
+    }
+
+    @Test
     void aMedicineNameMustStayTheSame() {
         assertThat(MeaningCheck.check("I am allergic to amoxicillin", "en", "it", "Sono allergico all'amoxicillina",
                 "I am allergic to amoxicillin")).isEmpty(); // Italian spelling is fine
