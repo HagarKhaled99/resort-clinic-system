@@ -53,7 +53,11 @@ public class EmergencyController {
 
     private final PatientRepository patients;
 
-    public EmergencyController(EmergencyAlertRepository alerts, CurrentUserService currentUser, PatientRepository patients) {
+    private final com.resortclinic.backend.push.PushService push;
+
+    public EmergencyController(EmergencyAlertRepository alerts, CurrentUserService currentUser, PatientRepository patients,
+                               com.resortclinic.backend.push.PushService push) {
+        this.push = push;
         this.alerts = alerts;
         this.patients = patients;
         this.currentUser = currentUser;
@@ -77,15 +81,22 @@ public class EmergencyController {
                 patientId = null;
             }
         }
-        return AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
-                r.description(), r.phone(), r.photo(), me.getId(), role, patientId, name)));
+        return ring(AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
+                r.description(), r.phone(), r.photo(), me.getId(), role, patientId, name))));
     }
 
     @PostMapping("/public")
     @ResponseStatus(HttpStatus.CREATED)
     public AlertDto reportAsGuest(@Valid @RequestBody ReportRequest r) {
-        return AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
-                r.description(), r.phone(), r.photo(), null, EmergencyAlert.ReporterRole.GUEST, null, "Guest")));
+        return ring(AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
+                r.description(), r.phone(), r.photo(), null, EmergencyAlert.ReporterRole.GUEST, null, "Guest"))));
+    }
+
+    /** A new emergency rings the doctor's phone (push notification, also when locked). Never delays the report. */
+    private AlertDto ring(AlertDto alert) {
+        push.notifyDoctors("🚨 Emergency: " + alert.type(), alert.location() + (alert.reportedBy() == null ? "" : " – " + alert.reportedBy()),
+                "/emergency");
+        return alert;
     }
 
     @PatchMapping("/{id}/decline")

@@ -410,3 +410,6 @@
 .login-identity input:focus { outline: none; border-color: var(--lagoon); box-shadow: 0 0 0 4px var(--lagoon-soft); }
 @media (max-width: 480px) { .login-identity { grid-template-columns: 1fr; } }
 
+
+/* "Keep me signed in" (doctor / nurse on their own phone) */
+.login-remember { display: flex; align-items: center; gap: 6px; font-size: 14px; margin: 4px 0; cursor: pointer; }

@@ -12,11 +12,17 @@ const TOKEN_KEY = 'resortClinicToken';
 export const getApiUrl = () => (process.env.REACT_APP_API_URL || '').replace(/\/+$/, '');
 export const isBackendEnabled = () => Boolean(getApiUrl());
 
-// The JWT token lives in sessionStorage, like the user: closing the browser logs out.
-export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
-export const setToken = (token) => sessionStorage.setItem(TOKEN_KEY, token);
+// The JWT token lives in sessionStorage, like the user: closing the browser logs out. "Keep me signed in" (doctor /
+// nurse on their own phone) keeps it in localStorage instead, so an emergency alert never waits for a login.
+const REMEMBER_KEY = 'resortClinicRemember';
+export const remembers = () => localStorage.getItem(REMEMBER_KEY) === '1';
+export const setRemember = (on) => (on ? localStorage.setItem(REMEMBER_KEY, '1') : localStorage.removeItem(REMEMBER_KEY));
+export const sessionStore = () => (remembers() ? localStorage : sessionStorage);
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+export const setToken = (token) => sessionStore().setItem(TOKEN_KEY, token);
 export const clearToken = () => {
   sessionStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
   actingPatientId = null;
   identityToken = null;
 };

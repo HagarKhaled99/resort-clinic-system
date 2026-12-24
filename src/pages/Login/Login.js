@@ -93,6 +93,7 @@ function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showEmergency, setShowEmergency] = useState(false);
@@ -129,7 +130,7 @@ function Login() {
     }
 
     setLoading(true);
-    const result = await login(username, password, role);
+    const result = await login(username, password, role, remember);
     setLoading(false);
     if (result.ok) navigate(result.user.mustChangePassword ? '/change-password' : homePathFor(result.user.role), { replace: true });
     else setError(result.message);
@@ -262,6 +263,12 @@ function Login() {
                 </button>
               </div>
             </label>
+            {(role === 'doctor' || role === 'nurse') && (
+              <label className="login-remember">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                {' '}{t.remember}
+              </label>
+            )}
             <button type="button" className="login-forgot" onClick={() => setShowForgot(true)}>{t.forgot}</button>
 
             {error && <div className="login-error" role="alert">{error}</div>}

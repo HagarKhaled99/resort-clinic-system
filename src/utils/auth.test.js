@@ -96,7 +96,7 @@ describe('backend mode (REACT_APP_API_URL set, fetch mocked)', () => {
     expect(result.ok).toBe(true);
     expect(global.fetch).toHaveBeenCalledWith('http://localhost:8080/api/auth/login', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ username: 'doctor', password: '1234', role: 'doctor' }),
+      body: JSON.stringify({ username: 'doctor', password: '1234', role: 'doctor', remember: false }),
     }));
     expect(getToken()).toBe('abc.def.ghi');
     expect(getCurrentUser().name).toBe('Dr. Mena');
