@@ -49,6 +49,7 @@ public final class HotelDtos {
      * guest = the main guest (an adult, phone needed); companions = everybody else in the room (partner, children…).
      * Children (under 18 on the arrival day) get the main guest as parent / guardian.
      * password = the one the guest chose at the desk; empty = the clinic makes a temporary 6-digit one.
+     * email = optional e-mail of the main guest (V35): the temporary password and forgot-password codes go there.
      */
     public record CheckInRequest(
             @NotBlank @Pattern(regexp = "(?i)^[a-z]{2}-\\d{2,4}$", message = "Room must look like SR-214") String roomId,
@@ -56,7 +57,8 @@ public final class HotelDtos {
             @Size(max = 9, message = "At most 10 people per room") List<@Valid Person> companions,
             @NotNull LocalDate arrivalDate,
             @NotNull LocalDate departureDate,
-            @Size(min = 4, max = 64, message = "The password needs at least 4 characters") String password) {
+            @Size(min = 4, max = 64, message = "The password needs at least 4 characters") String password,
+            @jakarta.validation.constraints.Email(message = "The e-mail address is not valid") @Size(max = 120) String email) {
     }
 
     /**

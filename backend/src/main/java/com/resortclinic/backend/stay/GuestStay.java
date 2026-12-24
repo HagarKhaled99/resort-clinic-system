@@ -53,6 +53,9 @@ public class GuestStay {
 
     private String phone;
 
+    /** Optional e-mail given at check-in (V35): where the forgot-password code goes. */
+    private String email;
+
     private String address;
 
     private String language;
@@ -192,6 +195,10 @@ public class GuestStay {
     public String getSex() { return sex; }
     public String getNationality() { return nationality; }
     public String getPhone() { return phone; }
+
+    public String getEmail() { return email; }
+
+    public void setEmail(String email) { this.email = email == null || email.isBlank() ? null : email.trim().toLowerCase(); }
     public String getAddress() { return address; }
     public String getLanguage() { return language; }
     public String getPassportNumber() { return passportNumber; }

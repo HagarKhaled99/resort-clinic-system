@@ -147,6 +147,7 @@ public class HotelService {
         room = users.save(room);
         List<GuestStay> opened = stays.open(room, hotel, r.arrivalDate(), r.departureDate(),
                 people.stream().map(HotelService::details).toList(), known); // kept for ever (guest_stays)
+        opened.get(0).setEmail(r.email()); // the main guest comes first
         // a temporary password goes to the main guest by SMS when SMS is set up (TWILIO_* – otherwise the desk's button)
         boolean smsSent = generated && sms.sendPassword(r.guest().phone(), r.guest().language(), roomId, password);
         return new CheckInResult(roomId, hotel, mainName, opened.stream().map(GuestStay::getFullName).toList(), knownNames,
