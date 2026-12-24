@@ -227,7 +227,7 @@ public class RoomIdentityService {
     }
 
     /** Date of birth + passport / ID number as the hotel saved them (no-passport exception: the phone number). */
-    private static boolean detailsMatch(GuestStay stay, LocalDate dateOfBirth, String document) {
+    public static boolean detailsMatch(GuestStay stay, LocalDate dateOfBirth, String document) {
         boolean dobOk = dateOfBirth != null && dateOfBirth.equals(stay.getDateOfBirth());
         String passport = Patient.normalPassport(stay.getPassportNumber());
         boolean documentOk = passport != null
