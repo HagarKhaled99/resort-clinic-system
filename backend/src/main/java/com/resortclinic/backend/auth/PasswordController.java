@@ -50,8 +50,8 @@ import jakarta.validation.constraints.Size;
  * Request types (V30): ROOM_PASSWORD_RESET (all of the above, unchanged) and PERSONAL_PIN_RESET:
  *   POST /api/room/guests/{stayId}/identity/forgot      (room login) {"dateOfBirth":"..","document":".."} – one guest
  *        forgot their personal PIN. Only the hotel reception handles it: approving clears the old PIN and sends a
- *        single-use activation code by SMS to that guest's own phone (never the PIN, never the room password).
- *        A guest without an own phone number: the reception checks the passport / ID in person and hands the code over.
+ *        single-use activation code by e-mail to that guest's own address (never the PIN, never the room password).
+ *        A guest without an e-mail: the reception checks the passport / ID in person and hands the code over.
  */
 @RestController
 public class PasswordController {
@@ -95,12 +95,12 @@ public class PasswordController {
     }
 
     /**
-     * phone / language: where the temporary password can go by SMS; smsSent: sent automatically (Twilio set up).
-     * PERSONAL_PIN_RESET: temporaryPassword is null; pinCode is filled ONLY when no SMS went out: SMS not set up
-     * (the desk's SMS button) or the guest has no own phone (handed over in person after an ID check) – with Twilio the code goes privately to the guest and the desk never sees it.
+     * email / language: where the temporary password went; emailSent: false = the desk gives it in person.
+     * PERSONAL_PIN_RESET: temporaryPassword is null; pinCode is filled ONLY when no e-mail went out (e-mail not set up,
+     * or no address: handed over in person after an ID check) – otherwise the code goes privately to the guest.
      */
-    public record ResetResult(String username, String name, String temporaryPassword, String phone, String language,
-                              boolean smsSent, String type, String pinCode) {
+    public record ResetResult(String username, String name, String temporaryPassword, String email, String language,
+                              boolean emailSent, String type, String pinCode) {
     }
 
     public record Message(String message) {
@@ -112,10 +112,10 @@ public class PasswordController {
     static final String REQUEST_SENT = "Your request was sent. Guests and resort employees: the hotel reception calls you "
             + "with a new password. Clinic staff: the doctor gives you a temporary password.";
 
-    static final String PIN_REQUEST_IN_PERSON = "Your request was sent to the hotel reception. No phone number of yours "
+    static final String PIN_REQUEST_IN_PERSON = "Your request was sent to the hotel reception. No e-mail address of yours "
             + "is on record, so please go to the reception with your passport / ID: they give you a single-use code in person.";
     static final String PIN_REQUEST_SENT = "Your request was sent to the hotel reception. After they check it, you get a "
-            + "single-use code by SMS on your own phone – use it with \"First time? Set your PIN\".";
+            + "single-use code by e-mail – use it with \"First time? Set your PIN\".";
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -126,15 +126,15 @@ public class PasswordController {
     private final AccountFinder accounts;
     private final PatientRepository patients;
     private final StayService stays;
-    private final com.resortclinic.backend.sms.SmsSender sms;
+    private final com.resortclinic.backend.mail.EmailSender mail;
     private final com.resortclinic.backend.stay.RoomIdentityService identity;
 
     public PasswordController(UserRepository users, PasswordResetRequestRepository requests, PasswordEncoder passwordEncoder,
                               CurrentUserService currentUser, AccountFinder accounts, PatientRepository patients,
-                              StayService stays, com.resortclinic.backend.sms.SmsSender sms,
+                              StayService stays, com.resortclinic.backend.mail.EmailSender mail,
                               com.resortclinic.backend.stay.RoomIdentityService identity) {
         this.identity = identity;
-        this.sms = sms;
+        this.mail = mail;
         this.stays = stays;
         this.users = users;
         this.patients = patients;
@@ -186,7 +186,7 @@ public class PasswordController {
         if (!requests.existsByGuestStayIdAndStatus(guest.getId(), PasswordResetRequest.PENDING)) {
             requests.save(PasswordResetRequest.forPin(room, guest.getId()));
         }
-        return new Message(guest.getPhone() == null || guest.getPhone().isBlank() ? PIN_REQUEST_IN_PERSON : PIN_REQUEST_SENT);
+        return new Message(guest.getEmail() == null ? PIN_REQUEST_IN_PERSON : PIN_REQUEST_SENT);
     }
 
     @PostMapping("/api/hotel/password-requests/{id}/reject")
@@ -264,8 +264,8 @@ public class PasswordController {
             GuestStay guest = stayOf(request);
             String code = identity.resetByReception(guest.getId());
             request.resolve(me.getId());
-            boolean sent = sms.sendPinCode(guest.getPhone(), guest.getLanguage(), guest.getFullName(), code);
-            return new ResetResult(account.getUsername().toUpperCase(), guest.getFullName(), null, guest.getPhone(),
+            boolean sent = mail.sendPinCode(guest.getEmail(), guest.getLanguage(), guest.getFullName(), code);
+            return new ResetResult(account.getUsername().toUpperCase(), guest.getFullName(), null, guest.getEmail(),
                     guest.getLanguage(), sent, request.getRequestType(), sent ? null : code);
         }
         String temporary = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -273,15 +273,15 @@ public class PasswordController {
         users.save(account);
         request.resolve(me.getId());
         String username = account.isRoomAccount() ? account.getUsername().toUpperCase() : account.getUsername();
-        ResetRequestDto contact = toDto(request);
+        GuestStay main = account.isRoomAccount()
+                ? stays.inRoom(account).stream().filter(s -> s.getEmail() != null).findFirst().orElse(null) : null;
+        String email = main == null ? null : main.getEmail();
         String language = account.isRoomAccount()
                 ? stays.inRoom(account).stream().map(GuestStay::getLanguage).filter(java.util.Objects::nonNull).findFirst().orElse(null)
                 : null;
-        // clinic staff get their password from the doctor in person – SMS only for guests and resort employees
-        boolean bySms = account.getRole() == com.resortclinic.backend.user.Role.PATIENT
-                && sms.sendPassword(contact.phone(), language, username, temporary);
-        return new ResetResult(username, account.getFullName(), temporary,
-                account.getRole() == com.resortclinic.backend.user.Role.PATIENT ? contact.phone() : null, language, bySms,
+        // clinic staff get their password from the doctor in person – e-mail only for room guests with an address
+        boolean byEmail = mail.sendPassword(email, language, username, temporary);
+        return new ResetResult(username, account.getFullName(), temporary, email, language, byEmail,
                 request.getRequestType(), null);
     }
 

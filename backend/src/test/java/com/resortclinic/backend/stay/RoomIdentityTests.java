@@ -148,12 +148,12 @@ class RoomIdentityTests {
         mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reset").header("Authorization", tokens.doctor()))
                 .andExpect(status().isForbidden());
 
-        // approved: SMS is not set up in the tests, so the code comes back for the desk's SMS button (no PIN, no password)
+        // approved: e-mail is not set up in the tests, so the code comes back for the desk (no PIN, no password)
         String result = mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reset").header("Authorization", tokens.hotel()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("PERSONAL_PIN_RESET"))
                 .andExpect(jsonPath("$.temporaryPassword").doesNotExist())
-                .andExpect(jsonPath("$.phone").value("+46 701234567"))
+                .andExpect(jsonPath("$.emailSent").value(false))
                 .andReturn().getResponse().getContentAsString();
         String code = JsonPath.read(result, "$.pinCode");
         verify(nora, "1234").andExpect(status().isConflict());  // the old PIN no longer works
@@ -172,8 +172,8 @@ class RoomIdentityTests {
         Number id = jdbc.queryForObject("SELECT id FROM password_reset_requests WHERE request_type = 'PERSONAL_PIN_RESET'", Long.class);
         String result = mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reset").header("Authorization", tokens.hotel()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.phone").doesNotExist())
-                .andExpect(jsonPath("$.smsSent").value(false))
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.emailSent").value(false))
                 .andReturn().getResponse().getContentAsString();
         setUpWith(JsonPath.read(result, "$.pinCode"), erik, "1975-03-11", "SE7503112", "8642").andExpect(status().isOk());
     }

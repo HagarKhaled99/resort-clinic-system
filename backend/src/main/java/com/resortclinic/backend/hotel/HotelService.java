@@ -56,14 +56,14 @@ public class HotelService {
     private final PasswordResetRequestRepository resetRequests;
     private final StayService stays;
     private final RoomGuestService roomGuests;
-    private final com.resortclinic.backend.sms.SmsSender sms;
+    private final com.resortclinic.backend.mail.EmailSender mail;
     private final com.resortclinic.backend.patient.PatientIdentityService identity;
 
     public HotelService(UserRepository users, PatientRepository patients, PasswordEncoder passwordEncoder,
                         PasswordResetRequestRepository resetRequests, StayService stays, RoomGuestService roomGuests,
-                        com.resortclinic.backend.sms.SmsSender sms,
+                        com.resortclinic.backend.mail.EmailSender mail,
                         com.resortclinic.backend.patient.PatientIdentityService identity) {
-        this.sms = sms;
+        this.mail = mail;
         this.identity = identity;
         this.resetRequests = resetRequests;
         this.stays = stays;
@@ -148,10 +148,10 @@ public class HotelService {
         List<GuestStay> opened = stays.open(room, hotel, r.arrivalDate(), r.departureDate(),
                 people.stream().map(HotelService::details).toList(), known); // kept for ever (guest_stays)
         opened.get(0).setEmail(r.email()); // the main guest comes first
-        // a temporary password goes to the main guest by SMS when SMS is set up (TWILIO_* – otherwise the desk's button)
-        boolean smsSent = generated && sms.sendPassword(r.guest().phone(), r.guest().language(), roomId, password);
+        // a temporary password goes to the main guest's e-mail when e-mail is set up (otherwise the desk shows it)
+        boolean emailSent = generated && mail.sendPassword(r.email(), r.guest().language(), roomId, password);
         return new CheckInResult(roomId, hotel, mainName, opened.stream().map(GuestStay::getFullName).toList(), knownNames,
-                r.departureDate(), generated ? password : null, smsSent,
+                r.departureDate(), generated ? password : null, emailSent,
                 stays.issueSetupCodes(opened)); // G2: each guest's one-time code for their personal PIN, given at the desk
     }
 
@@ -274,17 +274,17 @@ public class HotelService {
         resetRequests.closePendingFor(room.getId());
         users.save(room);
         String login = room.getUsername().toUpperCase();
-        GuestStay main = stays.inRoom(room).stream().filter(s -> s.getPhone() != null)
+        GuestStay main = stays.inRoom(room).stream().filter(s -> s.getEmail() != null)
                 .sorted(java.util.Comparator.comparing(s -> !s.isMainGuest())).findFirst().orElse(null);
-        String phone = main == null ? null : main.getPhone();
+        String email = main == null ? null : main.getEmail();
         String language = main == null ? null : main.getLanguage();
-        return new NewPassword(login, room.getFullName(), password, phone, language,
-                sms.sendPassword(phone, language, login, password));
+        return new NewPassword(login, room.getFullName(), password, email, language,
+                mail.sendPassword(email, language, login, password));
     }
 
-    /** phone / language: of the main guest, for the desk's "Send by SMS" button; smsSent: sent automatically (Twilio). */
-    public record NewPassword(String roomId, String guestName, String temporaryPassword, String phone, String language,
-                              boolean smsSent) {
+    /** email: of the guest it was sent to (null = no e-mail on record); emailSent: false = the desk gives it in person. */
+    public record NewPassword(String roomId, String guestName, String temporaryPassword, String email, String language,
+                              boolean emailSent) {
     }
 
     /** A reception works only on the rooms of its own hotel. */

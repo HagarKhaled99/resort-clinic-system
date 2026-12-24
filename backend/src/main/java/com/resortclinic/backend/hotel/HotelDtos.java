@@ -66,7 +66,7 @@ public final class HotelDtos {
      * guest only when they use the clinic. knownToClinic = names the clinic already had a record for (linked at once).
      */
     public record CheckInResult(String roomId, String hotel, String guestName, List<String> guests, List<String> knownToClinic,
-                                LocalDate checkOutDate, String temporaryPassword, boolean smsSent,
+                                LocalDate checkOutDate, String temporaryPassword, boolean emailSent,
                                 List<com.resortclinic.backend.stay.StayService.SetupCode> pinSetupCodes) {
     }
 
