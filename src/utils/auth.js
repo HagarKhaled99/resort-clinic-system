@@ -15,7 +15,7 @@
 //  The logged-in user is kept in sessionStorage: a refresh keeps you logged in,
 //  closing the browser logs you out (safer on a shared clinic computer).
 // =============================================================
-import { apiFetch, isBackendEnabled, setToken, clearToken } from './api';
+import { apiFetch, isBackendEnabled, setToken, clearToken, sessionStore, setRemember } from './api';
 import { localISO, localISOInDays } from './dates';
 import { closeStay, guestsInRoom } from './stayStore';
 
@@ -103,19 +103,21 @@ export function saveRooms(rooms) {
 export const publicRoom = ({ password: _hidden, ...room }) => ({ ...room, occupied: Boolean(room.active) });
 
 function saveSession(user) {
-  sessionStorage.setItem(KEY, JSON.stringify(user));
+  sessionStore().setItem(KEY, JSON.stringify(user));
   return user;
 }
 
 /** Returns a Promise of { ok: true, user } or { ok: false, message }. */
-export async function login(username, password, role) {
+/** remember: "Keep me signed in on this device" – doctor and nurse only (30 days, see TokenService). */
+export async function login(username, password, role, remember = false) {
   const name = username.trim().toLowerCase();
+  setRemember(remember && (role === 'doctor' || role === 'nurse'));
 
   if (isBackendEnabled()) {
     try {
       const result = await apiFetch('/api/auth/login', {
         method: 'POST',
-        body: { username: name, password, role },
+        body: { username: name, password, role, remember: Boolean(remember) },
         auth: false,
       });
       setToken(result.token);
@@ -159,13 +161,15 @@ export async function login(username, password, role) {
 
 export function logout() {
   sessionStorage.removeItem(KEY);
+  localStorage.removeItem(KEY);
+  setRemember(false);
   clearToken();
 }
 
 export function getCurrentUser() {
   let user;
   try {
-    user = JSON.parse(sessionStorage.getItem(KEY));
+    user = JSON.parse(sessionStorage.getItem(KEY) || localStorage.getItem(KEY));
   } catch {
     return null;
   }
