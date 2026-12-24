@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getCurrentUser, listPasswordResetRequests, login, logout, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import {
-  HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword,
+  HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword, hotelNewPinCode,
   hotelRegisterEmployee,
 } from '../../utils/hotel';
 import { HOTEL_LANGUAGES, HOTEL_TEXT } from './hotelText';
@@ -215,6 +215,14 @@ function HotelFrontDesk() {
       : { kind: 'error', text: result.message });
   };
 
+  const newPinCode = async (room, guest) => {
+    if (!window.confirm(`Check ${guest.name}'s passport / ID first. Give a new single-use PIN code? Their old PIN stops working.`)) return;
+    const result = await hotelNewPinCode(guest.stayId);
+    setMessage(result.ok
+      ? { kind: 'success', text: `${result.guestName} (${result.roomId}): new single-use PIN code ${result.code} – give it only to this guest. They set a new PIN with it.` }
+      : { kind: 'error', text: result.message });
+  };
+
   const startCheckIn = (room) => {
     const [hotel, number] = room.roomId.split('-');
     setStay({ ...stayFor(), hotel, room: number });
@@ -371,7 +379,12 @@ function HotelFrontDesk() {
                         {r.occupied ? (
                           <span className="hd-guests">
                             {(r.guests?.length ? r.guests : [{ name: r.guestName }]).map((g) => (
-                              <span key={g.name}>{g.name}{g.child && <small className="badge badge-muted">{t.child}</small>}</span>
+                              <span key={g.name}>{g.name}{g.child && <small className="badge badge-muted">{t.child}</small>}
+                                {g.stayId && (
+                                  <button type="button" className="hd-link" title="Forgot PIN, no e-mail: a new code in person"
+                                          aria-label={`New PIN code for ${g.name}`} onClick={() => newPinCode(r, g)}>New PIN code</button>
+                                )}
+                              </span>
                             ))}
                           </span>
                         ) : '—'}

@@ -149,18 +149,12 @@ test('the hotel dashboard shows the clinic figures – numbers only, never a gue
   expect(screen.queryByText(/Anna Müller/)).not.toBeInTheDocument();
 });
 
-test('a guest\'s "Forgot password?" reaches the hotel desk, and the reception gives the new password', async () => {
+test('a guest\'s "Forgot password?" never reaches the hotel desk – no approval is needed', async () => {
   const { requestPasswordReset } = await import('../../utils/auth');
-  const { getPatient } = await import('../../utils/patientStore');
-  await requestPasswordReset('SR-214', { phone: '+49 15122334455', checkInDate: getPatient(1).arrivalDate });
+  expect((await requestPasswordReset('SR-214')).message).toMatch(/a code comes by e-mail/);
   await login('sunrise', '1234', 'hotel');
   renderPage({ desk: false });
-  expect(await screen.findByTitle('Password requests waiting')).toHaveTextContent('1');
-  openDesk();
-  const panel = await screen.findByRole('region', { name: 'Password reset requests' });
-  expect(within(panel).getByText(/Call/)).toHaveTextContent('+49 15122334455');
-  fireEvent.click(within(panel).getByRole('button', { name: /reset password/i }));
-  expect(await within(panel).findByRole('status')).toHaveTextContent(/Temporary password for .*\d{6}/);
+  expect(screen.queryByTitle('Password requests waiting')).not.toBeInTheDocument();
 });
 
 test('choosing the nationality fills in the country code and the language – both can still be changed', async () => {

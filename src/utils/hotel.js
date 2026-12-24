@@ -235,6 +235,15 @@ export async function hotelChangeDeparture(roomId, departureDate) {
  * A new temporary room password (new guest, or the guest forgot it at the desk) – shown once; the guest chooses an
  * own one at the next sign-in. Returns { ok, roomId, guestName, temporaryPassword }.
  */
+/**
+ * A guest without e-mail forgot their PIN and is at the desk: after checking the passport / ID, a new single-use PIN
+ * code (shown once). Only this guest's PIN changes. Needs the clinic server.
+ */
+export async function hotelNewPinCode(stayId) {
+  if (!isBackendEnabled()) return fail('A new PIN code needs the clinic server.');
+  return call(() => apiFetch(`/api/hotel/guests/${encodeURIComponent(stayId)}/pin-code`, { method: 'POST' }));
+}
+
 export async function hotelNewRoomPassword(roomId) {
   const id = normalRoom(roomId);
   if (otherHotel(id)) return fail(otherHotel(id));
