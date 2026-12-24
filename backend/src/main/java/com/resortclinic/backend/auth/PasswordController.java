@@ -41,7 +41,6 @@ import jakarta.validation.constraints.Size;
  *   POST /api/auth/password-reset-requests/{id}/reset   doctor: gives a temporary 6-digit password (shown once)
  *   GET  /api/hotel/password-requests                   hotel: resort employees
  *   POST /api/hotel/password-requests/{id}/reset        hotel: same, for those accounts
- *   POST /api/hotel/password-requests/{id}/reject       hotel: the request is closed, nothing changes
  *   POST /api/room/guests/{stayId}/identity/forgot      (room login) {"dateOfBirth":"..","document":".."} – one guest
  *        forgot their personal PIN. If the details match and an e-mail is on record, the old PIN is cleared and a
  *        single-use code goes to that e-mail at once (no approval). Without e-mail: the reception, in person
@@ -180,23 +179,6 @@ public class PasswordController {
         String code = identity.resetByReception(guest.getId());
         mail.sendPinCode(guest.getEmail(), guest.getLanguage(), guest.getFullName(), code);
         return new Message(PIN_CODE_EMAILED);
-    }
-
-    @PostMapping("/api/hotel/password-requests/{id}/reject")
-    @PreAuthorize("hasRole('HOTEL')")
-    @Transactional
-    public Message hotelReject(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        User me = currentUser.require(jwt);
-        PasswordResetRequest request = requests.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."));
-        if (!PasswordResetRequest.PENDING.equals(request.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This request was already handled.");
-        }
-        if (!hotelMayReset(me.getHotelCode(), request.getUser())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This request belongs to another hotel or to clinic staff.");
-        }
-        request.reject(me.getId());
-        return new Message("Request rejected – nothing was changed.");
     }
 
     @GetMapping("/api/auth/password-reset-requests")
