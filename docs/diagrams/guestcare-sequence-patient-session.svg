@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="1837" viewBox="0 0 1650 1837" font-family="Helvetica, Arial, sans-serif">
+<rect width="1650" height="1837" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<rect x="255" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="350.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient portal (React)</text>
+<rect x="485" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="580.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">REST API + Spring Security</text>
+<rect x="715" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="810.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">AuthController + TokenService</text>
+<rect x="945" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1040.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">RoomIdentityService,
+EncounterController</text>
+<rect x="1175" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1270.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">PostgreSQL</text>
+<rect x="1405" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1500.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">E-mail (Brevo)</text>
+<rect x="42" y="479" width="1536" height="208" fill="none" stroke="#666666" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="810.0" y="495.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<rect x="30" y="397" width="1560" height="496" fill="none" stroke="#666666" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="810.0" y="413.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<rect x="30" y="919" width="1560" height="88" fill="none" stroke="#666666" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="810.0" y="935.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<path d="M120.0,205.0 L350.0,205.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M350.0,245.0 L580.0,245.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M580.0,285.0 L810.0,285.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M810.0,325.0 L1270.0,325.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1270.0,365.0 L810.0,365.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M810.0,447.0 L350.0,447.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M350.0,529.0 L580.0,529.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M580.0,569.0 L1500.0,569.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1500.0,609.0 L120.0,609.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M350.0,649.0 L580.0,649.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M810.0,757.0 L846.0,757.0 L846.0,781.0 L810.0,781.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M810.0,809.0 L350.0,809.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M350.0,843.0 L386.0,843.0 L386.0,867.0 L350.0,867.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M30.0,715.0 L1590.0,715.0" fill="none" stroke="#666666" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M350.0,969.0 L580.0,969.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M350.0,1041.0 L580.0,1041.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M580.0,1081.0 L350.0,1081.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,1121.0 L350.0,1121.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M350.0,1161.0 L580.0,1161.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M580.0,1201.0 L1040.0,1201.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1040.0,1241.0 L1270.0,1241.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1040.0,1281.0 L350.0,1281.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,1321.0 L350.0,1321.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M350.0,1361.0 L580.0,1361.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M580.0,1395.0 L616.0,1395.0 L616.0,1419.0 L580.0,1419.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M580.0,1447.0 L1040.0,1447.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1040.0,1487.0 L1270.0,1487.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1040.0,1527.0 L350.0,1527.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M350.0,1567.0 L120.0,1567.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,1607.0 L350.0,1607.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M350.0,1641.0 L386.0,1641.0 L386.0,1665.0 L350.0,1665.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M350.0,1693.0 L120.0,1693.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,175.0 L120.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M350.0,144.0 L350.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M580.0,144.0 L580.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M810.0,144.0 L810.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1040.0,144.0 L1040.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1270.0,144.0 L1270.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1500.0,144.0 L1500.0,1787.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<text x="870.0" y="30.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Sequence diagram: a guest&#x27;s whole session, from login to logout</text>
+<text x="870.0" y="58.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Example feature: viewing the visit reports. The room login is shared, so the guest also picks who they are and enters a PIN.</text>
+<circle cx="120" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M120,105 L120,127 M104,113 L136,113 M120,127 L107,149 M120,127 L133,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="120.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Guest</text>
+<text x="120.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="235.0" y="194.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Patient tab: room number + password</text>
+<text x="350.0" y="245.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="245.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="234.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/auth/login</text>
+<text x="580.0" y="285.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="285.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="695.0" y="274.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">login(username, password)</text>
+<text x="810.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1270.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="314.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">find the room account, check the BCrypt hash</text>
+<text x="1270.0" y="365.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="365.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="354.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">user (role PATIENT, room still open?)</text>
+<text x="810.0" y="447.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="447.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="436.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">401 &quot;wrong username or password&quot;</text>
+<text x="350.0" y="529.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="529.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="518.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/auth/forgot-password {room, date of birth, passport}</text>
+<text x="580.0" y="569.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1500.0" y="569.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="558.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">details match a guest with an e-mail: send a 6-digit code</text>
+<text x="1500.0" y="609.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="609.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="598.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">code (10 minutes, single use)</text>
+<text x="350.0" y="649.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="649.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="638.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/auth/forgot-password/confirm {code, new password}</text>
+<text x="46.0" y="491.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">opt  [the guest presses &quot;Forgot password?&quot;]</text>
+<text x="810.0" y="757.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="781.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="854.0" y="769.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000000" xml:space="preserve">createToken(user): JWT, HS256, 8 hours</text>
+<text x="810.0" y="809.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="809.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="798.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">200 OK {token, role, mustChangePassword}</text>
+<text x="350.0" y="843.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="867.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="394.0" y="855.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000000" xml:space="preserve">keep the token in sessionStorage</text>
+<text x="34.0" y="409.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">alt  [wrong password or the room is checked out]</text>
+<text x="30.0" y="715.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1590.0" y="715.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="34.0" y="727.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">[correct]</text>
+<text x="350.0" y="969.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="969.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="958.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/auth/change-password  (JWT)</text>
+<text x="34.0" y="931.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">opt  [first login with the password from the reception]</text>
+<text x="350.0" y="1041.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="1041.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="1030.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET /api/room/guests  (JWT)</text>
+<text x="580.0" y="1081.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1081.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="1070.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">people in this room</text>
+<text x="120.0" y="1121.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1121.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="235.0" y="1110.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">choose a person, type the PIN</text>
+<text x="350.0" y="1161.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="1161.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="1150.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/room/guests/{stayId}/identity {pin}</text>
+<text x="580.0" y="1201.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="1201.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="1190.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">verify(room, stayId, pin)</text>
+<text x="1040.0" y="1241.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1270.0" y="1241.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1155.0" y="1230.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">PIN hash, wrong tries (locked after 5)</text>
+<text x="1040.0" y="1281.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1281.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="695.0" y="1270.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">OK – this person is now acting</text>
+<text x="120.0" y="1321.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1321.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="235.0" y="1310.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">open &quot;My visits and reports&quot;</text>
+<text x="350.0" y="1361.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="1361.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="465.0" y="1350.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET /api/patients/me/visit-reports  (JWT + X-Patient-Id)</text>
+<text x="580.0" y="1395.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="1419.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="624.0" y="1407.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000000" xml:space="preserve">token valid? role PATIENT? person belongs to this room?</text>
+<text x="580.0" y="1447.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="1447.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="1436.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">visit reports of this patient only</text>
+<text x="1040.0" y="1487.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1270.0" y="1487.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1155.0" y="1476.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">SELECT encounters, prescriptions</text>
+<text x="1040.0" y="1527.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1527.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="695.0" y="1516.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">200 OK  list of reports</text>
+<text x="350.0" y="1567.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="1567.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="235.0" y="1556.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">shows the visits, diagnosis and medicines</text>
+<text x="120.0" y="1607.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1607.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="235.0" y="1596.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">press &quot;Log out&quot;</text>
+<text x="350.0" y="1641.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1665.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="394.0" y="1653.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000000" xml:space="preserve">delete the token and the chosen person</text>
+<text x="350.0" y="1693.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="1693.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="235.0" y="1682.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">back to the login page</text>
+<path d="M270,1719 L1336,1719 L1350,1733 L1350,1749 L270,1749 z" fill="#fffde7" stroke="#999"/>
+<text x="280.0" y="1734.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">JWT is stateless: an old token stops working after 8 hours, and at check-out the room login is closed</text>
+<text x="120.0" y="175.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="350.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="580.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="810.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1040.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1270.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1270.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1500.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1500.0" y="1787.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="30.0" y="1813.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#777777" xml:space="preserve">Source: AuthController, TokenService, ForgotPasswordController (V36), RoomPortalController, RoomIdentityService, EncounterController, utils/auth.js</text>
+</svg>

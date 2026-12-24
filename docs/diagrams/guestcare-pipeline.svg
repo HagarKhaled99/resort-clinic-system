@@ -36,14 +36,15 @@
 <text x="545.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">EER, use case and class diagrams,</text>
 <text x="545.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">UI prototypes, privacy rules</text>
 <text x="885.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">PostgreSQL schema via Flyway</text>
-<text x="885.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">migrations V1–V27, synthetic demo data</text>
+<text x="885.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">migrations V1–V37, synthetic demo data</text>
 <text x="1225.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Spring Boot 4 / Java 21 REST API,</text>
 <text x="1225.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">JWT + BCrypt, role checks, JPA</text>
 <text x="1565.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">React 19 SPA: staff pages, hotel desk,</text>
 <text x="1565.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">phone-style patient portal, 6 languages</text>
-<text x="1565.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Gemini AI, Azure Translator, SMS;</text>
-<text x="1565.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">rule-based decision support (NEWS2,</text>
-<text x="1565.0" y="599.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">medication safety, outbreak alerts)</text>
+<text x="1565.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Gemini AI, Azure Translator,</text>
+<text x="1565.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">e-mail (Brevo), Web Push;</text>
+<text x="1565.0" y="599.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">rule-based decision support (NEWS2,</text>
+<text x="1565.0" y="621.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">medication safety, outbreak alerts)</text>
 <text x="1225.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">JUnit + MockMvc, Jest + RTL,</text>
 <text x="1225.0" y="577.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GitHub Actions on every pull request</text>
 <text x="885.0" y="555.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Docker → Render (API), Vercel (web),</text>
