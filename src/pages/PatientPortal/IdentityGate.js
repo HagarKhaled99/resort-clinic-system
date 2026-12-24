@@ -7,57 +7,57 @@ import { forgotPin, setUpPin, verifyPin } from '../../utils/roomGuests';
  * appointments or reports, that person proves who they are with their OWN PIN (the backend enforces it).
  * First time: the one-time setup code the reception gave this person at check-in, date of birth + passport / ID number,
  * then a new PIN of 4 to 8 digits. Booking or the intake form for another adult needs that adult's PIN; reporting an
- * emergency never does (an emergency must never be blocked). Forgot the PIN: a request to the hotel reception (the
- * Forgot-password workflow); after approval a single-use code arrives by SMS and is used in the first-time form.
+ * emergency never does (an emergency must never be blocked). Forgot the PIN: a single-use code by e-mail at once (no
+ * hotel approval) if the guest gave an e-mail at check-in; otherwise the reception gives a new code in person.
  */
 export const IDENTITY_TEXT = {
   en: {
     title: (name) => `Enter ${name}'s PIN`, why: 'The room login is shared. To see appointments and reports, each person uses their own PIN.',
     pin: 'Personal PIN', open: 'Show my information', first: 'First time? Set your PIN',
-    code: "Code from the reception or SMS", setupTitle: 'Set your personal PIN', dob: 'Date of birth', document: 'Passport / ID number (or phone number)',
+    code: "Code from the reception or e-mail", setupTitle: 'Set your personal PIN', dob: 'Date of birth', document: 'Passport / ID number (or phone number)',
     newPin: 'New PIN (4–8 digits)', save: 'Save PIN', back: 'I already have a PIN',
-    forgot: "Forgot your PIN? Send a request to the hotel reception – after they check it, you get a single-use code by SMS on your own phone.", forgotLink: "Forgot your PIN?", forgotTitle: "Forgot your PIN", send: "Send request",
-    sent: "Request sent. When the reception approves it, you get a code by SMS – enter it under \"First time? Set your PIN\". No phone number of yours at the hotel? Go to the reception with your passport / ID.", noPinNeeded: 'Emergency reports always work without the PIN.',
+    forgot: "Forgot your PIN? Enter your date of birth and passport / ID – a single-use code comes at once to the e-mail you gave the hotel.", forgotLink: "Forgot your PIN?", forgotTitle: "Forgot your PIN", send: "Send code",
+    sent: "If an e-mail of yours is on record, the code is on its way – enter it under \"First time? Set your PIN\". No e-mail at the hotel? Go to the reception with your passport / ID: they give you a code at once.", noPinNeeded: 'Emergency reports always work without the PIN.',
   },
   ar: {
     title: (name) => `أدخل الرقم السري الخاص بـ ${name}`, why: 'حساب الغرفة مشترك. لرؤية المواعيد والتقارير يستخدم كل شخص رقمه السري.',
     pin: 'الرقم السري الشخصي', open: 'اعرض معلوماتي', first: 'أول مرة؟ عيّن رقمك السري',
-    code: "الرمز من الاستقبال أو الرسالة النصية", setupTitle: 'تعيين الرقم السري الشخصي', dob: 'تاريخ الميلاد', document: 'رقم جواز السفر / الهوية (أو رقم الهاتف)',
+    code: "الرمز من الاستقبال أو البريد الإلكتروني", setupTitle: 'تعيين الرقم السري الشخصي', dob: 'تاريخ الميلاد', document: 'رقم جواز السفر / الهوية (أو رقم الهاتف)',
     newPin: 'رقم سري جديد (4–8 أرقام)', save: 'حفظ الرقم السري', back: 'لدي رقم سري بالفعل',
-    forgot: "نسيت رقمك السري؟ أرسل طلباً إلى استقبال الفندق – بعد التحقق تصلك رسالة نصية برمز لمرة واحدة على هاتفك.", forgotLink: "نسيت رقمك السري؟", forgotTitle: "نسيت رقمك السري", send: "إرسال الطلب",
-    sent: "تم إرسال الطلب. عند موافقة الاستقبال يصلك رمز برسالة نصية – أدخله في \"أول مرة؟ عيّن رقمك السري\". لا يوجد رقم هاتف لك لدى الفندق؟ توجّه إلى الاستقبال مع جواز سفرك / هويتك.", noPinNeeded: 'الإبلاغ عن الطوارئ يعمل دائماً بدون الرقم السري.',
+    forgot: "نسيت رقمك السري؟ أدخل تاريخ ميلادك وجواز سفرك / هويتك – يصلك فوراً رمز لمرة واحدة على البريد الإلكتروني الذي أعطيته للفندق.", forgotLink: "نسيت رقمك السري؟", forgotTitle: "نسيت رقمك السري", send: "إرسال الرمز",
+    sent: "إذا كان بريدك الإلكتروني مسجلاً فالرمز في الطريق – أدخله في \"أول مرة؟ عيّن رقمك السري\". لا يوجد بريد لدى الفندق؟ توجّه إلى الاستقبال مع جواز سفرك / هويتك ليعطوك رمزاً فوراً.", noPinNeeded: 'الإبلاغ عن الطوارئ يعمل دائماً بدون الرقم السري.',
   },
   de: {
     title: (name) => `PIN von ${name} eingeben`, why: 'Der Zimmer-Login wird geteilt. Termine und Berichte sieht jede Person nur mit ihrer eigenen PIN.',
     pin: 'Persönliche PIN', open: 'Meine Informationen anzeigen', first: 'Zum ersten Mal? PIN festlegen',
-    code: "Code von der Rezeption oder per SMS", setupTitle: 'Persönliche PIN festlegen', dob: 'Geburtsdatum', document: 'Reisepass- / Ausweisnummer (oder Telefonnummer)',
+    code: "Code von der Rezeption oder per E-Mail", setupTitle: 'Persönliche PIN festlegen', dob: 'Geburtsdatum', document: 'Reisepass- / Ausweisnummer (oder Telefonnummer)',
     newPin: 'Neue PIN (4–8 Ziffern)', save: 'PIN speichern', back: 'Ich habe schon eine PIN',
-    forgot: "PIN vergessen? Senden Sie eine Anfrage an die Hotelrezeption – nach der Prüfung erhalten Sie einen Einmalcode per SMS auf Ihr eigenes Telefon.", forgotLink: "PIN vergessen?", forgotTitle: "PIN vergessen", send: "Anfrage senden",
-    sent: "Anfrage gesendet. Nach der Freigabe durch die Rezeption erhalten Sie einen Code per SMS – geben Sie ihn unter \"Zum ersten Mal? PIN festlegen\" ein. Keine eigene Telefonnummer beim Hotel? Gehen Sie mit Ihrem Reisepass / Ausweis zur Rezeption.", noPinNeeded: 'Notfälle melden geht immer ohne PIN.',
+    forgot: "PIN vergessen? Geben Sie Geburtsdatum und Pass / Ausweis ein – ein Einmalcode kommt sofort an die E-Mail, die Sie dem Hotel gegeben haben.", forgotLink: "PIN vergessen?", forgotTitle: "PIN vergessen", send: "Code senden",
+    sent: "Wenn Ihre E-Mail gespeichert ist, ist der Code unterwegs – geben Sie ihn unter \"Zum ersten Mal? PIN festlegen\" ein. Keine E-Mail im Hotel? Gehen Sie mit Pass / Ausweis zur Rezeption: Sie erhalten sofort einen Code.", noPinNeeded: 'Notfälle melden geht immer ohne PIN.',
   },
   it: {
     title: (name) => `Inserisci il PIN di ${name}`, why: "L'accesso della camera è condiviso. Per vedere appuntamenti e referti ognuno usa il proprio PIN.",
     pin: 'PIN personale', open: 'Mostra le mie informazioni', first: 'Prima volta? Imposta il PIN',
-    code: "Codice dalla reception o via SMS", setupTitle: 'Imposta il tuo PIN personale', dob: 'Data di nascita', document: 'Numero di passaporto / documento (o telefono)',
+    code: "Codice dalla reception o via e-mail", setupTitle: 'Imposta il tuo PIN personale', dob: 'Data di nascita', document: 'Numero di passaporto / documento (o telefono)',
     newPin: 'Nuovo PIN (4–8 cifre)', save: 'Salva PIN', back: 'Ho già un PIN',
-    forgot: "PIN dimenticato? Invia una richiesta alla reception – dopo il controllo ricevi un codice monouso via SMS sul tuo telefono.", forgotLink: "PIN dimenticato?", forgotTitle: "PIN dimenticato", send: "Invia richiesta",
-    sent: "Richiesta inviata. Quando la reception la approva ricevi un codice via SMS – inseriscilo in \"Prima volta? Imposta il PIN\". Nessun tuo numero di telefono in hotel? Vai alla reception con passaporto / documento.", noPinNeeded: 'Le emergenze funzionano sempre senza PIN.',
+    forgot: "PIN dimenticato? Inserisci data di nascita e passaporto / documento – un codice monouso arriva subito all'e-mail data all'hotel.", forgotLink: "PIN dimenticato?", forgotTitle: "PIN dimenticato", send: "Invia codice",
+    sent: "Se la tua e-mail è registrata, il codice è in arrivo – inseriscilo in \"Prima volta? Imposta il PIN\". Nessuna e-mail in hotel? Vai alla reception con passaporto / documento: ti danno subito un codice.", noPinNeeded: 'Le emergenze funzionano sempre senza PIN.',
   },
   ru: {
     title: (name) => `Введите PIN-код: ${name}`, why: 'Вход в номер общий. Чтобы видеть записи и отчёты, каждый использует свой PIN-код.',
     pin: 'Личный PIN-код', open: 'Показать мои данные', first: 'Впервые? Задайте PIN-код',
-    code: "Код от ресепшена или из SMS", setupTitle: 'Задайте личный PIN-код', dob: 'Дата рождения', document: 'Номер паспорта / удостоверения (или телефона)',
+    code: "Код от ресепшена или из e-mail", setupTitle: 'Задайте личный PIN-код', dob: 'Дата рождения', document: 'Номер паспорта / удостоверения (или телефона)',
     newPin: 'Новый PIN-код (4–8 цифр)', save: 'Сохранить PIN-код', back: 'У меня уже есть PIN-код',
-    forgot: "Забыли PIN-код? Отправьте запрос на ресепшен – после проверки вы получите одноразовый код по SMS на свой телефон.", forgotLink: "Забыли PIN-код?", forgotTitle: "Забыли PIN-код", send: "Отправить запрос",
-    sent: "Запрос отправлен. После одобрения ресепшеном вы получите код по SMS – введите его в \"Впервые? Задайте PIN-код\". Ваш номер телефона не указан в отеле? Подойдите на ресепшен с паспортом / удостоверением.", noPinNeeded: 'Экстренные сообщения всегда работают без PIN-кода.',
+    forgot: "Забыли PIN-код? Введите дату рождения и паспорт / документ – одноразовый код сразу придёт на e-mail, который вы дали отелю.", forgotLink: "Забыли PIN-код?", forgotTitle: "Забыли PIN-код", send: "Отправить код",
+    sent: "Если ваш e-mail записан, код уже в пути – введите его в \"Впервые? Задайте PIN-код\". Нет e-mail в отеле? Подойдите на ресепшен с паспортом / документом: вам сразу дадут код.", noPinNeeded: 'Экстренные сообщения всегда работают без PIN-кода.',
   },
   pl: {
     title: (name) => `Wpisz PIN: ${name}`, why: 'Logowanie do pokoju jest wspólne. Aby zobaczyć wizyty i raporty, każdy używa własnego PIN-u.',
     pin: 'Osobisty PIN', open: 'Pokaż moje informacje', first: 'Pierwszy raz? Ustaw PIN',
-    code: "Kod z recepcji lub SMS", setupTitle: 'Ustaw osobisty PIN', dob: 'Data urodzenia', document: 'Numer paszportu / dowodu (lub telefonu)',
+    code: "Kod z recepcji lub z e-maila", setupTitle: 'Ustaw osobisty PIN', dob: 'Data urodzenia', document: 'Numer paszportu / dowodu (lub telefonu)',
     newPin: 'Nowy PIN (4–8 cyfr)', save: 'Zapisz PIN', back: 'Mam już PIN',
-    forgot: "Nie pamiętasz PIN-u? Wyślij prośbę do recepcji hotelu – po sprawdzeniu dostaniesz jednorazowy kod SMS-em na swój telefon.", forgotLink: "Nie pamiętasz PIN-u?", forgotTitle: "Nie pamiętam PIN-u", send: "Wyślij prośbę",
-    sent: "Prośba wysłana. Po akceptacji recepcji dostaniesz kod SMS-em – wpisz go w \"Pierwszy raz? Ustaw PIN\". Hotel nie ma Twojego numeru telefonu? Przyjdź do recepcji z paszportem / dowodem.", noPinNeeded: 'Zgłoszenia nagłe zawsze działają bez PIN-u.',
+    forgot: "Nie pamiętasz PIN-u? Podaj datę urodzenia i paszport / dowód – jednorazowy kod od razu przyjdzie na e-mail podany w hotelu.", forgotLink: "Nie pamiętasz PIN-u?", forgotTitle: "Nie pamiętam PIN-u", send: "Wyślij kod",
+    sent: "Jeśli Twój e-mail jest zapisany, kod jest w drodze – wpisz go w \"Pierwszy raz? Ustaw PIN\". Brak e-maila w hotelu? Idź do recepcji z paszportem / dowodem: od razu dostaniesz kod.", noPinNeeded: 'Zgłoszenia nagłe zawsze działają bez PIN-u.',
   },
 };
 

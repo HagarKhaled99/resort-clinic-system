@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getCurrentUser, listPasswordResetRequests, login, logout, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import {
-  HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword,
+  HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword, hotelNewPinCode,
   hotelRegisterEmployee,
 } from '../../utils/hotel';
 import { HOTEL_LANGUAGES, HOTEL_TEXT } from './hotelText';
@@ -12,7 +12,7 @@ import { NATIONALITIES, bareDialCode, withNationality } from '../Patients/formOp
 import { ChartIcon, KeyIcon, LogoutIcon, PatientsIcon, UserIcon } from '../../components/Icons';
 import HotelDashboard from './HotelDashboard';
 import PasswordResetRequests from '../../components/PasswordResetRequests/PasswordResetRequests';
-import SmsButton from '../../components/SmsButton/SmsButton';
+import EmailNote from '../../components/EmailNote/EmailNote';
 import './HotelFrontDesk.css';
 
 const LANGUAGES = [['en', 'English'], ['ar', 'Arabic'], ['de', 'German'], ['it', 'Italian'], ['ru', 'Russian'], ['pl', 'Polish']];
@@ -21,7 +21,7 @@ const emptyPerson = () => ({ name: '', passport: '', noPassport: false, noPasspo
 /** A phone left at the suggested country code only ("+966 ") is no phone number. */
 const cleanPhone = (p) => ({ ...p, phone: bareDialCode(p.phone) ? '' : p.phone.trim() });
 const LANGUAGE_KEY = 'hotelDeskLanguage';
-const emptyStay = (hotel = 'SR') => ({ hotel, room: '', arrivalDate: localISO(), departureDate: localISOInDays(7), password: '' });
+const emptyStay = (hotel = 'SR') => ({ hotel, room: '', arrivalDate: localISO(), departureDate: localISOInDays(7), password: '', email: '' });
 
 /** Number of "Forgot password" requests waiting for this hotel account (checked every 10 s). */
 function useWaitingRequests(active) {
@@ -45,13 +45,18 @@ function useWaitingRequests(active) {
 }
 
 /** Name, date of birth, sex, nationality, phone, language – the same for a guest and an employee. */
-function PersonFields({ person, onChange, idPrefix, phoneRequired = false }) {
+function PersonFields({ person, onChange, idPrefix, phoneRequired = false, withEmail = false }) {
   const set = (e) => onChange({ ...person, [e.target.name]: e.target.value });
   return (
     <>
       <label className="hd-wide">Full name (as in the passport)
         <input name="name" value={person.name} onChange={set} id={`${idPrefix}-name`} autoComplete="off" required />
       </label>
+      {withEmail && (
+        <label className="hd-wide">E-mail (optional – for their own PIN codes; without it they go to a family member's)
+          <input type="email" name="email" value={person.email || ''} onChange={set} autoComplete="off" maxLength={120} />
+        </label>
+      )}
       {person.noPassport ? (
         <label>Why no passport / ID?
           <input name="noPassportReason" value={person.noPassportReason || ''} onChange={set} required maxLength={200}
@@ -169,9 +174,9 @@ function HotelFrontDesk() {
     const result = await hotelCheckIn({
       roomId: `${stay.hotel}-${stay.room.trim()}`, guest: cleanPhone(guest), companions: companions.map(cleanPhone),
       arrivalDate: stay.arrivalDate,
-      departureDate: stay.departureDate, password: stay.password,
+      departureDate: stay.departureDate, password: stay.password, email: stay.email,
     });
-    setCheckedIn(result.ok ? { ...result, phone: guest.phone, language: guest.language } : result);
+    setCheckedIn(result.ok ? { ...result, email: stay.email.trim() || null } : result);
     if (result.ok) {
       setGuest(emptyPerson());
       setCompanions([]);
@@ -211,7 +216,15 @@ function HotelFrontDesk() {
     if (!window.confirm(`Give ${room.roomId} a new temporary password? The old one stops working.`)) return;
     const result = await hotelNewRoomPassword(room.roomId);
     setMessage(result.ok
-      ? { kind: 'success', text: `${result.roomId} (${result.guestName}): new temporary password ${result.temporaryPassword} – the guest chooses an own one at the next sign-in.`, sms: result }
+      ? { kind: 'success', text: `${result.roomId} (${result.guestName}): new temporary password ${result.temporaryPassword} – the guest chooses an own one at the next sign-in.`, mail: result }
+      : { kind: 'error', text: result.message });
+  };
+
+  const newPinCode = async (room, guest) => {
+    if (!window.confirm(`Check ${guest.name}'s passport / ID first. Give a new single-use PIN code? Their old PIN stops working.`)) return;
+    const result = await hotelNewPinCode(guest.stayId);
+    setMessage(result.ok
+      ? { kind: 'success', text: `${result.guestName} (${result.roomId}): new single-use PIN code ${result.code} – give it only to this guest. They set a new PIN with it.` }
       : { kind: 'error', text: result.message });
   };
 
@@ -286,6 +299,10 @@ function HotelFrontDesk() {
               <input type="password" value={stay.password} autoComplete="new-password" aria-label="Room password"
                      onChange={(e) => setStay({ ...stay, password: e.target.value })} />
             </label>
+            <label className="hd-wide">{t.email}
+              <input type="email" value={stay.email} autoComplete="off" aria-label="Guest e-mail" maxLength={120}
+                     onChange={(e) => setStay({ ...stay, email: e.target.value })} />
+            </label>
             {/* Everybody else in the room: one room login for all; children get the main guest as parent */}
             <div className="hd-wide hd-others">
               <h3>{t.othersTitle}</h3>
@@ -297,7 +314,7 @@ function HotelFrontDesk() {
                     {isChildOn(c.dateOfBirth, stay.arrivalDate) && <span className="badge badge-info">{t.child}</span>}
                   </legend>
                   <div className="hd-form">
-                    <PersonFields person={c} idPrefix={`companion-${i}`}
+                    <PersonFields person={c} idPrefix={`companion-${i}`} withEmail={!isChildOn(c.dateOfBirth, stay.arrivalDate)}
                                   onChange={(p) => setCompanions(companions.map((x, j) => (j === i ? p : x)))} />
                   </div>
                   <button type="button" className="btn btn-outline btn-sm" aria-label={`${t.removePerson} ${t.person} ${i + 2}`}
@@ -319,9 +336,8 @@ function HotelFrontDesk() {
               <br />Clinic app login{(checkedIn.guests || []).length > 1 ? ' (shared by the room)' : ''}: room <code>{checkedIn.roomId}</code>
               {checkedIn.temporaryPassword ? <> · temporary password <code>{checkedIn.temporaryPassword}</code></> : ' · the password the guest chose'}.
               {checkedIn.temporaryPassword && (
-                <span className="hd-sms">
-                  <SmsButton phone={checkedIn.phone} language={checkedIn.language} login={checkedIn.roomId}
-                             password={checkedIn.temporaryPassword} smsSent={checkedIn.smsSent} />
+                <span className="hd-mail">
+                  <EmailNote email={checkedIn.email} sent={checkedIn.emailSent} />
                 </span>
               )}
               {(checkedIn.pinSetupCodes || []).length > 0 && (
@@ -348,10 +364,9 @@ function HotelFrontDesk() {
           {message && (
             <p className={`hd-msg ${message.kind}`} role="status">
               {message.text}
-              {message.sms && (
-                <span className="hd-sms">
-                  <SmsButton phone={message.sms.phone} language={message.sms.language} login={message.sms.roomId}
-                             password={message.sms.temporaryPassword} smsSent={message.sms.smsSent} />
+              {message.mail && (
+                <span className="hd-mail">
+                  <EmailNote email={message.mail.email} sent={message.mail.emailSent} />
                 </span>
               )}
             </p>
@@ -369,7 +384,12 @@ function HotelFrontDesk() {
                         {r.occupied ? (
                           <span className="hd-guests">
                             {(r.guests?.length ? r.guests : [{ name: r.guestName }]).map((g) => (
-                              <span key={g.name}>{g.name}{g.child && <small className="badge badge-muted">{t.child}</small>}</span>
+                              <span key={g.name}>{g.name}{g.child && <small className="badge badge-muted">{t.child}</small>}
+                                {g.stayId && (
+                                  <button type="button" className="hd-link" title="Forgot PIN, no e-mail: a new code in person"
+                                          aria-label={`New PIN code for ${g.name}`} onClick={() => newPinCode(r, g)}>New PIN code</button>
+                                )}
+                              </span>
                             ))}
                           </span>
                         ) : '—'}

@@ -9,6 +9,7 @@ import {
 import BeachScene from './BeachScene';
 import { LOGIN_LANGUAGES, LOGIN_TEXT, savedLanguage, saveLanguage } from './loginText';
 import GuestCareLogo from '../../components/GuestCareLogo';
+import EmailReset from './EmailReset';
 import './Login.css';
 
 const FEATURE_ICONS = [PatientsIcon, PillIcon, AlertIcon, ChartIcon];
@@ -33,19 +34,10 @@ function ResetSteps({ t }) {
   );
 }
 
-const looksLikeRoom = (typed) => /^[a-z]{2}[\s-]*\d{2,4}$/i.test(typed.trim());
-const looksLikePhone = (typed) => /^\+?[\d\s()-]{6,}$/.test(typed.trim());
 
-/**
- * "Forgot password?" – sends a reset request to the clinic (no login needed). Room guests also give the phone number
- * they gave the hotel and the check-in date, so a guest who already left cannot ask for the next guest's room.
- * Employees sign in with their phone number: nothing more to ask.
- */
+/** "Forgot password?" for clinic staff and resort employees – a request to the doctor / the hotel reception. */
 function ForgotPassword({ t, role, onClose }) {
   const [username, setUsername] = useState('');
-  const [phone, setPhone] = useState('');
-  const [checkInDate, setCheckInDate] = useState('');
-  const asksIdentity = (role === 'patient' || looksLikeRoom(username)) && !looksLikePhone(username);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -53,12 +45,8 @@ function ForgotPassword({ t, role, onClose }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (asksIdentity && (!phone.trim() || !checkInDate)) {
-      setError(t.resetIdentityMissing);
-      return;
-    }
     setSending(true);
-    const result = await requestPasswordReset(username, asksIdentity ? { phone, checkInDate } : {});
+    const result = await requestPasswordReset(username);
     setSending(false);
     if (result.ok) setMessage(result.message);
     else setError(result.message);
@@ -89,23 +77,6 @@ function ForgotPassword({ t, role, onClose }) {
                        placeholder={role === 'patient' ? t.roomPlaceholder : t.usernamePlaceholder} />
               </div>
             </label>
-            {asksIdentity && (
-              <>
-                <p className="login-modal-note login-identity-note">{t.resetIdentityNote}</p>
-                <div className="login-identity">
-                  <label className="field">
-                    <span>{t.resetPhone} <span className="required" aria-hidden="true">*</span></span>
-                    <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel"
-                           placeholder="+49 1701234567" aria-required="true" aria-label={t.resetPhone} />
-                  </label>
-                  <label className="field">
-                    <span>{t.resetCheckIn} <span className="required" aria-hidden="true">*</span></span>
-                    <input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)}
-                           aria-required="true" aria-label={t.resetCheckIn} max={new Date().toLocaleDateString('sv-SE')} />
-                  </label>
-                </div>
-              </>
-            )}
             {error && <div className="login-error" role="alert">{error}</div>}
             <button className="btn btn-primary login-submit" type="submit" disabled={sending}>{t.resetSend}</button>
           </form>
@@ -327,7 +298,9 @@ function Login() {
         </div>
       )}
 
-      {showForgot && <ForgotPassword t={t} role={role} onClose={() => setShowForgot(false)} />}
+      {/* room guests: a code by e-mail (no approval); clinic staff: a request to the doctor */}
+      {showForgot && role === 'patient' && <EmailReset lang={lang} onClose={() => setShowForgot(false)} />}
+      {showForgot && role !== 'patient' && <ForgotPassword t={t} role={role} onClose={() => setShowForgot(false)} />}
     </div>
   );
 }

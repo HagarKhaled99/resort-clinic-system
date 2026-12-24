@@ -53,6 +53,9 @@ public class GuestStay {
 
     private String phone;
 
+    /** Optional e-mail given at check-in (V35): where the forgot-password code goes. */
+    private String email;
+
     private String address;
 
     private String language;
@@ -192,11 +195,27 @@ public class GuestStay {
     public String getSex() { return sex; }
     public String getNationality() { return nationality; }
     public String getPhone() { return phone; }
+
+    public String getEmail() { return email; }
+
+    public void setEmail(String email) { this.email = email == null || email.isBlank() ? null : email.trim().toLowerCase(); }
     public String getAddress() { return address; }
     public String getLanguage() { return language; }
     public String getPassportNumber() { return passportNumber; }
     public String getNoPassportReason() { return noPassportReason; }
     public boolean isMainGuest() { return mainGuest; }
+
+    /**
+     * Where a code for this person goes: their own e-mail; for a child the parent / guardian's; otherwise the main
+     * guest's or any adult's in the room (e.g. the grown-up son of an older guest). null = the desk helps in person.
+     */
+    public static String emailFor(GuestStay person, java.util.List<GuestStay> room) {
+        if (person.email != null) return person.email;
+        for (GuestStay s : room) if (s.email != null && s.id.equals(person.guardianStayId)) return s.email;
+        for (GuestStay s : room) if (s.email != null && s.mainGuest) return s.email;
+        for (GuestStay s : room) if (s.email != null && !s.isChild()) return s.email;
+        return null;
+    }
     public Long getGuardianStayId() { return guardianStayId; }
     public Long getRoomAccountId() { return roomAccountId; }
     public String getRoom() { return room; }

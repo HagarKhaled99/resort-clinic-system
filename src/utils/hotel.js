@@ -56,6 +56,7 @@ const personToApi = (p) => ({
   fullName: p.name, dateOfBirth: p.dateOfBirth, sex: String(p.gender || '').toUpperCase(), nationality: p.nationality,
   phone: p.phone || null, address: p.address || null, language: p.language || null, passportNumber: p.noPassport ? null : p.passport?.trim() || null,
   noPassportReason: p.noPassport ? p.noPassportReason?.trim() || null : null,
+  email: p.email?.trim() || null, // optional: own PIN codes; without it they go to a family member's e-mail
 });
 
 function checkPerson(p, phoneRequired = false) {
@@ -108,7 +109,7 @@ export async function hotelRooms() {
  * use the clinic (roomGuests.js). A guest the clinic already knows is linked at once.
  * Returns { ok, roomId, hotel, guestName, guests, knownToClinic, checkOutDate, temporaryPassword? }.
  */
-export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate, departureDate, password = '' }) {
+export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate, departureDate, password = '', email = '' }) {
   const id = normalRoom(roomId);
   const today = localISO();
   const people = [guest, ...companions];
@@ -141,7 +142,7 @@ export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate
       method: 'POST',
       body: {
         roomId: id, guest: personToApi(guest), companions: companions.map(personToApi), arrivalDate, departureDate,
-        password: password || null,
+        password: password || null, email: email.trim() || null,
       },
     }));
   }
@@ -235,6 +236,15 @@ export async function hotelChangeDeparture(roomId, departureDate) {
  * A new temporary room password (new guest, or the guest forgot it at the desk) – shown once; the guest chooses an
  * own one at the next sign-in. Returns { ok, roomId, guestName, temporaryPassword }.
  */
+/**
+ * A guest without e-mail forgot their PIN and is at the desk: after checking the passport / ID, a new single-use PIN
+ * code (shown once). Only this guest's PIN changes. Needs the clinic server.
+ */
+export async function hotelNewPinCode(stayId) {
+  if (!isBackendEnabled()) return fail('A new PIN code needs the clinic server.');
+  return call(() => apiFetch(`/api/hotel/guests/${encodeURIComponent(stayId)}/pin-code`, { method: 'POST' }));
+}
+
 export async function hotelNewRoomPassword(roomId) {
   const id = normalRoom(roomId);
   if (otherHotel(id)) return fail(otherHotel(id));
@@ -247,7 +257,7 @@ export async function hotelNewRoomPassword(roomId) {
   setMustChange(id, true);
   const main = guestsInRoom(id).find((s) => s.mainGuest && s.phone) || guestsInRoom(id).find((s) => s.phone);
   return { ok: true, roomId: id, guestName: room.guestName, temporaryPassword: room.password,
-    phone: main?.phone || null, language: main?.language || null, smsSent: false };
+    email: main?.email || null, language: main?.language || null, emailSent: false };
 }
 
 /**

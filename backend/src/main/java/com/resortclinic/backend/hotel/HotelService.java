@@ -50,20 +50,27 @@ public class HotelService {
     public static final String STAFF_HOUSING = "Staff housing";
 
     private final UserRepository users;
+    @org.springframework.beans.factory.annotation.Autowired private com.resortclinic.backend.auth.DemoAccounts demo; // the login-page demo logins stay as they are
     private final PatientRepository patients;
     private final PasswordEncoder passwordEncoder;
 
     private final PasswordResetRequestRepository resetRequests;
     private final StayService stays;
     private final RoomGuestService roomGuests;
-    private final com.resortclinic.backend.sms.SmsSender sms;
+    private final com.resortclinic.backend.mail.EmailSender mail;
+    private com.resortclinic.backend.stay.RoomIdentityService roomIdentity;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setRoomIdentity(@org.springframework.context.annotation.Lazy com.resortclinic.backend.stay.RoomIdentityService roomIdentity) {
+        this.roomIdentity = roomIdentity;
+    }
     private final com.resortclinic.backend.patient.PatientIdentityService identity;
 
     public HotelService(UserRepository users, PatientRepository patients, PasswordEncoder passwordEncoder,
                         PasswordResetRequestRepository resetRequests, StayService stays, RoomGuestService roomGuests,
-                        com.resortclinic.backend.sms.SmsSender sms,
+                        com.resortclinic.backend.mail.EmailSender mail,
                         com.resortclinic.backend.patient.PatientIdentityService identity) {
-        this.sms = sms;
+        this.mail = mail;
         this.identity = identity;
         this.resetRequests = resetRequests;
         this.stays = stays;
@@ -147,10 +154,12 @@ public class HotelService {
         room = users.save(room);
         List<GuestStay> opened = stays.open(room, hotel, r.arrivalDate(), r.departureDate(),
                 people.stream().map(HotelService::details).toList(), known); // kept for ever (guest_stays)
-        // a temporary password goes to the main guest by SMS when SMS is set up (TWILIO_* – otherwise the desk's button)
-        boolean smsSent = generated && sms.sendPassword(r.guest().phone(), r.guest().language(), roomId, password);
+        for (int i = 0; i < opened.size(); i++) opened.get(i).setEmail(people.get(i).email()); // optional, per adult
+        if (r.email() != null && !r.email().isBlank()) opened.get(0).setEmail(r.email()); // the main guest comes first
+        // a temporary password goes to the main guest's e-mail when e-mail is set up (otherwise the desk shows it)
+        boolean emailSent = generated && mail.sendPassword(r.email(), r.guest().language(), roomId, password);
         return new CheckInResult(roomId, hotel, mainName, opened.stream().map(GuestStay::getFullName).toList(), knownNames,
-                r.departureDate(), generated ? password : null, smsSent,
+                r.departureDate(), generated ? password : null, emailSent,
                 stays.issueSetupCodes(opened)); // G2: each guest's one-time code for their personal PIN, given at the desk
     }
 
@@ -267,23 +276,38 @@ public class HotelService {
     @Transactional
     public NewPassword newRoomPassword(String roomId, String scope) {
         User room = room(roomId, scope);
+        demo.requireChangeable(room);
         if (!room.canLogIn(LocalDate.now()) || stays.inRoom(room).isEmpty()) throw conflict("Room " + roomId.toUpperCase() + " is empty.");
         String password = newPassword();
         room.changePassword(passwordEncoder.encode(password), true);
         resetRequests.closePendingFor(room.getId());
         users.save(room);
         String login = room.getUsername().toUpperCase();
-        GuestStay main = stays.inRoom(room).stream().filter(s -> s.getPhone() != null)
+        GuestStay main = stays.inRoom(room).stream().filter(s -> s.getEmail() != null)
                 .sorted(java.util.Comparator.comparing(s -> !s.isMainGuest())).findFirst().orElse(null);
-        String phone = main == null ? null : main.getPhone();
+        String email = main == null ? null : main.getEmail();
         String language = main == null ? null : main.getLanguage();
-        return new NewPassword(login, room.getFullName(), password, phone, language,
-                sms.sendPassword(phone, language, login, password));
+        return new NewPassword(login, room.getFullName(), password, email, language,
+                mail.sendPassword(email, language, login, password));
     }
 
-    /** phone / language: of the main guest, for the desk's "Send by SMS" button; smsSent: sent automatically (Twilio). */
-    public record NewPassword(String roomId, String guestName, String temporaryPassword, String phone, String language,
-                              boolean smsSent) {
+    public record NewPinCode(String roomId, String guestName, String code) {
+    }
+
+    /** In person at the desk (see HotelController): a guest of a room of this hotel, staying now. */
+    @Transactional
+    public NewPinCode newPinCode(Long stayId, String scope) {
+        User room = users.findAll().stream().filter(User::isRoomAccount)
+                .filter(u -> stays.inRoom(u).stream().anyMatch(s -> s.getId().equals(stayId)))
+                .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This guest is not staying here now."));
+        requireOwnHotel(room.getUsername(), scope);
+        GuestStay guest = stays.inRoom(room).stream().filter(s -> s.getId().equals(stayId)).findFirst().orElseThrow();
+        return new NewPinCode(room.getUsername().toUpperCase(), guest.getFullName(), roomIdentity.resetByReception(stayId));
+    }
+
+    /** email: of the guest it was sent to (null = no e-mail on record); emailSent: false = the desk gives it in person. */
+    public record NewPassword(String roomId, String guestName, String temporaryPassword, String email, String language,
+                              boolean emailSent) {
     }
 
     /** A reception works only on the rooms of its own hotel. */

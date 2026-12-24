@@ -149,9 +149,9 @@ describe('with the backend', () => {
     const [url, options] = global.fetch.mock.calls[0];
     expect(url).toBe('http://localhost:8080/api/hotel/check-in');
     expect(JSON.parse(options.body)).toEqual({
-      roomId: 'SR-220', arrivalDate: localISO(), departureDate: localISOInDays(4), password: null, companions: [],
+      roomId: 'SR-220', arrivalDate: localISO(), departureDate: localISOInDays(4), password: null, email: null, companions: [],
       guest: { fullName: 'Lea Wagner', dateOfBirth: '1990-04-12', sex: 'FEMALE', nationality: 'Austrian',
-        phone: '+43 6641234567', address: null, language: null, passportNumber: 'U1234567', noPassportReason: null },
+        phone: '+43 6641234567', address: null, language: null, passportNumber: 'U1234567', noPassportReason: null, email: null },
     });
   });
 });

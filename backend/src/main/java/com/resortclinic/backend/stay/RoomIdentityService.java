@@ -38,7 +38,7 @@ import com.resortclinic.backend.user.User;
  * First time: the PIN is set with the ONE-TIME setup code the reception handed this guest at check-in (after seeing their
  * passport / ID), plus the date of birth and the passport / ID number (or, for the no-passport exception, the phone
  * number). Another adult in the room does not have that code. A forgotten PIN or lost code: "Forgot PIN" request in
- * the existing Forgot-password workflow; the hotel reception approves it and a new single-use code goes by SMS to the
+ * the existing Forgot-password workflow; the hotel reception approves it and a new single-use code goes by e-mail to the
  * guest's own phone (V30). The clinic staff do not manage PINs. Five wrong tries lock the person for 15 minutes
  * (kept in the database).
  * Changes made for another ADULT (booking, intake form) need that adult's identity token as well (CurrentUserService);
@@ -175,7 +175,7 @@ public class RoomIdentityService {
 
     /**
      * The reception approved a PIN request: the old PIN stops working and a new single-use activation code is made for
-     * this guest only (the room password and the other guests are not touched). Returns the code for the SMS.
+     * this guest only (the room password and the other guests are not touched). Returns the code for the e-mail.
      */
     @Transactional
     public String resetByReception(Long stayId) {
@@ -227,7 +227,7 @@ public class RoomIdentityService {
     }
 
     /** Date of birth + passport / ID number as the hotel saved them (no-passport exception: the phone number). */
-    private static boolean detailsMatch(GuestStay stay, LocalDate dateOfBirth, String document) {
+    public static boolean detailsMatch(GuestStay stay, LocalDate dateOfBirth, String document) {
         boolean dobOk = dateOfBirth != null && dateOfBirth.equals(stay.getDateOfBirth());
         String passport = Patient.normalPassport(stay.getPassportNumber());
         boolean documentOk = passport != null

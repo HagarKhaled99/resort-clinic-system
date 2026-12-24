@@ -39,15 +39,8 @@ class PasswordTests {
     private static final LocalDate TODAY = LocalDate.now();
 
     private ResultActions requestReset(String username) throws Exception {
-        return requestReset(username, null, null);
-    }
-
-    /** A room guest proves who they are: the phone number given to the hotel and the check-in date. */
-    private ResultActions requestReset(String username, String phone, LocalDate checkIn) throws Exception {
-        String extra = (phone == null ? "" : ",\"phone\":\"" + phone + "\"")
-                + (checkIn == null ? "" : ",\"checkInDate\":\"" + checkIn + "\"");
         return mockMvc.perform(post("/api/auth/password-reset-requests").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"" + username + "\"" + extra + "}"));
+                .content("{\"username\":\"" + username + "\"}"));
     }
 
     private static final String HOTEL_REQUESTS = "/api/hotel/password-requests";
@@ -139,42 +132,26 @@ class PasswordTests {
     }
 
     @Test
-    void theHotelReceptionResetsAGuestRoomPasswordAndTheClinicCannot() throws Exception {
-        requestReset("SR-214", ANNA_PHONE, TODAY).andExpect(status().isAccepted());
-        // the clinic does not see or handle guest accounts
+    void aRoomGuestIsSentToTheEmailCodeAndNoApprovalIsNeeded() throws Exception {
+        // the room, the room without the dash, the guest's name and an empty room: never a request to approve
+        for (String typed : new String[] {"SR-214", "sr214", "Anna Müller", "CB-108"}) {
+            requestReset(typed).andExpect(status().isBadRequest())
+                    .andExpect(status().reason(org.hamcrest.Matchers.containsString("a code comes by e-mail")));
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(0, waitingAtHotel());
         mockMvc.perform(get("/api/auth/password-reset-requests").header("Authorization", tokens.doctor()))
                 .andExpect(jsonPath("$.length()").value(0));
-        mockMvc.perform(get("/api/auth/password-reset-requests").header("Authorization", tokens.nurse()))
-                .andExpect(status().isForbidden());
-        // another hotel's reception does not see it either
-        String coralBay = tokens.bearer("coralbay", "Coral Bay Hotel reception", com.resortclinic.backend.user.Role.HOTEL);
-        mockMvc.perform(get(HOTEL_REQUESTS).header("Authorization", coralBay)).andExpect(jsonPath("$.length()").value(0));
-
-        String sunrise = tokens.bearer("sunrise", "Sunrise Resort reception", com.resortclinic.backend.user.Role.HOTEL);
-        mockMvc.perform(get(HOTEL_REQUESTS).header("Authorization", sunrise))
-                .andExpect(jsonPath("$[0].identityChecked").value(true))
-                .andExpect(jsonPath("$[0].phone").value(ANNA_PHONE)); // the reception calls the number on record
-        Integer id = firstRequestId(HOTEL_REQUESTS, sunrise);
-        mockMvc.perform(post("/api/auth/password-reset-requests/" + id + "/reset").header("Authorization", tokens.doctor()))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(post(HOTEL_REQUESTS + "/" + id + "/reset").header("Authorization", coralBay))
-                .andExpect(status().isForbidden());
-        String body = mockMvc.perform(post(HOTEL_REQUESTS + "/" + id + "/reset").header("Authorization", sunrise))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("SR-214"))
-                .andReturn().getResponse().getContentAsString();
-        login("SR-214", JsonPath.read(body, "$.temporaryPassword"), "patient").andExpect(status().isOk());
     }
 
     @Test
-    void aGuestMayTypeTheirNameOrTheRoomWithoutTheDash() throws Exception {
-        requestReset("anna  müller", "0049 151 2233 4455", TODAY).andExpect(status().isAccepted());   // Anna is checked in to SR-214
-        mockMvc.perform(get(HOTEL_REQUESTS).header("Authorization", tokens.hotel()))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].username").value("SR-214"));
-        requestReset("sr214", ANNA_PHONE, TODAY).andExpect(status().isAccepted());          // same account: no second request
-        mockMvc.perform(get(HOTEL_REQUESTS).header("Authorization", tokens.hotel()))
-                .andExpect(jsonPath("$.length()").value(1));
+    void withoutEmailTheDeskGivesANewRoomPasswordInPerson() throws Exception {
+        String sunrise = tokens.bearer("sunrise", "Sunrise Resort reception", com.resortclinic.backend.user.Role.HOTEL);
+        String coralBay = tokens.bearer("coralbay", "Coral Bay Hotel reception", com.resortclinic.backend.user.Role.HOTEL);
+        mockMvc.perform(post("/api/hotel/rooms/SR-214/password").header("Authorization", coralBay))
+                .andExpect(status().isForbidden()); // another hotel's room
+        String body = mockMvc.perform(post("/api/hotel/rooms/SR-214/password").header("Authorization", sunrise))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        login("SR-214", JsonPath.read(body, "$.temporaryPassword"), "patient").andExpect(status().isOk());
     }
 
     @Test
@@ -184,51 +161,6 @@ class PasswordTests {
         login("sr214", "1234", "patient").andExpect(status().isOk());
         login("Anna Müller", "1234", "doctor").andExpect(status().isUnauthorized())
                 .andExpect(status().reason(org.hamcrest.Matchers.containsString("Patient tab and sign in with room SR-214")));
-    }
-
-    @Test
-    void anEmptyRoomCannotAskForAReset() throws Exception {
-        requestReset("CB-108").andExpect(status().isAccepted());
-        mockMvc.perform(get("/api/auth/password-reset-requests").header("Authorization", tokens.doctor()))
-                .andExpect(jsonPath("$.length()").value(0));
-    }
-
-    @Test
-    void aGuestWithTheWrongPhoneNumberIsToldSoAndNoRequestIsMade() throws Exception {
-        requestReset("SR-214").andExpect(status().isBadRequest());                          // nothing
-        requestReset("SR-214", "+49 1709999999", TODAY).andExpect(status().isBadRequest());  // someone else's phone
-        requestReset("SR-214", ANNA_PHONE, null).andExpect(status().isBadRequest());         // no check-in date
-        org.junit.jupiter.api.Assertions.assertEquals(0, waitingAtHotel());
-    }
-
-    @Test
-    void theCheckInDateIsCheckedAndARequestClosesWhenTheGuestLeaves() throws Exception {
-        mockMvc.perform(post("/api/hotel/check-in").header("Authorization", tokens.hotel()).contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"roomId":"DR-777","arrivalDate":"%s","departureDate":"%s","password":"sunny",
-                                 "guest":{"fullName":"Lea Wagner","passportNumber":"AT9001234","dateOfBirth":"1990-04-12","sex":"FEMALE","nationality":"Austrian","phone":"+43 6641234567"}}"""
-                                .formatted(TODAY, TODAY.plusDays(5))))
-                .andExpect(status().isOk());
-        requestReset("DR-777", "+43 6641234567", TODAY.minusDays(6)).andExpect(status().isBadRequest()); // wrong check-in day
-        requestReset("DR-777", "+43 6641234567", null).andExpect(status().isBadRequest());               // no check-in day
-        org.junit.jupiter.api.Assertions.assertEquals(0, waitingAtHotel());
-
-        requestReset("DR-777", "06641234567", TODAY).andExpect(status().isAccepted()); // written the local way
-        org.junit.jupiter.api.Assertions.assertEquals(1, waitingAtHotel());
-
-        // Lea leaves before the nurse handles it: the request is closed, the next guest's room is safe
-        mockMvc.perform(post("/api/hotel/rooms/DR-777/check-out").header("Authorization", tokens.hotel()))
-                .andExpect(status().isOk());
-        org.junit.jupiter.api.Assertions.assertEquals(0, waitingAtHotel());
-    }
-
-    @Test
-    void thePhoneNumberIsComparedByItsDigits() {
-        org.junit.jupiter.api.Assertions.assertTrue(PasswordController.samePhone("+49 15122334455", "0049-151-2233-4455"));
-        org.junit.jupiter.api.Assertions.assertTrue(PasswordController.samePhone("+49 15122334455", "0151 22334455"));
-        org.junit.jupiter.api.Assertions.assertFalse(PasswordController.samePhone("+49 15122334455", "+49 15122334466"));
-        org.junit.jupiter.api.Assertions.assertFalse(PasswordController.samePhone(null, null));
-        org.junit.jupiter.api.Assertions.assertFalse(PasswordController.samePhone("", "123"));
     }
 
     @Test

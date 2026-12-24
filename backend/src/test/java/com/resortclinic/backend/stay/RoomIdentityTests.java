@@ -40,6 +40,7 @@ class RoomIdentityTests {
     @Autowired private jakarta.persistence.EntityManager setupEm;
     @Autowired private TestTokens tokens;
     @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean private com.resortclinic.backend.mail.EmailSender mail;
 
     private String room;
     private Number nora;
@@ -126,56 +127,66 @@ class RoomIdentityTests {
     }
 
     @Test
-    void aForgottenPinGoesThroughTheHotelsForgotPasswordWorkflow() throws Exception {
+    void aForgottenPinIsEmailedAtOnceWithoutApproval() throws Exception {
         setUp(nora, "1977-12-01", "SE7712001", "1234").andExpect(status().isOk());
         setUp(erik, "1975-03-11", "SE7503112", "5678").andExpect(status().isOk());
+        jdbc.update("UPDATE guest_stays SET email = 'nora@example.com' WHERE id = ?", nora.longValue());
+        setupEm.clear();
+        org.mockito.Mockito.when(mail.isConfigured()).thenReturn(true);
         String roomHash = jdbc.queryForObject("SELECT password_hash FROM users WHERE username = 'sr-121'", String.class);
 
         // the clinic no longer manages guest PINs
         mockMvc.perform(post("/api/patients/1/portal-pin/clear").header("Authorization", tokens.nurse()))
                 .andExpect(status().is4xxClientError());
-        // wrong details: no request
-        forgot(nora, "1977-12-02", "SE7712001").andExpect(status().isUnauthorized());
-        forgot(nora, "1977-12-01", "SE7712001").andExpect(status().isAccepted());
+        forgot(nora, "1977-12-02", "SE7712001").andExpect(status().isUnauthorized()); // wrong details: nothing is sent
+        forgot(nora, "1977-12-01", "SE7712001").andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("sent to your e-mail")));
 
-        // only the hotel sees it – not the doctor's list
-        mockMvc.perform(get("/api/auth/password-reset-requests").header("Authorization", tokens.doctor()))
-                .andExpect(jsonPath("$[?(@.type == 'PERSONAL_PIN_RESET')]").isEmpty());
-        String list = mockMvc.perform(get("/api/hotel/password-requests").header("Authorization", tokens.hotel()))
-                .andReturn().getResponse().getContentAsString();
-        Number id = JsonPath.<java.util.List<Number>>read(list, "$[?(@.type == 'PERSONAL_PIN_RESET')].id").get(0);
-        assertThat(JsonPath.<java.util.List<String>>read(list, "$[?(@.type == 'PERSONAL_PIN_RESET')].name")).containsExactly("Nora Lind");
-        mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reset").header("Authorization", tokens.doctor()))
-                .andExpect(status().isForbidden());
-
-        // approved: SMS is not set up in the tests, so the code comes back for the desk's SMS button (no PIN, no password)
-        String result = mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reset").header("Authorization", tokens.hotel()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("PERSONAL_PIN_RESET"))
-                .andExpect(jsonPath("$.temporaryPassword").doesNotExist())
-                .andExpect(jsonPath("$.phone").value("+46 701234567"))
-                .andReturn().getResponse().getContentAsString();
-        String code = JsonPath.read(result, "$.pinCode");
+        org.mockito.ArgumentCaptor<String> code = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(mail).sendPinCode(org.mockito.ArgumentMatchers.eq("nora@example.com"),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("Nora Lind"), code.capture());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM password_reset_requests", Long.class)).isZero(); // no approval
         verify(nora, "1234").andExpect(status().isConflict());  // the old PIN no longer works
         verify(erik, "5678").andExpect(status().isOk());        // Erik is not affected
         assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE username = 'sr-121'", String.class))
                 .isEqualTo(roomHash);                            // nor is the room password
-        setUpWith(code, nora, "1977-12-01", "SE7712001", "4321").andExpect(status().isOk());
-        setUpWith(code, nora, "1977-12-01", "SE7712001", "4321").andExpect(status().isConflict()); // single use
+        setUpWith(code.getValue(), nora, "1977-12-01", "SE7712001", "4321").andExpect(status().isOk());
+        setUpWith(code.getValue(), nora, "1977-12-01", "SE7712001", "4321").andExpect(status().isConflict()); // single use
     }
 
     @Test
-    void aGuestWithoutOwnPhoneGetsTheCodeInPersonAtTheDesk() throws Exception {
+    void aGuestWithoutOwnEmailGetsTheCodeAtAFamilyMembersEmail() throws Exception {
+        setUp(erik, "1975-03-11", "SE7503112", "5678").andExpect(status().isOk());
+        jdbc.update("UPDATE guest_stays SET email = 'nora@example.com' WHERE id = ?", nora.longValue());
+        setupEm.clear();
+        org.mockito.Mockito.when(mail.isConfigured()).thenReturn(true);
+
+        forgot(erik, "1975-03-11", "SE7503112").andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("sent to your e-mail")));
+        // Erik has no e-mail: the code for HIS PIN goes to the e-mail of Nora, who shares the room
+        org.mockito.Mockito.verify(mail).sendPinCode(org.mockito.ArgumentMatchers.eq("nora@example.com"),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("Erik Lind"), org.mockito.ArgumentMatchers.any());
+        verify(erik, "5678").andExpect(status().isConflict()); // only Erik's PIN was reset
+    }
+
+    @Test
+    void aGuestWithoutEmailGetsANewPinCodeInPersonAtTheDesk() throws Exception {
         setUp(erik, "1975-03-11", "SE7503112", "5678").andExpect(status().isOk());
         forgot(erik, "1975-03-11", "SE7503112").andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("passport / ID")));
-        Number id = jdbc.queryForObject("SELECT id FROM password_reset_requests WHERE request_type = 'PERSONAL_PIN_RESET'", Long.class);
-        String result = mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reset").header("Authorization", tokens.hotel()))
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM password_reset_requests", Long.class)).isZero();
+
+        String coralBay = tokens.bearer("coralbay", "Coral Bay Hotel reception", com.resortclinic.backend.user.Role.HOTEL);
+        mockMvc.perform(post("/api/hotel/guests/" + erik + "/pin-code").header("Authorization", coralBay))
+                .andExpect(status().isForbidden()); // another hotel
+        mockMvc.perform(post("/api/hotel/guests/" + erik + "/pin-code").header("Authorization", tokens.doctor()))
+                .andExpect(status().isForbidden()); // never the clinic
+        String result = mockMvc.perform(post("/api/hotel/guests/" + erik + "/pin-code").header("Authorization", tokens.hotel()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.phone").doesNotExist())
-                .andExpect(jsonPath("$.smsSent").value(false))
+                .andExpect(jsonPath("$.guestName").value("Erik Lind"))
                 .andReturn().getResponse().getContentAsString();
-        setUpWith(JsonPath.read(result, "$.pinCode"), erik, "1975-03-11", "SE7503112", "8642").andExpect(status().isOk());
+        verify(erik, "5678").andExpect(status().isConflict()); // the old PIN no longer works
+        setUpWith(JsonPath.read(result, "$.code"), erik, "1975-03-11", "SE7503112", "8642").andExpect(status().isOk());
     }
 
     @Test
@@ -190,19 +201,6 @@ class RoomIdentityTests {
                             .content("{\"date\":\"" + day + "\",\"time\":\"" + t[0] + "\",\"reason\":\"Check-up\"}"))
                     .andExpect(status().is(Integer.parseInt(t[1])));
         }
-    }
-
-    @Test
-    void theReceptionCanRejectAPinRequest() throws Exception {
-        setUp(nora, "1977-12-01", "SE7712001", "1234").andExpect(status().isOk());
-        forgot(nora, "1977-12-01", "SE7712001").andExpect(status().isAccepted());
-        Number id = jdbc.queryForObject("SELECT id FROM password_reset_requests WHERE request_type = 'PERSONAL_PIN_RESET'", Long.class);
-        mockMvc.perform(post("/api/hotel/password-requests/" + id + "/reject").header("Authorization", tokens.hotel()))
-                .andExpect(status().isOk());
-        setupEm.flush();
-        assertThat(jdbc.queryForObject("SELECT outcome FROM password_reset_requests WHERE id = ?", String.class, id.longValue()))
-                .isEqualTo("REJECTED");
-        verify(nora, "1234").andExpect(status().isOk()); // nothing changed
     }
 
     @Test
