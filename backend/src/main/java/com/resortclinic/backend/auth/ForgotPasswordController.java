@@ -1,5 +1,6 @@
 package com.resortclinic.backend.auth;
 
+import java.util.List;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -83,16 +84,17 @@ public class ForgotPasswordController {
         LocalDateTime now = LocalDateTime.now();
         User room = room(r.roomId());
         if (room == null) return new Message(CODE_SENT);
-        GuestStay guest = stays.inRoom(room).stream()
-                .filter(s -> s.getEmail() != null && RoomIdentityService.detailsMatch(s, r.dateOfBirth(), r.document()))
+        List<GuestStay> inRoom = stays.inRoom(room);
+        GuestStay guest = inRoom.stream().filter(s -> RoomIdentityService.detailsMatch(s, r.dateOfBirth(), r.document()))
                 .findFirst().orElse(null);
-        if (guest == null || codes.countByUserIdAndCreatedAtAfter(room.getId(), now.minusHours(1)) >= CODES_PER_HOUR) {
+        String to = guest == null ? null : GuestStay.emailFor(guest, inRoom); // own, or a family member's in the room
+        if (to == null || codes.countByUserIdAndCreatedAtAfter(room.getId(), now.minusHours(1)) >= CODES_PER_HOUR) {
             return new Message(CODE_SENT);
         }
         codes.findByUserIdAndUsedAtIsNull(room.getId()).forEach(old -> old.use(now)); // only the newest code works
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         codes.save(new LoginCode(room.getId(), guest.getId(), passwordEncoder.encode(code), now));
-        mail.sendResetCode(guest.getEmail(), room.getUsername().toUpperCase(), code);
+        mail.sendResetCode(to, room.getUsername().toUpperCase(), code);
         return new Message(CODE_SENT);
     }
 
@@ -111,8 +113,10 @@ public class ForgotPasswordController {
         code.use(now);
         room.changePassword(passwordEncoder.encode(r.newPassword()), false);
         users.save(room);
-        stays.inRoom(room).stream().filter(s -> s.getId().equals(code.getGuestStayId())).findFirst()
-                .ifPresent(s -> mail.sendPasswordChanged(s.getEmail(), room.getUsername().toUpperCase()));
+        List<GuestStay> inRoom = stays.inRoom(room);
+        inRoom.stream().filter(s -> s.getId().equals(code.getGuestStayId())).findFirst()
+                .map(s -> GuestStay.emailFor(s, inRoom))
+                .ifPresent(to -> mail.sendPasswordChanged(to, room.getUsername().toUpperCase()));
         return new Message(CHANGED);
     }
 

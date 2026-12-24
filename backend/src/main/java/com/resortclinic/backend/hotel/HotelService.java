@@ -153,7 +153,8 @@ public class HotelService {
         room = users.save(room);
         List<GuestStay> opened = stays.open(room, hotel, r.arrivalDate(), r.departureDate(),
                 people.stream().map(HotelService::details).toList(), known); // kept for ever (guest_stays)
-        opened.get(0).setEmail(r.email()); // the main guest comes first
+        for (int i = 0; i < opened.size(); i++) opened.get(i).setEmail(people.get(i).email()); // optional, per adult
+        if (r.email() != null && !r.email().isBlank()) opened.get(0).setEmail(r.email()); // the main guest comes first
         // a temporary password goes to the main guest's e-mail when e-mail is set up (otherwise the desk shows it)
         boolean emailSent = generated && mail.sendPassword(r.email(), r.guest().language(), roomId, password);
         return new CheckInResult(roomId, hotel, mainName, opened.stream().map(GuestStay::getFullName).toList(), knownNames,

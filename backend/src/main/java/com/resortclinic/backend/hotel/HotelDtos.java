@@ -26,7 +26,8 @@ public final class HotelDtos {
             @Size(max = 200) String address,
             @Pattern(regexp = "en|ar|de|it|ru|pl", message = "Language must be en, ar, de, it, ru or pl") String language,
             @Pattern(regexp = "^[A-Za-z0-9 -]{5,20}$", message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
-            @Size(max = 200) String noPassportReason) {
+            @Size(max = 200) String noPassportReason,
+            @jakarta.validation.constraints.Email(message = "Please check the e-mail address") @Size(max = 120) String email) {
 
         @jakarta.validation.constraints.AssertTrue(message = com.resortclinic.backend.patient.PatientRequest.PASSPORT_RULE)
         public boolean isPassportOrException() {

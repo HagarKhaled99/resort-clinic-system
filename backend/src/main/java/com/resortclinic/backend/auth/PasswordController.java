@@ -175,9 +175,10 @@ public class PasswordController {
         if (!room.isRoomAccount()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is not a room login.");
         GuestStay guest = identity.checkForgotPin(room, stayId, r.dateOfBirth(), r.document());
         // no approval: date of birth + passport / ID matched, and the code goes only to the e-mail saved at check-in
-        if (guest.getEmail() == null || !mail.isConfigured()) return new Message(PIN_AT_RECEPTION);
+        String to = GuestStay.emailFor(guest, stays.inRoom(room)); // own, parent's, or another adult's in the room
+        if (to == null || !mail.isConfigured()) return new Message(PIN_AT_RECEPTION);
         String code = identity.resetByReception(guest.getId());
-        mail.sendPinCode(guest.getEmail(), guest.getLanguage(), guest.getFullName(), code);
+        mail.sendPinCode(to, guest.getLanguage(), guest.getFullName(), code);
         return new Message(PIN_CODE_EMAILED);
     }
 
@@ -239,8 +240,9 @@ public class PasswordController {
             GuestStay guest = stayOf(request);
             String code = identity.resetByReception(guest.getId());
             request.resolve(me.getId());
-            boolean sent = mail.sendPinCode(guest.getEmail(), guest.getLanguage(), guest.getFullName(), code);
-            return new ResetResult(account.getUsername().toUpperCase(), guest.getFullName(), null, guest.getEmail(),
+            String to = GuestStay.emailFor(guest, stays.inRoom(account));
+            boolean sent = mail.sendPinCode(to, guest.getLanguage(), guest.getFullName(), code);
+            return new ResetResult(account.getUsername().toUpperCase(), guest.getFullName(), null, to,
                     guest.getLanguage(), sent, request.getRequestType(), sent ? null : code);
         }
         String temporary = String.format("%06d", RANDOM.nextInt(1_000_000));

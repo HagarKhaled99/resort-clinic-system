@@ -155,6 +155,21 @@ class RoomIdentityTests {
     }
 
     @Test
+    void aGuestWithoutOwnEmailGetsTheCodeAtAFamilyMembersEmail() throws Exception {
+        setUp(erik, "1975-03-11", "SE7503112", "5678").andExpect(status().isOk());
+        jdbc.update("UPDATE guest_stays SET email = 'nora@example.com' WHERE id = ?", nora.longValue());
+        setupEm.clear();
+        org.mockito.Mockito.when(mail.isConfigured()).thenReturn(true);
+
+        forgot(erik, "1975-03-11", "SE7503112").andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("sent to your e-mail")));
+        // Erik has no e-mail: the code for HIS PIN goes to the e-mail of Nora, who shares the room
+        org.mockito.Mockito.verify(mail).sendPinCode(org.mockito.ArgumentMatchers.eq("nora@example.com"),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("Erik Lind"), org.mockito.ArgumentMatchers.any());
+        verify(erik, "5678").andExpect(status().isConflict()); // only Erik's PIN was reset
+    }
+
+    @Test
     void aGuestWithoutEmailGetsANewPinCodeInPersonAtTheDesk() throws Exception {
         setUp(erik, "1975-03-11", "SE7503112", "5678").andExpect(status().isOk());
         forgot(erik, "1975-03-11", "SE7503112").andExpect(status().isAccepted())
