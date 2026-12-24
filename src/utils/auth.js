@@ -109,10 +109,10 @@ function saveSession(user) {
 }
 
 /** Returns a Promise of { ok: true, user } or { ok: false, message }. */
-/** remember: "Keep me signed in on this device" – doctor and nurse only (30 days, see TokenService). */
+/** remember: "Keep me signed in on this device" – doctor, nurse (30 days) and a room login (until check-out), see TokenService. */
 export async function login(username, password, role, remember = false) {
   const name = username.trim().toLowerCase();
-  setRemember(remember && (role === 'doctor' || role === 'nurse'));
+  setRemember(remember && (role === 'doctor' || role === 'nurse' || role === 'patient'));
 
   if (isBackendEnabled()) {
     try {
@@ -321,7 +321,10 @@ export async function changePassword(currentPassword, newPassword) {
     const result = await backend(() => apiFetch('/api/auth/change-password', {
       method: 'POST', body: { currentPassword, newPassword },
     }));
-    if (result.ok) saveSession({ ...me, mustChangePassword: false });
+    if (result.ok) {
+      if (result.token) setToken(result.token); // the old token ends with the old password
+      saveSession({ ...me, mustChangePassword: false });
+    }
     return result;
   }
 

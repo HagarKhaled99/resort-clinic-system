@@ -23,6 +23,9 @@ public class TestTokens {
     @Autowired
     private TokenService tokenService;
 
+    @Autowired(required = false)
+    private com.resortclinic.backend.user.UserRepository users;
+
     public String doctor() {
         return bearer("doctor", "Dr. Mena", Role.DOCTOR);
     }
@@ -38,6 +41,8 @@ public class TestTokens {
 
     /** A token for any username/role (the user must exist in the database if the endpoint looks it up). */
     public String bearer(String username, String fullName, Role role) {
-        return "Bearer " + tokenService.createToken(new User(fullName, username, "-", role));
+        // the real account when it exists: a token carries a fingerprint of the account's current password
+        User user = users == null ? null : users.findByUsername(username).orElse(null);
+        return "Bearer " + tokenService.createToken(user != null ? user : new User(fullName, username, "-", role));
     }
 }

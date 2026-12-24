@@ -263,10 +263,10 @@ function Login() {
                 </button>
               </div>
             </label>
-            {(role === 'doctor' || role === 'nurse') && (
+            {(role === 'doctor' || role === 'nurse' || role === 'patient') && (
               <label className="login-remember">
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                {' '}{t.remember}
+                {' '}{role === 'patient' ? t.rememberRoom : t.remember}
               </label>
             )}
             <button type="button" className="login-forgot" onClick={() => setShowForgot(true)}>{t.forgot}</button>

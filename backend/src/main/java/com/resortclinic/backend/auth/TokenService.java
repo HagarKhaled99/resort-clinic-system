@@ -36,13 +36,34 @@ public class TokenService {
     }
 
     /**
-     * remember = "Keep me signed in": a long session (30 days) for the doctor and the nurse only, so an emergency
-     * alert on their own phone never waits for a login. Room logins and hotel desks always get the normal 8 hours.
+     * remember = "Keep me signed in" on the person's own phone:
+     * doctor / nurse 30 days (an emergency alert never waits for a login); a room login until the end of the
+     * check-out day (at most 30 days) – each person still enters their own PIN; hotel desks always 8 hours.
+     * Every token carries a fingerprint of the password: a new check-in or a password reset ends all old sessions.
      */
+    public static final String PASSWORD_CLAIM = "pwd";
+
+    /** A short one-way fingerprint of the password hash (never the hash itself): changes with every new password. */
+    public static String passwordFingerprint(User user) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(String.valueOf(user.getPasswordHash()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest, 0, 8);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public String createToken(User user, boolean remember) {
         Instant now = Instant.now();
-        boolean longSession = remember && (user.getRole() == Role.DOCTOR || user.getRole() == Role.NURSE);
-        long minutes = longSession ? rememberDays * 24 * 60 : expirationMinutes;
+        long minutes = expirationMinutes;
+        if (remember && (user.getRole() == Role.DOCTOR || user.getRole() == Role.NURSE)) {
+            minutes = rememberDays * 24 * 60;
+        } else if (remember && user.isRoomAccount() && user.getCheckOutDate() != null) {
+            Instant endOfCheckOut = user.getCheckOutDate().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+            minutes = Math.max(expirationMinutes,
+                    Math.min(rememberDays * 24 * 60, java.time.Duration.between(now, endOfCheckOut).toMinutes()));
+        }
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("resort-clinic")
                 .issuedAt(now)
@@ -50,6 +71,7 @@ public class TokenService {
                 .subject(user.getUsername())
                 .claim("name", user.getFullName())
                 .claim("roles", List.of(user.getRole().name()))
+                .claim(PASSWORD_CLAIM, passwordFingerprint(user))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

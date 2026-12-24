@@ -38,7 +38,28 @@ export default function EmergencyAlerts() {
           {status === 'on' ? 'Turn off' : 'Turn on'}
         </button>
       )}
-      {status === 'on' && <small>Every new emergency rings this phone, also when it is locked.</small>}
+      {status === 'on' && (
+        <small>
+          Every new emergency rings this phone with an SOS vibration, also when it is locked, and rings again every
+          minute until you answer it.
+        </small>
+      )}
+      {status === 'on' && (
+        <details className="emergency-sound-tip">
+          <summary>Give emergencies their own loud sound</summary>
+          {isIphone() ? (
+            <small>
+              iPhone: web apps always use the normal notification sound. Keep GuestCare's notifications on
+              "Immediate" and allow them in Focus modes (Settings → Notifications → GuestCare).
+            </small>
+          ) : (
+            <small>
+              Android: Settings → Apps → GuestCare (or Chrome) → Notifications → choose this site → Sound → pick an
+              alarm or siren tone. Turn on "Override Do Not Disturb" if you see it. Then only GuestCare uses that sound.
+            </small>
+          )}
+        </details>
+      )}
       {status !== 'on' && status !== 'off' && <small>{needsHomeScreen ? HINT.iphone : HINT[status]}</small>}
       {error && <small className="reset-error" role="alert">{error}</small>}
     </section>

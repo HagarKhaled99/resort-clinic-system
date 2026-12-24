@@ -301,3 +301,7 @@
 .hd-mail { display: block; margin-top: 8px; }
 .email-sent { color: var(--palm-ink); font-weight: 600; }
 .email-none { color: var(--ink-muted); font-size: 13px; }
+
+/* a clear way back from the hotel sign-in to the main sign-in page */
+.hd-back { display: inline-block; margin-bottom: 0.5rem; font-weight: 600; text-decoration: none; }
+.hd-back:hover { text-decoration: underline; }

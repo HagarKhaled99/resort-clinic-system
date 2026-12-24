@@ -13,7 +13,11 @@ self.addEventListener('push', (event) => {
     tag: data.tag || 'emergency',
     renotify: true,             // ring again for every new emergency
     requireInteraction: true,   // stays until the doctor taps it
-    vibrate: [400, 150, 400, 150, 400],
+    // SOS (· · · – – – · · ·) twice: feels different from a chat message, also with the sound off
+    vibrate: [200, 100, 200, 100, 200, 300, 600, 100, 600, 100, 600, 300, 200, 100, 200, 100, 200, 800,
+              200, 100, 200, 100, 200, 300, 600, 100, 600, 100, 600, 300, 200, 100, 200, 100, 200],
+    silent: false,
+    actions: [{ action: 'open', title: 'Open the emergency' }],
     data: { url: data.url || '/emergency' },
   }));
 });
