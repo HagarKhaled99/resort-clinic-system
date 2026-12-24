@@ -9,7 +9,7 @@ const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { 
 test('room guest: details, then the e-mailed code and a new password', async () => {
   auth.requestResetCode.mockResolvedValue({ ok: true, message: 'A 6-digit code was sent.' });
   auth.confirmResetCode.mockResolvedValue({ ok: true, message: 'Your password was changed. You can sign in now.' });
-  render(<EmailReset onClose={jest.fn()} onNoEmail={jest.fn()} />);
+  render(<EmailReset onClose={jest.fn()} />);
   type('Room number', 'SR-214');
   type('Date of birth', '1992-03-14');
   type('Passport / ID number', 'C01X00T47');
@@ -24,20 +24,18 @@ test('room guest: details, then the e-mailed code and a new password', async () 
   expect(auth.confirmResetCode).toHaveBeenCalledWith({ roomId: 'SR-214', code: '123456', newPassword: 'sunny42' });
 });
 
-test('missing details are not sent; no e-mail goes to the reception form', () => {
-  const onNoEmail = jest.fn();
-  render(<EmailReset onClose={jest.fn()} onNoEmail={onNoEmail} />);
+test('missing details are not sent; without e-mail the guest is sent to the reception in person', () => {
+  render(<EmailReset onClose={jest.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Please fill in every field.');
   expect(auth.requestResetCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: /No e-mail at the hotel/ }));
-  expect(onNoEmail).toHaveBeenCalled();
+  expect(screen.getByText(/No e-mail at the hotel\? Go to the reception/)).toBeInTheDocument();
 });
 
 test('a wrong code shows the server message', async () => {
   auth.requestResetCode.mockResolvedValue({ ok: true, message: 'sent' });
   auth.confirmResetCode.mockResolvedValue({ ok: false, message: 'The code is wrong or has expired. Ask for a new code.' });
-  render(<EmailReset onClose={jest.fn()} onNoEmail={jest.fn()} />);
+  render(<EmailReset onClose={jest.fn()} />);
   type('Room number', 'SR-214');
   type('Date of birth', '1992-03-14');
   type('Passport / ID number', 'C01X00T47');

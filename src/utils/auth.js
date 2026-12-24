@@ -25,8 +25,9 @@ const ROOMS_KEY = 'resortClinicRoomAccounts.v2'; // v2: shared rooms (V20)
 const STAFF_PASSWORDS_KEY = 'resortClinicStaffPasswords'; // demo mode: changed staff passwords
 const MUST_CHANGE_KEY = 'resortClinicMustChangePassword'; // demo mode: usernames with a temporary password
 const RESET_REQUESTS_KEY = 'resortClinicPasswordResetRequests';
-export const RESET_NO_MATCH =
-  'The phone number or check-in date does not match what the hotel saved for this room. Please check them or ask reception.';
+/** Same text as PasswordController.ROOM_USE_EMAIL: hotel guests never wait for an approval. */
+export const ROOM_USE_EMAIL = 'Hotel guests: use "Forgot password?" on the Patient tab – a code comes by e-mail. '
+  + 'No e-mail at the hotel? Go to the reception with your passport / ID: they give you a new password at once.';
 /** Fired when a reset request is sent or handled (the top-bar badge and the requests panel listen). */
 export const RESET_REQUESTS_CHANGED = 'password-reset-requests-changed';
 
@@ -327,49 +328,24 @@ export async function changePassword(currentPassword, newPassword) {
   return { ok: true };
 }
 
-const daysApart = (a, b) => Math.abs(new Date(`${a}T12:00:00`) - new Date(`${b}T12:00:00`)) / 86400000;
-
-/** "+49 151 2233 4455", "0049151…" and "0151 22334455" are the same phone: the last 9 digits are compared. */
-const lastDigits = (phone) => String(phone || '').replace(/\D/g, '').slice(-9);
-export const samePhone = (onRecord, typed) => lastDigits(onRecord).length >= 7 && lastDigits(onRecord) === lastDigits(typed);
-
-/** The phone the hotel has for the room: the main guest's. */
-const roomPhone = (account) => guestsInRoom(account.username).find((s) => s.phone)?.phone || null;
-
 /**
- * A room guest proves who they are (same rules as PasswordController.provesIdentity): a phone number given to the
- * hotel for this room and the check-in date (one day either way – arrivals after midnight). So a guest who already left
- * cannot ask for the room of the next guests. Staff: the doctor knows them in person. Phone accounts: the login IS the phone.
+ * "Forgot password?" – clinic staff and resort employees (no login needed). Hotel guests are told to use the e-mail code
+ * (or the desk in person): no request, no approval. Returns { ok, message }.
  */
-function provesIdentity(account, { phone, checkInDate }) {
-  if (account.kind !== 'room') return true;
-  if (!checkInDate) return false;
-  return guestsInRoom(account.username)
-    .some((s) => s.phone && samePhone(s.phone, phone) && daysApart(s.arrivalDate, checkInDate) <= 1);
-}
-
-/**
- * "Forgot password?" – no login needed. Room guests add { phone, checkInDate } (the phone given to the hotel, yyyy-mm-dd).
- * Always the same answer – also for wrong details – so nobody can find out which accounts exist. Returns { ok, message }.
- */
-export async function requestPasswordReset(username, identity = {}) {
+export async function requestPasswordReset(username) {
   if (!String(username || '').trim()) return { ok: false, message: 'Enter your username or room number.' };
-  const { phone = '', checkInDate = '' } = identity;
   if (isBackendEnabled()) {
     return backend(() => apiFetch('/api/auth/password-reset-requests', {
-      method: 'POST', body: { username: username.trim(), phone: phone || null, checkInDate: checkInDate || null }, auth: false,
+      method: 'POST', body: { username: username.trim() }, auth: false,
     }));
   }
   const account = findAccount(username);
-  // a room guest with wrong details is told so (same rule and text as PasswordController)
-  const isRoom = account ? account.kind === 'room' : Boolean(phone || checkInDate);
-  if (isRoom && !(account && provesIdentity(account, { phone, checkInDate }))) return { ok: false, message: RESET_NO_MATCH };
+  if (account?.kind === 'room' || /^[a-z]{2}[\s-]?\d{2,4}$/i.test(String(username).trim())) return { ok: false, message: ROOM_USE_EMAIL };
   const requests = readList(RESET_REQUESTS_KEY) || [];
   if (account && !requests.some((r) => r.username === account.username)) {
     requests.push({
       id: Date.now(), username: account.username, name: account.name, role: account.role, requestedAt: new Date().toISOString(),
-      checkInId: account.checkInId ?? null, identityChecked: account.kind === 'room',
-      phone: account.kind === 'phone' ? account.username : account.kind === 'room' ? roomPhone(account) : null,
+      phone: account.kind === 'phone' ? account.username : null,
     });
     localStorage.setItem(RESET_REQUESTS_KEY, JSON.stringify(requests));
     window.dispatchEvent(new Event(RESET_REQUESTS_CHANGED));
@@ -411,12 +387,6 @@ function stillSameGuest(request) {
 }
 
 /** Reset: a temporary 6-digit password, shown once. Returns { ok, username, name, temporaryPassword }. */
-/** Hotel reception: reject a request (the details did not convince them) – nothing is changed. */
-export async function rejectResetRequest(requestId) {
-  if (!isBackendEnabled()) return { ok: false, message: 'Rejecting needs the clinic server.' };
-  return backend(() => apiFetch(`${resetUrl()}/${requestId}/reject`, { method: 'POST' }));
-}
-
 export async function resetPassword(requestId) {
   if (isBackendEnabled()) {
     return backend(() => apiFetch(`${resetUrl()}/${requestId}/reset`, { method: 'POST' }));
