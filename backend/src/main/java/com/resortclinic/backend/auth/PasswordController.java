@@ -53,6 +53,9 @@ public class PasswordController {
                                         @NotBlank @Size(min = 4, max = 64, message = "The new password needs at least 4 characters") String newPassword) {
     }
 
+    /** The account after the change, and the new session token that replaces the old one. */
+    public record PasswordChanged(UserDto user, String token) {}
+
     public record ResetRequestBody(@NotBlank String username) {
     }
 
@@ -111,6 +114,7 @@ public class PasswordController {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
+    @org.springframework.beans.factory.annotation.Autowired private TokenService tokens; // a new password = a new session token
     @org.springframework.beans.factory.annotation.Autowired private DemoAccounts demo; // the login-page demo logins stay as they are
     private final PasswordResetRequestRepository requests;
     private final PasswordEncoder passwordEncoder;
@@ -138,7 +142,7 @@ public class PasswordController {
 
     @PostMapping("/api/auth/change-password")
     @Transactional
-    public UserDto changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest r) {
+    public PasswordChanged changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest r) {
         User me = currentUser.require(jwt);
         demo.requireChangeable(me);
         if (!passwordEncoder.matches(r.currentPassword(), me.getPasswordHash())) {
@@ -148,7 +152,11 @@ public class PasswordController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a password different from the current one.");
         }
         me.changePassword(passwordEncoder.encode(r.newPassword()), false);
-        return UserDto.from(users.save(me));
+        me = users.save(me);
+        // older sessions of this account end (their password fingerprint is old); this one goes on with a new token
+        boolean remember = jwt.getIssuedAt() != null && jwt.getExpiresAt() != null
+                && java.time.Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt()).toHours() > 8;
+        return new PasswordChanged(UserDto.from(me), tokens.createToken(me, remember));
     }
 
     @PostMapping("/api/auth/password-reset-requests")

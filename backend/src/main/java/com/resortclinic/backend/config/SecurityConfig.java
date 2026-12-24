@@ -75,8 +75,24 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder() {
-        return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+    JwtDecoder jwtDecoder(com.resortclinic.backend.user.UserRepository users) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+        // a session ends when its password is no longer the account's password (new check-in in the room, reset,
+        // change) and when the room is checked out – also for a long "keep me signed in" session
+        org.springframework.security.oauth2.core.OAuth2TokenValidator<org.springframework.security.oauth2.jwt.Jwt> session = jwt -> {
+            String pwd = jwt.getClaimAsString(com.resortclinic.backend.auth.TokenService.PASSWORD_CLAIM);
+            if (pwd == null) return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success();
+            boolean valid = users.findByUsername(jwt.getSubject()) // unknown accounts are refused later (CurrentUserService)
+                    .map(u -> pwd.equals(com.resortclinic.backend.auth.TokenService.passwordFingerprint(u))
+                            && (!u.isRoomAccount() || u.canLogIn(java.time.LocalDate.now())))
+                    .orElse(true);
+            return valid ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success()
+                    : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                            new org.springframework.security.oauth2.core.OAuth2Error("invalid_token", "Please sign in again.", null));
+        };
+        decoder.setJwtValidator(new org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator<>(
+                org.springframework.security.oauth2.jwt.JwtValidators.createDefault(), session));
+        return decoder;
     }
 
     /** Turns the "roles" claim (e.g. ["DOCTOR"]) into ROLE_DOCTOR, so we can use hasRole("DOCTOR"). */

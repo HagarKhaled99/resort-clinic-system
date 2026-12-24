@@ -125,7 +125,7 @@ class PasswordTests {
                 .andExpect(jsonPath("$.user.mustChangePassword").value(true))
                 .andReturn().getResponse().getContentAsString();
         String token = "Bearer " + JsonPath.read(loginBody, "$.token");
-        changePassword(token, temporary, "new-pass").andExpect(jsonPath("$.mustChangePassword").value(false));
+        changePassword(token, temporary, "new-pass").andExpect(jsonPath("$.user.mustChangePassword").value(false));
 
         mockMvc.perform(post("/api/auth/password-reset-requests/" + id + "/reset").header("Authorization", tokens.doctor()))
                 .andExpect(status().isConflict());

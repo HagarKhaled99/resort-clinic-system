@@ -243,9 +243,9 @@ class HotelConnectionTests {
         assertThat(jdbc.queryForObject("SELECT departure_date FROM patients WHERE full_name = 'Ivan Petrov'", LocalDate.class))
                 .isEqualTo(TODAY); // left early
         login("CB-108", "sunny-sea").andExpect(status().isUnauthorized());
-        // a token from before the check-out no longer reaches the guest's data
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/room/guests").header("Authorization", token)).andExpect(jsonPath("$").isEmpty());
+        // a token from before the check-out (also a "keep me signed in" one) no longer works at all
+        mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/room/guests").header("Authorization", token)).andExpect(status().isUnauthorized());
     }
 
     @Test
