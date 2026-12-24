@@ -9,6 +9,7 @@ import {
 import BeachScene from './BeachScene';
 import { LOGIN_LANGUAGES, LOGIN_TEXT, savedLanguage, saveLanguage } from './loginText';
 import GuestCareLogo from '../../components/GuestCareLogo';
+import EmailReset from './EmailReset';
 import './Login.css';
 
 const FEATURE_ICONS = [PatientsIcon, PillIcon, AlertIcon, ChartIcon];
@@ -327,7 +328,13 @@ function Login() {
         </div>
       )}
 
-      {showForgot && <ForgotPassword t={t} role={role} onClose={() => setShowForgot(false)} />}
+      {/* room guests: a code by e-mail; staff and guests without e-mail: a request to the doctor / the reception */}
+      {showForgot === true && role === 'patient' && (
+        <EmailReset lang={lang} onClose={() => setShowForgot(false)} onNoEmail={() => setShowForgot('reception')} />
+      )}
+      {showForgot && (showForgot === 'reception' || role !== 'patient') && (
+        <ForgotPassword t={t} role={role} onClose={() => setShowForgot(false)} />
+      )}
     </div>
   );
 }

@@ -440,3 +440,24 @@ export async function resetPassword(requestId) {
   localStorage.setItem(RESET_REQUESTS_KEY, JSON.stringify(requests.filter((r) => r !== request)));
   return { ok: true, username: account.username, name: account.name, temporaryPassword };
 }
+
+/**
+ * Forgot password by e-mail (room guests, no reception visit). Step 1: room + date of birth + passport / ID → a 6-digit
+ * code goes to the e-mail the hotel saved at check-in (same answer whether the details matched or not).
+ * Step 2: code + new password. Needs the clinic server (no demo mode). Returns { ok, message }.
+ */
+const EMAIL_RESET_OFFLINE = { ok: false, message: 'Forgot password by e-mail needs the clinic server. Please ask the hotel reception.' };
+
+export async function requestResetCode({ roomId, dateOfBirth, document }) {
+  if (!isBackendEnabled()) return EMAIL_RESET_OFFLINE;
+  return backend(() => apiFetch('/api/auth/forgot-password', {
+    method: 'POST', body: { roomId: String(roomId || '').trim(), dateOfBirth, document: String(document || '').trim() }, auth: false,
+  }));
+}
+
+export async function confirmResetCode({ roomId, code, newPassword }) {
+  if (!isBackendEnabled()) return EMAIL_RESET_OFFLINE;
+  return backend(() => apiFetch('/api/auth/forgot-password/confirm', {
+    method: 'POST', body: { roomId: String(roomId || '').trim(), code: String(code || '').trim(), newPassword }, auth: false,
+  }));
+}
