@@ -7,6 +7,7 @@
 <path d="M172.0,228.4 L451.5,207.9" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,232.7 L460.7,267.9" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,221.2 L400.0,130.0 L825.0,130.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M172.0,577.6 L400.0,345.0 L445.0,345.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,589.8 L512.8,431.9" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,593.6 L493.2,499.5" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,597.3 L460.7,562.1" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -17,6 +18,7 @@
 <path d="M172.0,1088.9 L438.8,1075.9" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,1092.7 L454.5,1127.1" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,608.6 L505.8,738.8" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M172.0,612.6 L520.3,812.2" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,1096.4 L491.4,1189.9" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,1328.4 L443.2,1308.5" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1738.0,815.4 L1414.5,747.7" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -24,6 +26,7 @@
 <path d="M1738.0,822.6 L1436.9,857.6" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1738.0,826.1 L1400.9,920.2" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1738.0,829.7 L1379.8,988.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1738.0,853.0 L1600.0,1060.0 L1455.0,1060.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1738.0,370.8 L1381.3,221.5" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1738.0,374.9 L1409.6,298.5" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1738.0,792.4 L1348.9,303.7" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -45,10 +48,12 @@
 <path d="M1746.9,854.0 L1600.0,1234.0 L1455.0,1234.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1748.5,854.0 L1600.0,1294.0 L1455.0,1294.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1749.8,854.0 L1600.0,1354.0 L1455.0,1354.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1751.0,854.0 L1610.0,1384.0 L940.0,1384.0 L940.0,1324.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M675.0,690.0 L820.0,690.0 L820.0,1460.0 L858.0,1469.5" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1205.0,490.0 L1080.0,490.0 L1080.0,1400.0 L902.0,1466.8" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1205.0,560.0 L1120.0,560.0 L1120.0,1420.0 L900.0,1420.0 L892.4,1441.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1216.4,570.0 L1160.0,575.0 L1160.0,1440.0 L1160.6,1441.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M685.0,835.0 L710.0,835.0 L710.0,1440.0 L580.0,1440.0 L579.4,1441.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M685.0,930.0 L710.0,930.0 L710.0,1440.0 L580.0,1440.0 L579.4,1441.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1455.0,800.0 L1500.0,800.0 L1500.0,1441.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M675.0,280.0 L740.0,280.0 L740.0,1455.0 L585.0,1455.0 L582.0,1457.4" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -82,13 +87,15 @@
 <text x="560.0" y="286.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">e-mail code</text>
 <ellipse cx="940" cy="130" rx="115.0" ry="24.0" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
 <text x="940.0" y="130.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Report an emergency</text>
+<ellipse cx="560" cy="345" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="560.0" y="338.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View / download my</text>
+<text x="560.0" y="351.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">prescriptions</text>
 <ellipse cx="560" cy="410" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="410.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Sign in and change password</text>
 <ellipse cx="560" cy="480" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="480.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Book / rebook an appointment</text>
 <ellipse cx="560" cy="550" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="560.0" y="543.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View my appointments and</text>
-<text x="560.0" y="556.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">reports</text>
+<text x="560.0" y="550.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View my appointments</text>
 <ellipse cx="560" cy="620" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="613.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Fill in the intake form (6</text>
 <text x="560.0" y="626.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">languages)</text>
@@ -99,15 +106,19 @@
 <text x="560.0" y="923.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Check guests in / out (opens</text>
 <text x="560.0" y="936.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the room login)</text>
 <ellipse cx="560" cy="1000" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="560.0" y="993.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Give a new password / PIN code</text>
-<text x="560.0" y="1006.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">in person</text>
+<text x="560.0" y="993.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Give a new room password in</text>
+<text x="560.0" y="1006.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">person</text>
 <ellipse cx="560" cy="1070" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="1070.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Register a resort employee</text>
 <ellipse cx="560" cy="1140" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="560.0" y="1140.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View room statistics</text>
+<text x="560.0" y="1133.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View hotel statistics (own</text>
+<text x="560.0" y="1146.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">data)</text>
 <ellipse cx="560" cy="760" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="753.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Verify individual identity</text>
 <text x="560.0" y="766.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">(PIN)</text>
+<ellipse cx="560" cy="835" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="560.0" y="828.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Register for care, set a PIN</text>
+<text x="560.0" y="841.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">with an e-mail code</text>
 <ellipse cx="560" cy="1210" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="1203.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Deactivate former employee</text>
 <text x="560.0" y="1216.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">account</text>
@@ -133,8 +144,8 @@
 <text x="1330.0" y="623.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View dashboard and emergency</text>
 <text x="1330.0" y="636.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">alerts</text>
 <ellipse cx="1330" cy="730" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="1330.0" y="723.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Record a visit: diagnosis and</text>
-<text x="1330.0" y="736.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">prescription</text>
+<text x="1330.0" y="723.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Record / correct a visit,</text>
+<text x="1330.0" y="736.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">tests, prescription</text>
 <ellipse cx="1330" cy="800" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="1330.0" y="800.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Answer an emergency report</text>
 <ellipse cx="1330" cy="870" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
@@ -144,6 +155,9 @@
 <text x="1330.0" y="940.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Set clinic hours</text>
 <ellipse cx="1330" cy="1010" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="1330.0" y="1010.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Resolve staff password requests</text>
+<ellipse cx="1330" cy="1060" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="1330.0" y="1053.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Issue, print and send the</text>
+<text x="1330.0" y="1066.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">prescription</text>
 <ellipse cx="1330" cy="1110" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="1330.0" y="1103.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Dispense stock</text>
 <text x="1330.0" y="1116.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">(first-expiry-first-out)</text>
@@ -157,10 +171,13 @@
 <text x="1330.0" y="1300.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">clusters</text>
 <ellipse cx="1330" cy="1354" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="1330.0" y="1354.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Review / approve DSS rules</text>
-<path d="M1300,1560 L1866,1560 L1880,1574 L1880,1655 L1300,1655 z" fill="#fffde7" stroke="#999"/>
-<text x="1310.0" y="1575.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Notes</text>
-<text x="1310.0" y="1590.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Green = shared by the Doctor and the Nurse (Report an emergency: Visitor, Patient, Nurse).</text>
-<text x="1310.0" y="1605.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Hollow arrow = generalisation: a Patient can do everything a Visitor can.</text>
-<text x="1310.0" y="1620.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Grey actors are external systems or a scheduled job.</text>
-<text x="1310.0" y="1635.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">A room login is shared by everybody in the room; the person is chosen in the portal.</text>
+<ellipse cx="940" cy="1300" rx="105.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="940.0" y="1300.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Read Medical Updates</text>
+<path d="M1240,1560 L1866,1560 L1880,1574 L1880,1672 L1240,1672 z" fill="#fffde7" stroke="#999"/>
+<text x="1250.0" y="1575.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Notes</text>
+<text x="1250.0" y="1590.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Green = shared by the Doctor and the Nurse (Report an emergency: Visitor, Patient, Nurse).</text>
+<text x="1250.0" y="1605.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Hollow arrow = generalisation: a Patient can do everything a Visitor can.</text>
+<text x="1250.0" y="1620.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Grey actors are external systems or a scheduled job.</text>
+<text x="1250.0" y="1635.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">The hotel reception has no access to any clinic use case; the clinic gets only name and room number.</text>
+<text x="1250.0" y="1650.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Services without a login: RxNav, PubMed, WHO, ECDC, EMA, FDA, OpenStreetMap.</text>
 </svg>

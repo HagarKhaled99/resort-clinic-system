@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1215" viewBox="0 0 1680 1215" font-family="Helvetica, Arial, sans-serif">
+<rect width="1680" height="1215" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<rect x="260" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="355.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Encounter page (React)</text>
+<rect x="495" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="590.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">IssuedPrescriptionController</text>
+<rect x="730" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="825.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">IssuedPrescriptionService</text>
+<rect x="965" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1060.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">MedicationSafetyService</text>
+<rect x="1200" y="98" width="190" height="46" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1295.0" y="114.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">PostgreSQL</text>
+<rect x="42" y="681" width="1566" height="88" fill="none" stroke="#666666" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="825.0" y="697.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<rect x="30" y="517" width="1590" height="324" fill="none" stroke="#666666" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="825.0" y="533.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<path d="M120.0,205.0 L355.0,205.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M355.0,245.0 L590.0,245.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M590.0,285.0 L825.0,285.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M825.0,325.0 L1060.0,325.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1060.0,365.0 L825.0,365.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M825.0,405.0 L355.0,405.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,445.0 L355.0,445.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M355.0,485.0 L590.0,485.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M825.0,567.0 L355.0,567.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M825.0,649.0 L1295.0,649.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M825.0,731.0 L1295.0,731.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M825.0,803.0 L355.0,803.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M30.0,601.0 L1620.0,601.0" fill="none" stroke="#666666" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M120.0,875.0 L355.0,875.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M355.0,915.0 L590.0,915.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M825.0,955.0 L1295.0,955.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1530.0,995.0 L590.0,995.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M590.0,1035.0 L1530.0,1035.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M1530.0,1075.0 L590.0,1075.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M590.0,1115.0 L1530.0,1115.0" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#open)"/>
+<path d="M120.0,175.0 L120.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M355.0,144.0 L355.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M590.0,144.0 L590.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M825.0,144.0 L825.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1060.0,144.0 L1060.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1295.0,144.0 L1295.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<path d="M1530.0,175.0 L1530.0,1165.0" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="7 4"/>
+<text x="885.0" y="30.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Sequence diagram: the prescription document is issued and sent</text>
+<text x="885.0" y="58.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Saving a visit publishes nothing. Issuing and sending are separate steps of the doctor; neither changes the stock.</text>
+<circle cx="120" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M120,105 L120,127 M104,113 L136,113 M120,127 L107,149 M120,127 L133,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="120.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Doctor</text>
+<circle cx="1530" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M1530,105 L1530,127 M1514,113 L1546,113 M1530,127 L1517,149 M1530,127 L1543,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="1530.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient (own PIN)</text>
+<text x="120.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="237.5" y="194.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">&quot;Prescription&quot; on a saved visit</text>
+<text x="355.0" y="245.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="245.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="472.5" y="234.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET /api/encounters/{id}/prescription</text>
+<text x="590.0" y="285.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="825.0" y="285.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="707.5" y="274.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">preview(visit)</text>
+<text x="825.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="942.5" y="314.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">check every medicine again</text>
+<text x="1060.0" y="365.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="825.0" y="365.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="942.5" y="354.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">open warnings, incomplete checks</text>
+<text x="825.0" y="405.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="405.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="394.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">A4 preview + what must be confirmed</text>
+<text x="120.0" y="445.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="445.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="237.5" y="434.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">confirm, give the reason, press &quot;Issue&quot;</text>
+<text x="355.0" y="485.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="485.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="472.5" y="474.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/encounters/{id}/prescription</text>
+<text x="825.0" y="567.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="567.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="556.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">409 Conflict + what is missing</text>
+<text x="825.0" y="649.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1295.0" y="649.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="638.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">INSERT issued_prescription (content is frozen)</text>
+<text x="825.0" y="731.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1295.0" y="731.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="720.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">UPDATE earlier revision = SUPERSEDED</text>
+<text x="46.0" y="693.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">opt  [an earlier revision exists]</text>
+<text x="825.0" y="803.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="803.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="792.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">document number and revision</text>
+<text x="34.0" y="529.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">alt  [visit changed meanwhile, or a warning is not confirmed]</text>
+<text x="30.0" y="601.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1620.0" y="601.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="34.0" y="613.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#333333" xml:space="preserve" font-weight="bold">[everything confirmed]</text>
+<text x="120.0" y="875.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="875.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="237.5" y="864.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">press &quot;Send to Patient&quot;</text>
+<text x="355.0" y="915.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="915.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="472.5" y="904.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">POST /api/issued-prescriptions/{id}/send</text>
+<text x="825.0" y="955.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1295.0" y="955.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="944.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">UPDATE sent_at, times_sent (never a second copy)</text>
+<text x="1530.0" y="995.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="995.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="984.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET /api/patients/me/prescriptions  (JWT + identity token)</text>
+<text x="590.0" y="1035.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1530.0" y="1035.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="1024.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">only documents that were sent to this patient, with the mark &quot;New&quot;</text>
+<text x="1530.0" y="1075.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="1075.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="1064.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">GET …/{id}/html or …/{id}/pdf</text>
+<text x="590.0" y="1115.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1530.0" y="1115.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="1104.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#444444" xml:space="preserve">the same finished document</text>
+<text x="120.0" y="175.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="120.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="355.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="590.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="825.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="825.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1060.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1295.0" y="144.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1295.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1530.0" y="175.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1530.0" y="1165.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="30.0" y="1191.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#777777" xml:space="preserve">Source: IssuedPrescriptionController, IssuedPrescriptionService, PrescriptionDocument (Flyway V41), MyPrescriptions.js</text>
+</svg>

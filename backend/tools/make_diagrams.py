@@ -1,5 +1,5 @@
 """GuestCare diagrams for the submission (Dec 2026): EER (Chen / Elmasri-Navathe notation), UML use case, UML class,
-the project pipeline used in the methodology, three UML sequence diagrams and one UML activity diagram.
+the project pipeline used in the methodology, the data flow, five UML sequence diagrams and one UML activity diagram.
 
     python backend/tools/make_diagrams.py            -> docs/diagrams/guestcare-*.{drawio,svg,png} (all diagrams)
     python backend/tools/make_diagrams.py seq activity -> only the sequence and activity diagrams
@@ -458,12 +458,14 @@ def eer():
     cupped(d, dp, (guest, staffp, ext))
     d.attr('place_of_stay', 1480, 1240, staffp)
 
-    r_owns = d.rel('logs in as', 960, 1000, 110, 56)
-    d.line(staffacc, r_owns, double=True, pts=[(790, 1000)], card=[('1', -0.8)])
-    d.line(r_owns, staffp, pts=[(960, 1300), (1350, 1300)], card=[('1', 0.85)])
+    # HOTEL schema: the hotel's own staff file, not linked to a patient
+    employee = d.entity('EMPLOYEE (HOTEL)', 960, 960, 160, 44)
+    r_owns = d.rel('login of', 960, 780, 110, 56)
+    d.line(staffacc, r_owns, double=True, pts=[(790, 780)], card=[('1', -0.8)])
+    d.line(r_owns, employee, double=True, card=[('1', 0.5)])
 
     # GUEST STAY
-    stay = d.entity('GUEST STAY', 560, 1000, 150, 50)
+    stay = d.entity('GUEST STAY (HOTEL)', 560, 1000, 170, 50)
     d.attr('stay_id', 400, 935, stay, 'key')
     d.attr('hotel', 470, 870, stay)
     d.attr('main_guest', 680, 860, stay)
@@ -475,9 +477,13 @@ def eer():
     r_hosts = d.rel('hosts', 600, 760)
     d.line(room, r_hosts, card=[('1', -0.4)])
     d.line(r_hosts, stay, double=True, card=[('N', 0.5)])
-    r_stays = d.rel('stays as', 850, 1150)
-    d.line(guest, r_stays, pts=[(1170, 1260), (850, 1260)], card=[('1', -0.75)])
-    d.line(r_stays, stay, card=[('N', 0.5)])
+    pstay = d.entity('PATIENT STAY', 760, 1240, 150, 50)
+    d.attr('guest_ref', 640, 1310, pstay, 'key')
+    d.attr('room', 740, 1330, pstay)
+    d.attr('ended_at', 850, 1325, pstay)
+    r_stays = d.rel('stays as', 1000, 1240)
+    d.line(guest, r_stays, pts=[(1170, 1240)], card=[('1', -0.4)])
+    d.line(r_stays, pstay, double=True, card=[('N', 0.5)])
     r_guard = d.rel('guardian of', 300, 1180, 110, 56)
     d.line(stay, r_guard, pts=[(500, 1180)], card=[('1', -0.2)])
     d.line(r_guard, stay, pts=[(300, 1030)], card=[('N', 0.6)])
@@ -486,10 +492,20 @@ def eer():
     enc = d.entity('ENCOUNTER (VISIT)', 1350, 1520, 190, 56)
     d.attr('encounter_id', 1200, 1440, enc, 'key')
     d.attr('visit_datetime', 1480, 1610, enc)
-    d.attr('complaint', 1180, 1600, enc)
-    d.attr('diagnosis', 1590, 1660, enc)
-    d.attr('diagnosis_status', 1545, 1430, enc, w=140)
-    d.attr('treatment', 1215, 1660, enc)
+    d.attr('main_complaints', 1050, 1600, enc, 'multi')
+    d.attr('diagnoses', 1440, 1690, enc, 'multi')
+    d.attr('investigations', 1660, 1610, enc, 'multi')
+    d.attr('suspected_diagnoses', 1560, 1430, enc, 'multi', w=160)
+    d.attr('treatments', 1235, 1665, enc, 'multi')
+    doc = d.entity('ISSUED PRESCRIPTION', 700, 1850, 180, 50)
+    r_doc = d.rel('issued as', 960, 1850, 110, 56)
+    d.line(enc, r_doc, pts=[(960, 1690)], card=[('1', -0.6)])
+    d.line(r_doc, doc, double=True, card=[('N', 0.5)])
+    d.attr('document_number', 560, 1780, doc, 'key', w=140)
+    d.attr('revision', 710, 1780, doc)
+    d.attr('status', 580, 1930, doc)
+    d.attr('issued_at', 690, 1935, doc)
+    d.attr('sent_at', 800, 1930, doc)
     r_has = d.rel('has visit', 1720, 1250)
     d.line(pat, r_has, pts=[(1720, 1005)], card=[('1', -0.75)])
     d.line(r_has, enc, double=True, pts=[(1720, 1385), (1385, 1385)], card=[('N', 0.75)])
@@ -530,6 +546,8 @@ def eer():
     d.attr('dose', 1525, 1860, r_pres)
     d.attr('frequency', 1170, 1805, r_pres)
     d.attr('duration_days', 1170, 1860, r_pres)
+    d.attr('route', 1610, 1832, r_pres)
+    d.attr('dispensed', 1480, 1755, r_pres)
     batch = d.entity('MEDICATION BATCH', 1960, 1990, 170, 50, weak=True)
     r_hb = d.rel('has batch', 1720, 1990, 110, 56, ident=True)
     d.line(med, r_hb, card=[('1', -0.5)])
@@ -569,6 +587,7 @@ def eer():
     d.attr('description', 2480, 550, em)
     d.attr('status', 2490, 615, em)
     d.attr('photo', 2440, 670, em)
+    d.attr('latitude / longitude', 2650, 583, em, w=160)
     d.attr('doctor_advice', 2300, 685, em)
     d.attr('created_at', 2160, 680, em)
     d.attr('form_id', 2440, 770, intake, 'key')
@@ -596,10 +615,11 @@ def eer():
             'Double line = total participation',
             '1 / N / M = cardinality ratio',
             'Circle d = disjoint specialisation · ∪ = subset',
-            'A GUEST STAY exists before the guest uses the clinic:',
-            'it becomes linked to a PATIENT only at first use.',
+            '(HOTEL) = schema hotel: no relationship to clinic entities.',
+            'PATIENT STAY is made when a person registers for care.',
+            'A line may also name a medicine that is not in stock.',
             'Dispensing a prescription writes a STOCK MOVEMENT (FEFO).'],
-           2470, 1290, 400, 215)
+           2470, 1290, 400, 232)
     return d
 
 
@@ -626,17 +646,19 @@ def use_case():
     emerg = d.usecase('Report an emergency', 940, 130, shared=True)
     d.line(visitor, emerg, pts=[(400, 130)])
     pu = {}
-    for key, text, y in (('login', 'Sign in and change password', 410), ('book', 'Book / rebook an appointment', 480),
-                         ('mine', 'View my appointments and reports', 550), ('intake', 'Fill in the intake form (6 languages)', 620),
+    for key, text, y in (('rx', 'View / download my prescriptions', 345), ('login', 'Sign in and change password', 410), ('book', 'Book / rebook an appointment', 480),
+                         ('mine', 'View my appointments', 550), ('intake', 'Fill in the intake form (6 languages)', 620),
                          ('chat', 'Ask health questions (chatbot)', 690)):
         pu[key] = d.usecase(text, L, y)
-        d.line(patient, pu[key])
+        d.line(patient, pu[key], pts=[(400, 345)] if key == 'rx' else [])
     hu = {}
-    for key, text, y in (('in', 'Check guests in / out (opens the room login)', 930), ('pw', 'Give a new password / PIN code in person', 1000),
-                         ('emp', 'Register a resort employee', 1070), ('stats', 'View room statistics', 1140)):
+    for key, text, y in (('in', 'Check guests in / out (opens the room login)', 930), ('pw', 'Give a new room password in person', 1000),
+                         ('emp', 'Register a resort employee', 1070), ('stats', 'View hotel statistics (own data)', 1140)):
         hu[key] = d.usecase(text, L, y, w=250)
         d.line(hotel, hu[key])
     d.line(patient, d.usecase('Verify individual identity (PIN)', L, 760, w=230))
+    pu['reg'] = d.usecase('Register for care, set a PIN with an e-mail code', L, 835, w=250)
+    d.line(patient, pu['reg'])
     d.line(hotel, d.usecase('Deactivate former employee account', L, 1210, w=250))
     auto = d.usecase('Close room logins after departure', L, 1300, w=250)
     d.line(clock, auto)
@@ -650,11 +672,11 @@ def use_case():
                          ('dash', 'View dashboard and emergency alerts', 630)):
         shared[key] = d.usecase(text, R, y, w=250, shared=True)
     d_only = {}
-    for key, text, y in (('visit', 'Record a visit: diagnosis and prescription', 730), ('ans', 'Answer an emergency report', 800),
+    for key, text, y in (('visit', 'Record / correct a visit, tests, prescription', 730), ('ans', 'Answer an emergency report', 800),
                          ('rep', 'View monthly statistics and print the report', 870), ('hours', 'Set clinic hours', 940),
-                         ('reset', 'Resolve staff password requests', 1010)):
+                         ('reset', 'Resolve staff password requests', 1010), ('doc', 'Issue, print and send the prescription', 1060)):
         d_only[key] = d.usecase(text, R, y, w=250)
-        d.line(doctor, d_only[key])
+        d.line(doctor, d_only[key], pts=[(1600, y)] if key == 'doc' else [])
     d.line(nurse, n_only)
     for u in shared.values():
         d.line(nurse, u)
@@ -666,10 +688,12 @@ def use_case():
     for text, y in (('Review clinical decision support', 1174), ('Review medication safety checks', 1234),
                     ('Review possible illness clusters', 1294), ('Review / approve DSS rules', 1354)):
         d.line(doctor, d.usecase(text, R, y, w=250), pts=[(1600, y)])
+    d.line(doctor, d.usecase('Read Medical Updates', 940, 1300, w=210), pts=[(1610, 1384), (940, 1384)])
     d.line(pu['chat'], gemini, pts=[(820, 690), (820, 1460)])
     d.line(shared['scan'], gemini, pts=[(1080, 490), (1080, 1400)])
     d.line(shared['sila'], gemini, pts=[(1120, 560), (1120, 1420), (900, 1420)])
     d.line(shared['sila'], azure, pts=[(1160, 575), (1160, 1440)])
+    d.line(pu['reg'], mail, pts=[(710, 835), (710, 1440), (580, 1440)])
     d.line(hu['in'], mail, pts=[(710, 930), (710, 1440), (580, 1440)])
     d.line(d_only['ans'], push, pts=[(1500, 800)])
     d.line(reset, mail, pts=[(740, 280), (740, 1455), (585, 1455)])
@@ -678,21 +702,22 @@ def use_case():
             'Green = shared by the Doctor and the Nurse (Report an emergency: Visitor, Patient, Nurse).',
             'Hollow arrow = generalisation: a Patient can do everything a Visitor can.',
             'Grey actors are external systems or a scheduled job.',
-            'A room login is shared by everybody in the room; the person is chosen in the portal.'],
-           1300, 1560, 580, 95)
+            'The hotel reception has no access to any clinic use case; the clinic gets only name and room number.',
+            'Services without a login: RxNav, PubMed, WHO, ECDC, EMA, FDA, OpenStreetMap.'],
+           1240, 1560, 640, 112)
     return d
 
 
 # ================================================================== CLASS
 def class_diagram():
-    d = D(2500, 1880)
+    d = D(2960, 1880)
     d.text('GuestCare – UML Class Diagram (domain model, Spring Boot JPA entities)', 1250, 30, 22, True, w=1500, h=32)
     user = d.klass('User', 40, 90, 330, [
         '- id: Long', '- fullName: String', '- username: String', '- passwordHash: String', '- role: Role',
-        '- phoneNumber: String', '- patientId: Long', '- active: boolean', '- checkOutDate: LocalDate',
+        '- phoneNumber: String', '- active: boolean', '- checkOutDate: LocalDate',
         '- mustChangePassword: boolean', '- hotelCode: String', '- createdAt: LocalDateTime'], [
-        '+ patientAccount(name, username, hash, patientId): User', '+ emptyRoom(roomId): User',
-        '+ checkIn(patientId, name, hash, departure): void', '+ checkOut(): void', '+ changeCheckOutDate(day): void',
+        '+ patientAccount(name, username, hash): User', '+ emptyRoom(roomId): User',
+        '+ checkIn(name, hash, departure): void', '+ checkOut(): void', '+ changeCheckOutDate(day): void',
         '+ changePassword(hash, temporary): void', '+ canLogIn(today): boolean', '+ isRoomAccount(): boolean'])
     prr = d.klass('PasswordResetRequest', 40, 560, 330, [
         '- id: Long', '- user: User', '- status: String', '- requestedAt: LocalDateTime', '- resolvedBy: Long',
@@ -701,22 +726,22 @@ def class_diagram():
         '- id: Long', '- fullName: String', '- dateOfBirth: LocalDate', '- sex: Sex', '- nationality: String',
         '- phone: String', '- address: String', '- patientType: Type', '- placeOfStay: String', '- room: String',
         '- allergies: String', '- chronicDiseases: String', '- currentMedicines: String', '- language: String',
-        '- passportNumber: String', '- noPassportReason: String', '- arrivalDate: LocalDate', '- departureDate: LocalDate',
-        '- createdAt: LocalDateTime'], [
-        '+ update(request: PatientRequest): void', '+ updateKeepingHotelStay(request): void',
-        '+ applyIntakeAnswers(allergies, diseases, medicines): void', '+ updateFromHotel(type, place, room, …): void',
+        '- passportNumber: String', '- noPassportReason: String', '- email: String', '- guardianPatientId: Long',
+        '- portalPinHash, pinCodeHash: String', '- createdAt: LocalDateTime'], [
+        '+ update(request: PatientRequest): void', '+ setPinCode(hash, expires): void',
+        '+ applyIntakeAnswers(allergies, diseases, medicines): void', '+ pinFailed(now, maxTries, minutes): void',
         '+ ageOn(day: LocalDate): int', '+ normalPassport(text): String'])
     stay = d.klass('GuestStay', 1110, 90, 330, [
-        '- id: Long', '- patientId: Long', '- roomAccountId: Long', '- fullName: String', '- dateOfBirth: LocalDate',
+        '- id: Long', '- guestRef: String (random)', '- roomAccountId: Long', '- fullName: String', '- dateOfBirth: LocalDate',
         '- sex: String', '- nationality: String', '- phone: String', '- passportNumber: String', '- language: String',
         '- mainGuest: boolean', '- guardianStayId: Long', '- room: String', '- hotel: String', '- arrivalDate: LocalDate',
         '- plannedDeparture: LocalDate', '- email: String', '- checkedInAt: LocalDateTime', '- checkedOutAt: LocalDateTime',
         '- checkOutType: CheckOutType'], [
-        '+ isChild(): boolean', '+ linkPatient(patientId): void', '+ checkOut(when, automatic): void',
-        '+ changePlannedDeparture(day): void'])
+        '+ isChild(): boolean', '+ checkOut(when, automatic): void',
+        '+ changePlannedDeparture(day): void'], stereo='hotel schema', fill='#fde9d9')
     alert = d.klass('EmergencyAlert', 1630, 90, 330, [
         '- id: Long', '- type: String', '- location: String', '- description: String', '- phone: String',
-        '- photo: String', '- reportedBy: Long', '- reporterName: String', '- reporterRole: ReporterRole',
+        '- photo: String', '- latitude, longitude: Double', '- locationAddress: String', '- trackingKey: String', '- reportedBy: Long', '- reporterName: String', '- reporterRole: ReporterRole',
         '- reporterPatientId: Long', '- status: Status', '- doctorAdvice: String', '- declinedBy: Long',
         '- createdAt: LocalDateTime', '- acknowledgedAt: LocalDateTime', '- onTheWayAt: LocalDateTime',
         '- completedAt: LocalDateTime'], ['+ decline(doctorId, advice): void', '+ advance(userId): void'])
@@ -734,7 +759,7 @@ def class_diagram():
     enc = d.klass('Encounter', 560, 820, 360, [
         '- id: Long', '- patientId: Long', '- doctorId: Long', '- classification: Classification', '- followUpId: Long',
         '- visitDateTime: LocalDateTime', '- complaint: String', '- history: String', '- examination: String',
-        '- diagnosis: String', '- diagnosisStatus: DiagnosisStatus', '- treatment: String', '- instructions: String',
+        '- items: List<EncounterItem>', '- instructions: String', '- revision: int',
         '- notes: String', '- vitalSigns: VitalSigns', '- prescriptions: List<Prescription>'], [
         '+ setVitalSigns(v: VitalSigns): void', '+ addPrescription(p: Prescription): void', '+ linkFollowUp(id): void'])
     fu = d.klass('FollowUp', 1110, 820, 330, [
@@ -750,8 +775,8 @@ def class_diagram():
         '- pulse: Integer', '- respiratoryRate: Integer', '- spo2: Integer', '- weight: BigDecimal'], [
         '+ update(dto: VitalSignsDto): void', '+ warnings(): List<String>', '+ toDto(): VitalSignsDto'])
     pres = d.klass('Prescription', 560, 1350, 360, [
-        '- id: Long', '- encounter: Encounter', '- medicationId: Long', '- quantity: int', '- dose: String',
-        '- frequency: String', '- durationDays: Integer'], [])
+        '- id: Long', '- encounter: Encounter', '- source: Source', '- medicationId: Long (stock only)', '- medicineName: String',
+        '- quantity: Integer', '- dose, frequency, route: String', '- durationDays: Integer', '- dispensed: boolean'], [])
     med = d.klass('Medication', 1110, 1350, 330, [
         '- id: Long', '- name: String', '- type: MedicationType', '- minQuantity: int', '- batches: List<MedicationBatch>'], [
         '+ totalQuantity(): int', '+ batchesByExpiry(): List<MedicationBatch>', '+ addBatch(b): void',
@@ -764,12 +789,13 @@ def class_diagram():
         '- prescriptionId: Long', '- note: String', '- createdAt: LocalDateTime'], [])
 
     enums = [('Role', ['DOCTOR', 'NURSE', 'PATIENT', 'HOTEL']), ('Patient.Type', ['GUEST', 'STAFF', 'NON_GUEST']),
-             ('Patient.Sex', ['FEMALE', 'MALE']), ('DiagnosisStatus', ['PROVISIONAL', 'CONFIRMED']),
+             ('Patient.Sex', ['FEMALE', 'MALE']), ('EncounterItem.Kind', ['MAIN_COMPLAINT', 'DIAGNOSIS', 'SUSPECTED_DIAGNOSIS', 'TREATMENT', 'INSTRUCTION', 'INVESTIGATION']),
              ('FollowUp.Status', ['REQUESTED', 'UPCOMING', 'COMPLETED', 'MISSED', 'DECLINED']),
              ('FollowUp.Source', ['ENCOUNTER', 'STAFF', 'PATIENT_BOOKING']),
              ('EmergencyAlert.Status', ['PENDING_REVIEW', 'DECLINED', 'SENT', 'ACKNOWLEDGED', 'ON_THE_WAY', 'COMPLETED']),
              ('MedicationType', ['TABLET', 'CAPSULE', 'SYRUP', 'INJECTION', 'CREAM_OINTMENT', 'INHALER', 'DROPS']),
-             ('StockMovement.Type', ['RECEIVED', 'DISPENSED', 'ADJUSTED']), ('CheckOutType', ['HOTEL', 'EARLY', 'AUTOMATIC'])]
+             ('StockMovement.Type', ['RECEIVED', 'DISPENSED', 'ADJUSTED']), ('CheckOutType', ['HOTEL', 'EARLY', 'AUTOMATIC']),
+             ('Prescription.Source', ['CLINIC', 'CATALOG', 'MANUAL'])]
     x = 1630
     y = 1600
     for i, (name, vals) in enumerate(enums):
@@ -778,15 +804,29 @@ def class_diagram():
                 1, [], [], 'enumeration') if False else None
     ex = 40
     for i, (name, vals) in enumerate(enums):
-        left = ex + (i % 10) * 244
-        d.klass(name, left, 1660 if i < 10 else 1660, 228, vals, [], 'enumeration', fill='#fff2cc')
+        d.klass(name, ex + i * 262, 1660, 246, vals, [], 'enumeration', fill='#fff2cc')
 
     def assoc(a, b, ma, mb, label=None, start=None, pts=None, dashed=False, end=None):
         d.line(a, b, card=[(ma, -0.8), (mb, 0.8)], label=label, start=start, pts=pts, dashed=dashed, end=end)
 
-    assoc(user, patient, '0..1', '0..1', 'account of', pts=[(465, 300), (465, 300)][:0])
+    pstay = d.klass('PatientStay', 2560, 90, 340, [
+        '- id: Long', '- guestRef: String', '- patientId: Long', '- room: String', '- hotel: String',
+        '- arrivalDate: LocalDate', '- plannedDeparture: LocalDate', '- endedAt: LocalDateTime'], [])
+    door = d.klass('HotelGuestDirectory', 2560, 400, 340, [], [
+        '+ ofAccount(accountId): List<HotelGuest>', '+ inRoom(roomId): List<HotelGuest>', '+ isPresent(reference): boolean',
+        'HotelGuest = reference, name, room'], stereo='interface', fill='#fff2cc')
+    item = d.klass('EncounterItem', 2560, 860, 340, [
+        '- id: Long', '- encounter: Encounter', '- kind: Kind', '- label: String', '- category: Category', '- position: int'], [])
+    issued = d.klass('IssuedPrescription', 2560, 1100, 340, [
+        '- id: Long', '- documentNumber: String', '- encounterId: Long', '- patientId: Long', '- revision: int',
+        '- status: FINAL | SUPERSEDED', '- content: String (JSON)', '- safetyReview: String', '- issuedAt: LocalDateTime',
+        '- sentAt: LocalDateTime', '- timesSent: int'], [], stereo='record')
     assoc(user, prr, '1', '0..*', 'requests')
-    assoc(patient, stay, '0..1', '0..*', 'stays as')
+    assoc(patient, pstay, '1', '0..*', 'stays as', pts=[(740, 58), (2730, 58)])
+    assoc(pstay, door, '0..*', '1', 'guestRef', dashed=True, end='open')
+    assoc(door, stay, '1', '0..*', 'reads name + room', dashed=True, end='open', pts=[(2500, 445), (2500, 745), (1275, 745)])
+    assoc(enc, item, '1', '1..*', None, start='fdiamond', pts=[(740, 785), (2520, 785), (2520, 940)])
+    assoc(enc, issued, '1', '0..*', 'issued as', pts=[(980, 1290), (2500, 1290), (2500, 1200)])
     assoc(stay, user, '0..*', '1', 'room login', pts=[(1275, 70), (205, 70)])
     assoc(patient, enc, '1', '0..*', 'has visits')
     assoc(enc, cls, '0..*', '1', 'classified as')
@@ -799,7 +839,7 @@ def class_diagram():
     assoc(fu, enc, '0..1', '0..1', 'plans / completed by', pts=[(1040, 1100), (1040, 1100)][:0])
     assoc(patient, alert, '0..1', '0..*', 'reports', pts=[(940, 560), (1540, 560), (1540, 300)])
     assoc(patient, intake, '1', '0..*', 'fills in', pts=[(940, 600), (1560, 600), (1560, 720), (2270, 720)])
-    assoc(user, enc, '1', '0..*', 'doctor records', pts=[(470, 760), (470, 960)])
+    assoc(user, enc, '1', '0..*', 'doctor records', pts=[(470, 760), (470, 1060)])
     assoc(mov, pres, '0..*', '0..1', 'dispensed for', pts=[(2270, 1790)][:0] or [(2270, 1620), (740, 1620)])
     stay_self = d.line(stay, stay, card=[('0..1', -0.85), ('0..*', 0.85)], label='guardian of',
                        pts=[(1460, 400), (1520, 400), (1520, 470), (1460, 470)])
@@ -813,7 +853,7 @@ def pipeline():
     stages = [
         ('1. Requirements', 'Clinic interviews, TA feedback,\nSRS (FR / NFR), Scrum backlog', '#fde9d9', '#e6b8a2'),
         ('2. Design', 'EER, use case and class diagrams,\nUI prototypes, privacy rules', '#fff2cc', '#d6b656'),
-        ('3. Database', 'PostgreSQL schema via Flyway\nmigrations V1–V37, synthetic demo data', '#dae8fc', '#6c8ebf'),
+        ('3. Database', 'PostgreSQL schema via Flyway\nmigrations V1–V44, V95x; schemas\npublic and hotel; synthetic demo data', '#dae8fc', '#6c8ebf'),
         ('4. Backend API', 'Spring Boot 4 / Java 21 REST API,\nJWT + BCrypt, role checks, JPA', '#d5e8d4', '#82b366'),
         ('5. Frontend', 'React 19 SPA: staff pages, hotel desk,\nphone-style patient portal, 6 languages', '#e1d5e7', '#9673a6'),
         ('6. AI & integrations', 'Gemini AI, Azure Translator,\ne-mail (Brevo), Web Push;\nrule-based decision support (NEWS2,\nmedication safety, outbreak alerts)', '#f8cecc', '#b85450'),
@@ -971,8 +1011,11 @@ def seq_emergency():
         [('m', 'g', 'ui', 'press "Emergency"'),
          ('r', 'ui', 'g', '"Call the doctor first" + phone button'),
          ('opt', '[the guest also writes a report]'),
-         ('m', 'g', 'ui', 'type, location, description, photo'),
-         ('m', 'ui', 'api', 'POST /api/emergencies  (JWT)'),
+         ('m', 'g', 'ui', 'type, room or place, description, photo'),
+         ('opt', '[the guest presses "Use my current location" and allows it]'),
+         ('s', 'ui', 'show the map; the guest moves and confirms the pin'),
+         ('end',),
+         ('m', 'ui', 'api', 'POST /api/emergencies  (JWT, position if confirmed)'),
          ('s', 'api', 'reporter = chosen person (never refused)'),
          ('m', 'api', 'db', 'INSERT emergency_alert (status SENT)'),
          ('r', 'api', 'ui', '201 Created'),
@@ -1009,12 +1052,16 @@ def seq_visit():
         [('m', 'doc', 'ui', '"Start visit" on a booking'),
          ('m', 'ui', 'api', 'GET intake form, open vital signs'),
          ('r', 'api', 'ui', 'answers + nurse\'s pre-visit vitals'),
-         ('m', 'doc', 'ui', 'examination, diagnosis, prescription, follow-up date'),
+         ('m', 'doc', 'ui', 'examination, diagnoses, medicines (stock, catalogue or typed)'),
+         ('m', 'ui', 'api', 'POST /api/dss/medication and /suggestions (after every change)'),
+         ('r', 'api', 'ui', 'warnings, "check incomplete", suggestions'),
+         ('m', 'doc', 'ui', 'accept, edit or reject; reason for an override'),
          ('m', 'ui', 'api', 'POST /api/encounters  (JWT, role DOCTOR)'),
          ('m', 'api', 'es', 'create(request, doctorId)'),
          ('tx', '@Transactional'),
+         ('s', 'es', 'safety check again: open critical warning without a reason → 409'),
          ('m', 'es', 'db', 'INSERT encounter'),
-         ('loop', '[each prescription line]'),
+         ('loop', '[each line given by the clinic]'),
          ('m', 'es', 'ms', 'dispense(medicine, quantity)'),
          ('m', 'ms', 'db', 'take from the batch that expires first (FEFO), stock movement'),
          ('end',),
@@ -1040,9 +1087,9 @@ def seq_visit():
 def seq_session():
     return sequence(
         'GuestCare – Sequence diagram: a guest\'s whole session, from login to logout',
-        'Example feature: viewing the visit reports. The room login is shared, so the guest also picks who they are and enters a PIN.',
+        'Example feature: My Prescriptions. The room login is shared, so each person registers once and uses their own PIN.',
         [('g', 'Guest', 'actor'), ('ui', 'Patient portal (React)', 'obj'), ('api', 'REST API + Spring Security', 'obj'),
-         ('auth', 'AuthController + TokenService', 'obj'), ('svc', 'RoomIdentityService,\nEncounterController', 'obj'),
+         ('auth', 'AuthController + TokenService', 'obj'), ('svc', 'Portal and prescription\nservices', 'obj'),
          ('db', 'PostgreSQL', 'obj'), ('mail', 'E-mail (Brevo)', 'obj')],
         [('m', 'g', 'ui', 'Patient tab: room number + password'),
          ('m', 'ui', 'api', 'POST /api/auth/login'),
@@ -1066,25 +1113,130 @@ def seq_session():
          ('m', 'ui', 'api', 'POST /api/auth/change-password  (JWT)'),
          ('end',),
          ('m', 'ui', 'api', 'GET /api/room/guests  (JWT)'),
-         ('r', 'api', 'ui', 'people in this room'),
-         ('m', 'g', 'ui', 'choose a person, type the PIN'),
-         ('m', 'ui', 'api', 'POST /api/room/guests/{stayId}/identity {pin}'),
-         ('m', 'api', 'svc', 'verify(room, stayId, pin)'),
+         ('r', 'api', 'ui', 'people behind this login: name and room only'),
+         ('opt', '[first time: this person registers for care]'),
+         ('m', 'ui', 'api', 'POST /api/room/guests/{ref}/register {own details, e-mail}'),
+         ('m', 'api', 'svc', 'new patient record, link to the guest reference'),
+         ('m', 'svc', 'mail', 'verification code to the person\'s own address'),
+         ('r', 'mail', 'g', 'code (24 hours, single use)'),
+         ('m', 'ui', 'api', 'POST …/identity/setup {code, date of birth, new PIN}'),
+         ('end',),
+         ('opt', '[PIN forgotten]'),
+         ('m', 'ui', 'api', 'POST …/identity/forgot {date of birth}: a new code by e-mail'),
+         ('end',),
+         ('m', 'g', 'ui', 'choose the own name, type the PIN'),
+         ('m', 'ui', 'api', 'POST /api/room/guests/{ref}/identity {pin}'),
+         ('m', 'api', 'svc', 'verify(account, ref, pin)'),
          ('m', 'svc', 'db', 'PIN hash, wrong tries (locked after 5)'),
-         ('r', 'svc', 'ui', 'OK – this person is now acting'),
-         ('m', 'g', 'ui', 'open "My visits and reports"'),
-         ('m', 'ui', 'api', 'GET /api/patients/me/visit-reports  (JWT + X-Patient-Id)'),
-         ('s', 'api', 'token valid? role PATIENT? person belongs to this room?'),
-         ('m', 'api', 'svc', 'visit reports of this patient only'),
-         ('m', 'svc', 'db', 'SELECT encounters, prescriptions'),
-         ('r', 'svc', 'ui', '200 OK  list of reports'),
-         ('r', 'ui', 'g', 'shows the visits, diagnosis and medicines'),
+         ('r', 'svc', 'ui', 'identity token, 30 minutes'),
+         ('m', 'g', 'ui', 'open "My Prescriptions"'),
+         ('m', 'ui', 'api', 'GET /api/patients/me/prescriptions  (JWT + identity token)'),
+         ('s', 'api', 'token valid? role PATIENT? own record or own child?'),
+         ('m', 'svc', 'db', 'SELECT documents that were sent to this patient'),
+         ('r', 'svc', 'ui', '200 OK  list'),
+         ('r', 'ui', 'g', 'view, download or print'),
          ('m', 'g', 'ui', 'press "Log out"'),
          ('s', 'ui', 'delete the token and the chosen person'),
          ('r', 'ui', 'g', 'back to the login page'),
          ('n', 'ui', 'db', 'JWT is stateless: an old token stops working after 8 hours, and at check-out the room login is closed')],
         gap=230,
-        source='Source: AuthController, TokenService, ForgotPasswordController (V36), RoomPortalController, RoomIdentityService, EncounterController, utils/auth.js')
+        source='Source: AuthController, TokenService, ForgotPasswordController (V36), PortalController, PortalIdentityService (V38), IssuedPrescriptionController (V41), utils/auth.js')
+
+
+def seq_prescription():
+    return sequence(
+        'GuestCare – Sequence diagram: the prescription document is issued and sent',
+        'Saving a visit publishes nothing. Issuing and sending are separate steps of the doctor; neither changes the stock.',
+        [('doc', 'Doctor', 'actor'), ('ui', 'Encounter page (React)', 'obj'), ('api', 'IssuedPrescriptionController', 'obj'),
+         ('svc', 'IssuedPrescriptionService', 'obj'), ('dss', 'MedicationSafetyService', 'obj'), ('db', 'PostgreSQL', 'obj'),
+         ('g', 'Patient (own PIN)', 'actor')],
+        [('m', 'doc', 'ui', '"Prescription" on a saved visit'),
+         ('m', 'ui', 'api', 'GET /api/encounters/{id}/prescription'),
+         ('m', 'api', 'svc', 'preview(visit)'),
+         ('m', 'svc', 'dss', 'check every medicine again'),
+         ('r', 'dss', 'svc', 'open warnings, incomplete checks'),
+         ('r', 'svc', 'ui', 'A4 preview + what must be confirmed'),
+         ('m', 'doc', 'ui', 'confirm, give the reason, press "Issue"'),
+         ('m', 'ui', 'api', 'POST /api/encounters/{id}/prescription'),
+         ('alt', '[visit changed meanwhile, or a warning is not confirmed]'),
+         ('r', 'svc', 'ui', '409 Conflict + what is missing'),
+         ('else', '[everything confirmed]'),
+         ('m', 'svc', 'db', 'INSERT issued_prescription (content is frozen)'),
+         ('opt', '[an earlier revision exists]'),
+         ('m', 'svc', 'db', 'UPDATE earlier revision = SUPERSEDED'),
+         ('end',),
+         ('r', 'svc', 'ui', 'document number and revision'),
+         ('end',),
+         ('m', 'doc', 'ui', 'press "Send to Patient"'),
+         ('m', 'ui', 'api', 'POST /api/issued-prescriptions/{id}/send'),
+         ('m', 'svc', 'db', 'UPDATE sent_at, times_sent (never a second copy)'),
+         ('m', 'g', 'api', 'GET /api/patients/me/prescriptions  (JWT + identity token)'),
+         ('r', 'api', 'g', 'only documents that were sent to this patient, with the mark "New"'),
+         ('m', 'g', 'api', 'GET …/{id}/html or …/{id}/pdf'),
+         ('r', 'api', 'g', 'the same finished document')],
+        gap=235, source='Source: IssuedPrescriptionController, IssuedPrescriptionService, PrescriptionDocument (Flyway V41), MyPrescriptions.js')
+
+
+# ================================================================== DATA FLOW + ARCHITECTURE
+def data_flow():
+    d = D(1700, 1060)
+    d.text('GuestCare – Architecture and data flow: two separate systems', 850, 34, 22, True, w=1300, h=32)
+    d.text('Only a name and a room number go from the hotel to the clinic. Nothing goes back.', 850, 64, 14, False, w=1100, color='#555555')
+    hotel_c, clinic_c, ext_c = ('#fde9d9', '#d79b00'), ('#e8f1fb', BLUE_S), ('#f5f5f5', '#666666')
+    d.box(40, 230, 420, 610, 'HOTEL SYSTEM', fill=hotel_c[0], stroke=hotel_c[1], size=15)
+    d.box(640, 230, 660, 610, 'CLINIC SYSTEM', fill=clinic_c[0], stroke=clinic_c[1], size=15)
+    d.box(1400, 230, 260, 610, 'OUTSIDE SERVICES', fill=ext_c[0], stroke=ext_c[1], size=15)
+
+    def node(title, lines, cx, y, w, h, stroke='#666666', fill='#ffffff'):
+        b = d.box(cx - w / 2, y, w, h, title, fill=fill, stroke=stroke, size=13)
+        for i, l in enumerate(lines):
+            d.text(l, cx, y + 44 + i * 19, 11.5, w=w - 10)
+        return b
+
+    def flow(a, b, label=None, lx=0, ly=0, color='#333333', dashed=False, pts=None):
+        d.line(_pt(d, *a), _pt(d, *b), end='arrow', color=color, dashed=dashed, pts=pts or [])
+        if label:
+            for i, l in enumerate(label.split('\n')):
+                d.text(l, lx, ly + i * 16, 11, w=int(6.6 * len(l)) + 10, color=color)
+
+    d.actor('Hotel reception', 130, 130)
+    d.actor('Guest / patient', 790, 130)
+    d.actor('Nurse', 1000, 130)
+    d.actor('Doctor', 1190, 130)
+    node('Hotel desk  /hotel', ['check-in, check-out, room password,', 'hotel statistics'], 250, 280, 340, 90)
+    node('API  /api/hotel/**, /api/stays', ['role HOTEL only', 'packages hotel, stay'], 250, 450, 340, 90)
+    node('Database schema "hotel"', ['guest_stays, employees', '(passport, phone, dates …)'], 250, 710, 340, 95, stroke=hotel_c[1])
+    node('Patient portal', ['own PIN; register,', 'prescriptions, bookings'], 790, 280, 240, 90)
+    node('Staff pages', ['visits, prescriptions, decision support,', 'emergencies, follow-ups'], 1120, 280, 310, 90)
+    node('API  /api/** of the clinic', ['roles DOCTOR, NURSE, PATIENT (with identity token); role HOTEL → 403',
+                                      'visits · prescriptions · DSS · emergencies · follow-ups · updates'], 970, 450, 620, 90)
+    node('Database schema "public"', ['patients, patient_stays, encounters, prescriptions,', 'issued_prescriptions, emergency_alerts, dss_rules …'],
+         970, 710, 620, 95, stroke=clinic_c[1])
+    flow((130, 190), (130, 280)); flow((790, 190), (790, 280)); flow((1000, 190), (1080, 280)); flow((1190, 190), (1160, 280))
+    flow((250, 370), (250, 450)); flow((790, 370), (790, 450)); flow((1120, 370), (1120, 450))
+    flow((250, 540), (250, 710)); flow((970, 540), (970, 710))
+    node('HotelGuestDirectory', ['name + room number', '+ random reference'], 550, 580, 170, 85, stroke='#b85450', fill='#fff2cc')
+    flow((420, 500), (550, 580), pts=[(550, 500)], color='#b85450')
+    flow((635, 622), (720, 540), pts=[(720, 622)], color='#b85450')
+    d.text('the only connection', 550, 684, 11, True, w=150, color='#b85450')
+    d.text('(checked by ArchitectureBoundaryTests)', 550, 702, 10, False, w=230, color='#b85450')
+    for y, title, lines in ((275, 'RxNav (NLM)', ['medicine name →', '← ingredients, ATC class']),
+                            (385, 'PubMed, WHO, ECDC,', ['EMA, FDA', '← headlines with links']),
+                            (495, 'OpenStreetMap', ['map tiles; address', 'of a position, on request']),
+                            (605, 'Brevo (e-mail)', ['address + code →', 'never medical data']),
+                            (715, 'Gemini, Azure (optional)', ['interpreter, form scan,', 'health questions'])):
+        node(title, lines, 1530, y, 220, 92)
+    for y in (431, 651, 761):
+        flow((1280, 495), (1420, y), pts=[(1350, 495), (1350, y)])
+    flow((1280, 495), (1420, 321), pts=[(1350, 495), (1350, 321)])
+    flow((1275, 325), (1420, 541), pts=[(1330, 325), (1330, 541)], dashed=True)
+    d.note(['How to read it',
+            'Solid arrow = request through the backend · dashed = directly from the browser (map).',
+            'Shared for signing in only: users, login_codes, password_reset_requests.',
+            'The application uses one database user for both schemas; the border is enforced in API, code and tests.',
+            'Prescriptions reach the patient only in the portal, never by e-mail. Emergency reports work without login and without PIN.'],
+           40, 880, 1620, 120)
+    return d
 
 
 # ================================================================== UML ACTIVITY DIAGRAM
@@ -1103,13 +1255,13 @@ def activity():
 
     start = d.circle('', cx[0], 140, 13, fill='#000000')
     a1 = d.action('Check the guest in: room, stay dates, passport (or exception: name + phone + reason)', cx[0], 225, 260, 70)
-    a2 = d.action('Room login opens; give the room password and a one-time PIN setup code', cx[0], 340, 260, 62)
+    a2 = d.action('Room login opens; give the room password (the clinic is not involved)', cx[0], 340, 260, 62)
     go(start, a1); go(a1, a2)
     b1 = d.action('Log in with room number + password', cx[1], 340, 240, 50)
     go(a2, b1)
     q1 = d.rel('first time?', cx[1], 440, 120, 64)
     go(b1, q1)
-    b2 = d.action('Set a personal PIN with the setup code', cx[1] + 0, 545, 240, 50)
+    b2 = d.action('Register for care; set a PIN with the code sent by e-mail', cx[1] + 0, 545, 240, 50)
     go(q1, b2, 'yes')
     b3 = d.action('Choose who in the room is using the clinic; enter the PIN', cx[1], 645, 260, 56)
     go(b2, b3)
@@ -1127,7 +1279,7 @@ def activity():
     c1 = d.action('Start the visit from the booking; read the form and the vitals', cx[3], 1065, 260, 62)
     go(n2, c1)
     c2 = d.action('Examine, diagnose; see decision-support hints (the doctor decides)', cx[3], 1175, 260, 62)
-    c3 = d.action('Prescribe and save: one transaction takes the stock out (FEFO) and plans the follow-up', cx[3], 1290, 270, 72)
+    c3 = d.action('Prescribe and save (stock, follow-up); issue the prescription and send it to the portal', cx[3], 1290, 270, 72)
     go(c1, c2); go(c2, c3)
     q3 = d.rel('follow-up?', cx[3], 1400, 120, 64)
     go(c3, q3)
@@ -1156,7 +1308,7 @@ def write(d, name):
 
 
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['eer', 'use', 'class', 'pipeline', 'seq', 'activity']
+    which = sys.argv[1:] or ['eer', 'use', 'class', 'pipeline', 'flow', 'seq', 'activity']
     if 'eer' in which:
         write(eer(), 'guestcare-eer')
     if 'use' in which:
@@ -1165,7 +1317,10 @@ if __name__ == '__main__':
         write(class_diagram(), 'guestcare-class')
     if 'pipeline' in which:
         write(pipeline(), 'guestcare-pipeline')
+    if 'flow' in which:
+        write(data_flow(), 'guestcare-data-flow')
     if 'seq' in which:
+        write(seq_prescription(), 'guestcare-sequence-prescription')
         write(seq_booking(), 'guestcare-sequence-booking')
         write(seq_emergency(), 'guestcare-sequence-emergency')
         write(seq_visit(), 'guestcare-sequence-visit-prescription')

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1060" viewBox="0 0 1700 1060" font-family="Helvetica, Arial, sans-serif">
+<rect width="1700" height="1060" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<rect x="40" y="230" width="420" height="610" fill="#fde9d9" stroke="#d79b00" stroke-width="1.3"/>
+<text x="250.0" y="246.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">HOTEL SYSTEM</text>
+<rect x="640" y="230" width="660" height="610" fill="#e8f1fb" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="970.0" y="246.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">CLINIC SYSTEM</text>
+<rect x="1400" y="230" width="260" height="610" fill="#f5f5f5" stroke="#666666" stroke-width="1.3"/>
+<text x="1530.0" y="246.0" font-size="15" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">OUTSIDE SERVICES</text>
+<rect x="80.0" y="280" width="340" height="90" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="250.0" y="296.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Hotel desk  /hotel</text>
+<rect x="80.0" y="450" width="340" height="90" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="250.0" y="466.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">API  /api/hotel/**, /api/stays</text>
+<rect x="80.0" y="710" width="340" height="95" fill="#ffffff" stroke="#d79b00" stroke-width="1.3"/>
+<text x="250.0" y="726.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Database schema &quot;hotel&quot;</text>
+<rect x="670.0" y="280" width="240" height="90" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="790.0" y="296.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient portal</text>
+<rect x="965.0" y="280" width="310" height="90" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="1120.0" y="296.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Staff pages</text>
+<rect x="660.0" y="450" width="620" height="90" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="970.0" y="466.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">API  /api/** of the clinic</text>
+<rect x="660.0" y="710" width="620" height="95" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="970.0" y="726.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Database schema &quot;public&quot;</text>
+<rect x="465.0" y="580" width="170" height="85" fill="#fff2cc" stroke="#b85450" stroke-width="1.3"/>
+<text x="550.0" y="596.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">HotelGuestDirectory</text>
+<rect x="1420.0" y="275" width="220" height="92" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="1530.0" y="291.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">RxNav (NLM)</text>
+<rect x="1420.0" y="385" width="220" height="92" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="1530.0" y="401.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">PubMed, WHO, ECDC,</text>
+<rect x="1420.0" y="495" width="220" height="92" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="1530.0" y="511.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">OpenStreetMap</text>
+<rect x="1420.0" y="605" width="220" height="92" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="1530.0" y="621.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Brevo (e-mail)</text>
+<rect x="1420.0" y="715" width="220" height="92" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="1530.0" y="731.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Gemini, Azure (optional)</text>
+<path d="M130.0,190.0 L130.0,280.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M790.0,190.0 L790.0,280.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1000.0,190.0 L1080.0,280.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1190.0,190.0 L1160.0,280.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M250.0,370.0 L250.0,450.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M790.0,370.0 L790.0,450.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1120.0,370.0 L1120.0,450.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M250.0,540.0 L250.0,710.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M970.0,540.0 L970.0,710.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M420.0,500.0 L550.0,500.0 L550.0,580.0" fill="none" stroke="#b85450" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M635.0,622.0 L720.0,622.0 L720.0,540.0" fill="none" stroke="#b85450" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1280.0,495.0 L1350.0,495.0 L1350.0,431.0 L1420.0,431.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1280.0,495.0 L1350.0,495.0 L1350.0,651.0 L1420.0,651.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1280.0,495.0 L1350.0,495.0 L1350.0,761.0 L1420.0,761.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1280.0,495.0 L1350.0,495.0 L1350.0,321.0 L1420.0,321.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1275.0,325.0 L1330.0,325.0 L1330.0,541.0 L1420.0,541.0" fill="none" stroke="#333333" stroke-width="1.2" stroke-dasharray="7 4" marker-end="url(#arrow)"/>
+<text x="850.0" y="34.0" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Architecture and data flow: two separate systems</text>
+<text x="850.0" y="64.0" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Only a name and a room number go from the hotel to the clinic. Nothing goes back.</text>
+<circle cx="130" cy="108" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M130,117 L130,139 M114,125 L146,125 M130,139 L117,161 M130,139 L143,161" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="130.0" y="174.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Hotel reception</text>
+<circle cx="790" cy="108" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M790,117 L790,139 M774,125 L806,125 M790,139 L777,161 M790,139 L803,161" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="790.0" y="174.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Guest / patient</text>
+<circle cx="1000" cy="108" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M1000,117 L1000,139 M984,125 L1016,125 M1000,139 L987,161 M1000,139 L1013,161" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="1000.0" y="174.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Nurse</text>
+<circle cx="1190" cy="108" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M1190,117 L1190,139 M1174,125 L1206,125 M1190,139 L1177,161 M1190,139 L1203,161" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="1190.0" y="174.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Doctor</text>
+<text x="250.0" y="324.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">check-in, check-out, room password,</text>
+<text x="250.0" y="343.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">hotel statistics</text>
+<text x="250.0" y="494.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">role HOTEL only</text>
+<text x="250.0" y="513.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">packages hotel, stay</text>
+<text x="250.0" y="754.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">guest_stays, employees</text>
+<text x="250.0" y="773.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">(passport, phone, dates …)</text>
+<text x="790.0" y="324.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">own PIN; register,</text>
+<text x="790.0" y="343.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">prescriptions, bookings</text>
+<text x="1120.0" y="324.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">visits, prescriptions, decision support,</text>
+<text x="1120.0" y="343.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">emergencies, follow-ups</text>
+<text x="970.0" y="494.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">roles DOCTOR, NURSE, PATIENT (with identity token); role HOTEL → 403</text>
+<text x="970.0" y="513.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">visits · prescriptions · DSS · emergencies · follow-ups · updates</text>
+<text x="970.0" y="754.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">patients, patient_stays, encounters, prescriptions,</text>
+<text x="970.0" y="773.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">issued_prescriptions, emergency_alerts, dss_rules …</text>
+<text x="130.0" y="190.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="130.0" y="280.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="790.0" y="190.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="790.0" y="280.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1000.0" y="190.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1080.0" y="280.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1190.0" y="190.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1160.0" y="280.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="250.0" y="370.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="250.0" y="450.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="790.0" y="370.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="790.0" y="450.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="370.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1120.0" y="450.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="250.0" y="540.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="250.0" y="710.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="970.0" y="540.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="970.0" y="710.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="550.0" y="624.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">name + room number</text>
+<text x="550.0" y="643.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">+ random reference</text>
+<text x="420.0" y="500.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="550.0" y="580.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="635.0" y="622.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="720.0" y="540.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="550.0" y="684.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#b85450" xml:space="preserve" font-weight="bold">the only connection</text>
+<text x="550.0" y="702.0" font-size="10" text-anchor="middle" dominant-baseline="central" fill="#b85450" xml:space="preserve">(checked by ArchitectureBoundaryTests)</text>
+<text x="1530.0" y="319.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">medicine name →</text>
+<text x="1530.0" y="338.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">← ingredients, ATC class</text>
+<text x="1530.0" y="429.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">EMA, FDA</text>
+<text x="1530.0" y="448.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">← headlines with links</text>
+<text x="1530.0" y="539.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">map tiles; address</text>
+<text x="1530.0" y="558.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">of a position, on request</text>
+<text x="1530.0" y="649.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">address + code →</text>
+<text x="1530.0" y="668.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">never medical data</text>
+<text x="1530.0" y="759.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">interpreter, form scan,</text>
+<text x="1530.0" y="778.0" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">health questions</text>
+<text x="1280.0" y="495.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1420.0" y="431.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1280.0" y="495.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1420.0" y="651.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1280.0" y="495.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1420.0" y="761.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1280.0" y="495.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1420.0" y="321.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1275.0" y="325.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<text x="1420.0" y="541.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<path d="M40,880 L1646,880 L1660,894 L1660,1000 L40,1000 z" fill="#fffde7" stroke="#999"/>
+<text x="50.0" y="895.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">How to read it</text>
+<text x="50.0" y="910.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Solid arrow = request through the backend · dashed = directly from the browser (map).</text>
+<text x="50.0" y="925.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Shared for signing in only: users, login_codes, password_reset_requests.</text>
+<text x="50.0" y="940.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">The application uses one database user for both schemas; the border is enforced in API, code and tests.</text>
+<text x="50.0" y="955.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Prescriptions reach the patient only in the portal, never by e-mail. Emergency reports work without login and without PIN.</text>
+</svg>
