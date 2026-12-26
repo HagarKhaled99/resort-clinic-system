@@ -4,9 +4,9 @@
 //  (main guest + companions; children get the main guest as guardian). Doctors and nurses cannot check
 //  anyone in or out.
 //
-//  No clinic patient record is made at check-in (user decision, Dec 2026): a hotel guest reaches the clinic
-//  only when they use it (roomGuests.js). A guest the clinic already knows (same name + date of birth – e.g.
-//  a walk-in treated before) is linked at once, so a follow-up planned at that visit shows in the room login.
+//  The hotel and the clinic are separate (doctor's feedback, Dec 2026): a check-in makes, reads and links NO clinic
+//  record, and the hotel never learns who uses the clinic. The clinic can only ask who is in a room – name and room
+//  number (guestDirectory.js).
 //
 //  - With REACT_APP_API_URL set: /api/hotel/... (only the "hotel" account may call it).
 //  - Demo mode: the same rules, kept in this browser.
@@ -18,7 +18,6 @@ import {
   emptyRoom, getCurrentUser, getLocalPatientAccounts, loadRooms, normalRoom, publicRoom, saveLocalPatientAccounts, saveRooms,
   setMustChange, DEMO_USERS,
 } from './auth';
-import { getPatient, getPatients, savePatient } from './patientStore';
 import { isValidPassport, normalPassport } from '../pages/Patients/formOptions';
 import { changeStayDeparture, closeStay, guestsInRoom, isChildOn, openRoomStays, openStayOf } from './stayStore';
 
@@ -56,7 +55,7 @@ const personToApi = (p) => ({
   fullName: p.name, dateOfBirth: p.dateOfBirth, sex: String(p.gender || '').toUpperCase(), nationality: p.nationality,
   phone: p.phone || null, address: p.address || null, language: p.language || null, passportNumber: p.noPassport ? null : p.passport?.trim() || null,
   noPassportReason: p.noPassport ? p.noPassportReason?.trim() || null : null,
-  email: p.email?.trim() || null, // optional: own PIN codes; without it they go to a family member's e-mail
+  email: p.email?.trim() || null,
 });
 
 function checkPerson(p, phoneRequired = false) {
@@ -75,13 +74,6 @@ function checkPerson(p, phoneRequired = false) {
   if (phoneRequired && !p.phone) return 'The employee needs a phone number (it is the username).';
   return null;
 }
-
-/** A patient the clinic already knows: the same passport, or the same type, date of birth and name. */
-const findKnown = (person, type) => {
-  const passport = normalPassport(person.passport);
-  return getPatients().find((p) => p.patientType === type && passport && normalPassport(p.passport) === passport)
-    || getPatients().find((p) => p.patientType === type && p.dateOfBirth === person.dateOfBirth && sameName(p.name, person.name));
-};
 
 /** Every room of the three hotels: { roomId, occupied, guestName (main guest), guests: [{ name, child }], guestCount, checkInDate, checkOutDate }. */
 export async function hotelRooms() {
@@ -105,9 +97,7 @@ export async function hotelRooms() {
 /**
  * The reception checks a room in: guest = the main guest (an adult, phone needed), companions = everybody else in the
  * room (partner, children…; children get the main guest as parent / guardian). Person = { name, dateOfBirth, gender,
- * nationality, phone, address, language }. No clinic patient records are made: the clinic sees a guest only when they
- * use the clinic (roomGuests.js). A guest the clinic already knows is linked at once.
- * Returns { ok, roomId, hotel, guestName, guests, knownToClinic, checkOutDate, temporaryPassword? }.
+ * nationality, phone, address, language }. Returns { ok, roomId, hotel, guestName, guests, checkOutDate, temporaryPassword? }.
  */
 export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate, departureDate, password = '', email = '' }) {
   const id = normalRoom(roomId);
@@ -118,7 +108,7 @@ export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate
     if (problem) return fail(people.length > 1 ? `${person.name?.trim() || 'A guest'}: ${problem}` : problem);
   }
   if (!String(guest.phone || '').trim()) {
-    return fail("The guest's phone number is needed: the clinic calls it back, and the guest uses it to get a new room password.");
+    return fail("The main guest's phone number is needed: the hotel reaches the room with it.");
   }
   if (!ROOM_PATTERN.test(id)) return fail('Room must look like SR-214.');
   if (otherHotel(id)) return fail(otherHotel(id));
@@ -158,21 +148,6 @@ export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate
   if (elsewhere) return fail(`${elsewhere.guestName} is already checked in to room ${elsewhere.room}.`);
 
   const hotel = hotelOf(id);
-  // guests the clinic already knows are linked at once (their history and planned follow-ups go with them)
-  const knownToClinic = [];
-  const linked = people.map((p) => {
-    const known = findKnown(p, 'Guest');
-    if (!known) return { ...p, patientId: null };
-    savePatient({
-      ...known, nationality: p.nationality.trim(), phone: p.phone || known.phone || guest.phone, address: p.address || known.address || '',
-      language: p.language || known.language || '', patientType: 'Guest', placeOfStay: hotel, room: id.split('-')[1],
-      passport: p.noPassport ? known.passport || '' : normalPassport(p.passport),
-      noPassportReason: p.noPassport && !known.passport ? p.noPassportReason.trim() : '',
-      arrivalDate, departureDate,
-    });
-    knownToClinic.push(known.name);
-    return { ...p, patientId: known.id };
-  });
   const generated = password ? null : temporaryPassword();
   setMustChange(id, false);
   // Demo mode only: kept in this browser. With the backend the password is stored as a BCrypt hash.
@@ -181,10 +156,10 @@ export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate
     checkInId: `${id}-${Date.now()}`,
   });
   saveRooms(rooms);
-  const opened = openRoomStays({ roomId: id, hotel, arrivalDate, plannedDeparture: departureDate, people: linked });
+  const opened = openRoomStays({ roomId: id, hotel, arrivalDate, plannedDeparture: departureDate, people });
   notifyDataChanged();
   return {
-    ok: true, roomId: id, hotel, guestName: room.guestName, guests: opened.map((s) => s.guestName), knownToClinic,
+    ok: true, roomId: id, hotel, guestName: room.guestName, guests: opened.map((s) => s.guestName),
     checkOutDate: departureDate, temporaryPassword: generated,
   };
 }
@@ -198,12 +173,7 @@ export async function hotelCheckOut(roomId) {
   const rooms = loadRooms();
   const index = rooms.findIndex((r) => r.roomId === id);
   if (index < 0) return fail(`Unknown room ${id}.`);
-  const today = localISO();
-  // the stays are kept as checked-out guests, nothing is deleted; clinic patients who left early get the new date
-  closeStay(id).filter((s) => s.patientId != null).forEach((s) => {
-    const patient = getPatient(s.patientId);
-    if (patient && (!patient.departureDate || patient.departureDate > today)) savePatient({ ...patient, departureDate: today });
-  });
+  closeStay(id); // the stays are kept as checked-out guests, nothing is deleted
   rooms[index] = emptyRoom(rooms[index]);
   saveRooms(rooms);
   notifyDataChanged();
@@ -224,10 +194,7 @@ export async function hotelChangeDeparture(roomId, departureDate) {
   if (!room) return fail(`Room ${id} is empty.`);
   room.checkOutDate = departureDate;
   saveRooms(rooms);
-  changeStayDeparture(room.roomId, departureDate).filter((s) => s.patientId != null).forEach((s) => {
-    const patient = getPatient(s.patientId);
-    if (patient) savePatient({ ...patient, departureDate });
-  });
+  changeStayDeparture(room.roomId, departureDate);
   notifyDataChanged();
   return { ok: true, roomId: id, checkOutDate: departureDate };
 }
@@ -236,15 +203,6 @@ export async function hotelChangeDeparture(roomId, departureDate) {
  * A new temporary room password (new guest, or the guest forgot it at the desk) – shown once; the guest chooses an
  * own one at the next sign-in. Returns { ok, roomId, guestName, temporaryPassword }.
  */
-/**
- * A guest without e-mail forgot their PIN and is at the desk: after checking the passport / ID, a new single-use PIN
- * code (shown once). Only this guest's PIN changes. Needs the clinic server.
- */
-export async function hotelNewPinCode(stayId) {
-  if (!isBackendEnabled()) return fail('A new PIN code needs the clinic server.');
-  return call(() => apiFetch(`/api/hotel/guests/${encodeURIComponent(stayId)}/pin-code`, { method: 'POST' }));
-}
-
 export async function hotelNewRoomPassword(roomId) {
   const id = normalRoom(roomId);
   if (otherHotel(id)) return fail(otherHotel(id));
@@ -262,7 +220,7 @@ export async function hotelNewRoomPassword(roomId) {
 
 /**
  * A resort employee gets a portal account: username = phone number without spaces, temporary 6-digit password.
- * Returns { ok, patientId, name, newPatientRecord, username, temporaryPassword }.
+ * No clinic record is made: the employee registers at the clinic in the portal. Returns { ok, name, username, temporaryPassword }.
  */
 export async function hotelRegisterEmployee({ person, housing = STAFF_HOUSING, room = '' }) {
   const problem = checkPerson(person, true);
@@ -275,23 +233,16 @@ export async function hotelRegisterEmployee({ person, housing = STAFF_HOUSING, r
 
   const username = person.phone.replace(/\s+/g, '');
   const accounts = getLocalPatientAccounts();
-  const known = findKnown(person, 'Staff');
-  if (known && accounts.some((a) => String(a.patientId) === String(known.id))) {
-    return fail(`${known.name} already has a portal account.`);
-  }
   if ([...DEMO_USERS, ...accounts].some((a) => a.username === username)) {
     return fail(`An account with the phone number ${person.phone} already exists.`);
   }
-  const saved = savePatient({
-    ...(known || { allergies: '', chronicDiseases: '', currentMedicines: '' }),
-    name: known ? known.name : person.name.trim(), dateOfBirth: person.dateOfBirth, gender: person.gender,
-    nationality: person.nationality.trim(), phone: person.phone, address: person.address || known?.address || '',
-    language: person.language || known?.language || '', patientType: 'Staff', placeOfStay: housing || STAFF_HOUSING, room,
-    arrivalDate: '', departureDate: '',
-  });
+  const name = person.name.trim();
   const password = temporaryPassword();
   // Demo mode only: kept in this browser. With the backend the password is stored as a BCrypt hash.
-  saveLocalPatientAccounts([...accounts, { username, password, name: saved.name, role: 'patient', patientId: saved.id }]);
+  saveLocalPatientAccounts([...accounts, {
+    username, password, name, role: 'patient', housing: housing || STAFF_HOUSING, housingRoom: room, passport: normalPassport(person.passport),
+    dateOfBirth: person.dateOfBirth, gender: person.gender, nationality: person.nationality.trim(),
+  }]);
   notifyDataChanged();
-  return { ok: true, patientId: saved.id, name: saved.name, newPatientRecord: !known, username, temporaryPassword: password };
+  return { ok: true, name, username, temporaryPassword: password };
 }

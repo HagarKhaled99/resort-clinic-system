@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useMonthlyStats } from '../../utils/statisticsStore';
-import { currentMonth } from '../Statistics/statisticsUtils';
-import MonthlyReport from '../Statistics/MonthlyReport';
-import RoomStats from '../Statistics/RoomStats';
+import { useHotelStats } from '../../utils/hotelStatsStore';
+import { currentMonth, percent } from '../Statistics/statisticsUtils';
+import { DayChart, GroupTable, MetricCard } from '../Statistics/StatsCharts';
 import '../Statistics/Statistics.css';
 
 /** "2026-12" in the reception's language: "December 2026" / "ديسمبر 2026". */
@@ -11,14 +10,11 @@ const monthName = (month, locale) => {
   return new Date(year, m - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 };
 
-/**
- * The hotels' dashboard: the clinic's Monthly Statistics – the SAME report the doctor sees, loaded from the clinic
- * database (GET /api/hotel/statistics, one calculation with GET /api/statistics/monthly). A reception also sees
- * its own guests' share. Counts only: no guest can be recognised.
- */
+/** The hotel's dashboard: its own occupancy. It shows nothing of the clinic – no visits, follow-ups, emergencies or medicines. */
 export default function HotelDashboard({ t }) {
   const [month, setMonth] = useState(currentMonth());
-  const stats = useMonthlyStats(month);
+  const stats = useHotelStats(month);
+  const nationalities = (stats?.byNationality || []).map((g) => ({ ...g, percent: percent(g.count, stats.guests) }));
 
   return (
     <main className="statistics-page hd-dashboard" aria-label={t.dashboardTitle}>
@@ -26,7 +22,7 @@ export default function HotelDashboard({ t }) {
         <div>
           <p className="eyebrow">{t.dashboardEyebrow}</p>
           <h2 className="hd-dash-title">{t.dashboardTitle}</h2>
-          <p className="page-subtitle report-title">{monthName(month, t.locale || 'en-GB')}</p>
+          <p className="page-subtitle report-title">{monthName(month, t.locale)}</p>
         </div>
         <div className="statistics-controls">
           <label className="period-pill">
@@ -40,9 +36,37 @@ export default function HotelDashboard({ t }) {
 
       {stats === undefined && <p className="empty-note">{t.loading}</p>}
       {stats === null && <p className="form-error" role="alert">{t.noConnection}</p>}
-      {stats && <MonthlyReport stats={stats} text={t.report} />}
-      <RoomStats month={month} text={t.roomStats} />
-
+      {stats && (
+        <>
+          <section className="metrics-grid" aria-label={t.keyFigures}>
+            <MetricCard title={t.guests} value={stats.guests} caption={t.guestsHint} tone="blue" />
+            <MetricCard title={t.arrivals} value={stats.arrivals} caption={t.thisMonth} tone="green" />
+            <MetricCard title={t.departures} value={stats.departures} caption={t.thisMonth} tone="orange" />
+            <MetricCard title={t.roomNights} value={stats.roomNights} caption={`${stats.roomsUsed} ${t.roomsUsed}`} tone="purple" />
+          </section>
+          <article className="panel day-panel">
+            <div className="panel-heading"><div><h2>{t.guestsPerDay}</h2></div></div>
+            {stats.guests === 0 ? <p className="empty-note">{t.noGuests}</p>
+              : <DayChart month={stats.month} days={stats.guestsPerDay} label={t.guestsPerDay} />}
+          </article>
+          <section className="report-grid">
+            <GroupTable title={t.byNationality} groups={nationalities} unit={t.guests} empty={t.noGuests} groupLabel={t.nationality} />
+            <article className="panel report-table" aria-label={t.roomsTitle}>
+              <h2>{t.roomsTitle}</h2>
+              {stats.rooms.length === 0 ? <p className="empty-note">{t.noGuests}</p> : (
+                <div className="table-scroll">
+                  <table className="activity-table">
+                    <thead><tr><th>{t.room}</th><th>{t.hotel}</th><th>{t.guests}</th><th>{t.nights}</th></tr></thead>
+                    <tbody>
+                      {stats.rooms.map((r) => <tr key={r.room}><td><strong>{r.room}</strong></td><td>{r.hotel}</td><td>{r.guests}</td><td>{r.nights}</td></tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </article>
+          </section>
+        </>
+      )}
       <p className="demo-note">{t.privacyNote}</p>
     </main>
   );

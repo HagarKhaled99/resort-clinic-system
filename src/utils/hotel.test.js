@@ -1,11 +1,10 @@
 import { localISO, localISOInDays } from './dates';
-import { getCurrentUser, listRoomAccounts, login } from './auth';
+import { getCurrentUser, login } from './auth';
 import { hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelRegisterEmployee, hotelRooms } from './hotel';
-import { getPatient, getPatients, savePatient } from './patientStore';
-import { addFollowUp, getFollowUpsForPatient } from './followUpStore';
-import { loadRoomGuests } from './roomGuests';
+import { getPatient, getPatients } from './patientStore';
+import { findRoomGuests, loadRoomGuests } from './roomGuests';
 
-// Ivan Petrov is in the demo data (id 2) – the hotel sends his passport details, not the clinic's id
+// Ivan Petrov is also a clinic patient in the demo data (id 2) – the hotel must never find that out
 const ivan = { name: 'Ivan Petrov', passport: '752184396', dateOfBirth: '1974-07-02', gender: 'Male', nationality: 'Russian', phone: '+7 9123456677', language: 'ru' };
 const lea = { name: 'Lea Wagner', passport: 'U1234567', dateOfBirth: '1990-04-12', gender: 'Female', nationality: 'Austrian', phone: '+43 6641234567' };
 const stay = (roomId, guest, extra = {}) => ({
@@ -18,29 +17,28 @@ beforeEach(() => {
   delete process.env.REACT_APP_API_URL;
 });
 
-test('a guest the clinic knows is linked (not copied) and logs in with the room and the chosen password', async () => {
-  const before = getPatients().length;
+test('the hotel never learns that a guest is a clinic patient, and check-in changes nothing at the clinic', async () => {
+  const before = JSON.stringify(getPatients());
   const result = await hotelCheckIn(stay('cb-108', { ...ivan, name: '  ivan   PETROV ' }, { password: 'sunny-sea' }));
-  expect(result).toEqual(expect.objectContaining({
-    ok: true, roomId: 'CB-108', hotel: 'Coral Bay Hotel', knownToClinic: ['Ivan Petrov'], temporaryPassword: null,
-  }));
-  expect(getPatients()).toHaveLength(before);
-  expect(getPatient(2)).toEqual(expect.objectContaining({ placeOfStay: 'Coral Bay Hotel', room: '108', departureDate: localISOInDays(4) }));
+  expect(result).toEqual(expect.objectContaining({ ok: true, roomId: 'CB-108', hotel: 'Coral Bay Hotel', temporaryPassword: null }));
+  expect(JSON.stringify(result)).not.toMatch(/clinic|patient/i);
+  expect(JSON.stringify(getPatients())).toBe(before);
+  expect(JSON.stringify(await hotelRooms())).not.toMatch(/patient/i);
+  // same name (even the same birthday and passport): never joined with his record automatically
   expect((await login('CB-108', 'sunny-sea', 'patient')).ok).toBe(true);
-  expect((await loadRoomGuests())[0]).toEqual(expect.objectContaining({ name: '  ivan   PETROV '.trim(), patientId: 2 }));
-  expect((await listRoomAccounts()).find((r) => r.roomId === 'CB-108').patientIds).toEqual([2]);
+  expect((await loadRoomGuests())[0]).toEqual(expect.objectContaining({ name: 'ivan   PETROV', patientId: null, registered: false }));
 });
 
 test('a new guest is NOT a clinic patient: no record at check-in, a temporary password, an unknown room gets its login', async () => {
   const before = getPatients().length;
   const result = await hotelCheckIn(stay('DR-305', lea));
-  expect(result.knownToClinic).toEqual([]);
   expect(result.temporaryPassword).toMatch(/^\d{6}$/);
   expect(getPatients()).toHaveLength(before);
   expect((await login('dr-305', result.temporaryPassword, 'patient')).ok).toBe(true);
-  // the clinic sees an occupied room – but not who is in it
-  expect((await listRoomAccounts()).find((r) => r.roomId === 'DR-305'))
-    .toEqual({ roomId: 'DR-305', occupied: true, checkOutDate: localISOInDays(4), patientIds: [], guestCount: 1 });
+  // the clinic gets the name and the room number, nothing else (no birthday, passport, phone or stay dates)
+  const { guests } = await findRoomGuests('DR-305');
+  expect(guests.map(({ name, room, patientId }) => ({ name, room, patientId }))).toEqual([{ name: 'Lea Wagner', room: 'DR-305', patientId: null }]);
+  expect(JSON.stringify(guests)).not.toMatch(/1990|U1234567|6641234567|departure|Austrian/i);
 });
 
 test('the whole family is checked in; the child gets the main guest as parent and nobody becomes a patient', async () => {
@@ -58,7 +56,8 @@ test('the whole family is checked in; the child gets the main guest as parent an
   ]);
   await login('SR-220', 'family', 'patient');
   const guests = await loadRoomGuests();
-  expect(guests.find((g) => g.name === 'Mia Wagner')).toEqual(expect.objectContaining({ child: true, guardianName: 'Lea Wagner' }));
+  // the clinic is not told who is a child or whose child: the parents tell it when they register
+  expect(guests.find((g) => g.name === 'Mia Wagner')).toEqual(expect.objectContaining({ child: false, guardianPatientId: null }));
   // anybody in the room can sign in with their own name
   expect((await login('Paul Wagner', 'family', 'patient')).ok).toBe(true);
 });
@@ -96,38 +95,25 @@ test('check-out ends the login at once, frees the room and logs the guest out', 
   expect(getCurrentUser()).toBeNull();
   expect((await login('CB-108', 'abcd', 'patient')).ok).toBe(false);
   expect((await hotelRooms()).find((r) => r.roomId === 'CB-108')).toEqual(expect.objectContaining({ occupied: false, guestCount: 0 }));
-  expect(getPatient(2).departureDate).toBe(localISO()); // left early
 });
 
-test('an extended stay changes the departure of the login and of the clinic patients in the room', async () => {
+test('an extended stay changes the login, not the clinic record', async () => {
   await hotelCheckIn(stay('SR-220', ivan, { password: 'abcd' }));
   const result = await hotelChangeDeparture('SR-220', localISOInDays(9));
   expect(result.ok).toBe(true);
   expect((await hotelRooms()).find((r) => r.roomId === 'SR-220').checkOutDate).toBe(localISOInDays(9));
-  expect(getPatient(2).departureDate).toBe(localISOInDays(9));
-});
-
-test('a follow-up planned at the first visit shows in the room login once the hotel checks the guest in', async () => {
-  const walkIn = savePatient({ ...lea, patientType: 'Guest' }); // the clinic registered and treated her first
-  addFollowUp({ patientId: walkIn.id, date: localISOInDays(2), time: '19:00', reason: 'Check the skin', source: 'ENCOUNTER' });
-
-  const result = await hotelCheckIn(stay('SR-220', lea, { password: 'lea-2026' }));
-  expect(result.knownToClinic).toEqual(['Lea Wagner']);
-  await login('SR-220', 'lea-2026', 'patient');
-  const [me] = await loadRoomGuests();
-  expect(me.patientId).toBe(walkIn.id);
-  expect(getFollowUpsForPatient(me.patientId)).toEqual([
-    expect.objectContaining({ date: localISOInDays(2), time: '19:00', reason: 'Check the skin', status: 'Upcoming' }),
-  ]);
+  expect(getPatient(2).departureDate).not.toBe(localISOInDays(9));
 });
 
 test('the hotel registers an employee: phone number = username, temporary password works', async () => {
   const sara = { name: 'Sara Hassan', passport: 'A23456789', dateOfBirth: '1999-11-20', gender: 'Female', nationality: 'Egyptian', phone: '+20 1001234567' };
   const created = await hotelRegisterEmployee({ person: sara, room: '305' });
-  expect(created).toEqual(expect.objectContaining({ ok: true, username: '+201001234567', patientId: 3, newPatientRecord: false }));
-  expect((await login('+201001234567', created.temporaryPassword, 'patient')).user.patientId).toBe(3);
+  expect(created).toEqual(expect.objectContaining({ ok: true, username: '+201001234567' }));
+  expect(JSON.stringify(created)).not.toMatch(/patient/i); // Sara Hassan is a clinic patient: the hotel is not told
+  expect((await login('+201001234567', created.temporaryPassword, 'patient')).ok).toBe(true);
+  expect(await loadRoomGuests()).toEqual([expect.objectContaining({ name: 'Sara Hassan', patientId: null })]);
 
-  expect((await hotelRegisterEmployee({ person: sara })).message).toMatch(/already has a portal account/);
+  expect((await hotelRegisterEmployee({ person: sara })).message).toMatch(/already exists/);
   expect((await hotelRegisterEmployee({ person: { ...sara, phone: '' } })).message).toMatch(/phone number/);
 });
 
@@ -142,7 +128,7 @@ describe('with the backend', () => {
     process.env.REACT_APP_API_URL = 'http://localhost:8080';
     global.fetch = jest.fn().mockResolvedValue({
       ok: true, status: 200,
-      text: async () => JSON.stringify({ roomId: 'SR-220', hotel: 'Sunrise Resort', guestName: 'Lea Wagner', guests: ['Lea Wagner'], knownToClinic: [] }),
+      text: async () => JSON.stringify({ roomId: 'SR-220', hotel: 'Sunrise Resort', guestName: 'Lea Wagner', guests: ['Lea Wagner'] }),
     });
     const result = await hotelCheckIn(stay('sr-220', lea));
     expect(result).toEqual(expect.objectContaining({ ok: true, guests: ['Lea Wagner'] }));

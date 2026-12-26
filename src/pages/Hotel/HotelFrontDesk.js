@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getCurrentUser, listPasswordResetRequests, login, logout, RESET_REQUESTS_CHANGED } from '../../utils/auth';
 import {
-  HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword, hotelNewPinCode,
+  HOTELS, STAFF_HOUSING, hotelOf, hotelRooms, hotelCheckIn, hotelCheckOut, hotelChangeDeparture, hotelNewRoomPassword,
   hotelRegisterEmployee,
 } from '../../utils/hotel';
 import { HOTEL_LANGUAGES, HOTEL_TEXT } from './hotelText';
@@ -53,7 +53,7 @@ function PersonFields({ person, onChange, idPrefix, phoneRequired = false, withE
         <input name="name" value={person.name} onChange={set} id={`${idPrefix}-name`} autoComplete="off" required />
       </label>
       {withEmail && (
-        <label className="hd-wide">E-mail (optional – for their own PIN codes; without it they go to a family member's)
+        <label className="hd-wide">E-mail (optional)
           <input type="email" name="email" value={person.email || ''} onChange={set} autoComplete="off" maxLength={120} />
         </label>
       )}
@@ -131,9 +131,8 @@ function HotelLogin({ onDone }) {
 
 /**
  * Hotel front desk (owner: Menna) – stands in for the hotel's own reservation system in the demo.
- * Check-in here = the hotel's system calling /api/hotel/check-in: the clinic finds or creates the patient record
- * and opens the room login (room ID + password). Check-out closes it at once; the departure day closes it
- * by itself the night after. Employees get a phone-number account.
+ * Check-in here = the hotel's system calling /api/hotel/check-in: it opens the room login (room ID + password) and tells
+ * the clinic nothing. Check-out closes it at once; the departure day closes it by itself the night after. Employees get a phone-number account.
  */
 function HotelFrontDesk() {
   const [user, setUser] = useState(getCurrentUser);
@@ -219,14 +218,6 @@ function HotelFrontDesk() {
     const result = await hotelNewRoomPassword(room.roomId);
     setMessage(result.ok
       ? { kind: 'success', text: `${result.roomId} (${result.guestName}): new temporary password ${result.temporaryPassword} – the guest chooses an own one at the next sign-in.`, mail: result }
-      : { kind: 'error', text: result.message });
-  };
-
-  const newPinCode = async (room, guest) => {
-    if (!window.confirm(`Check ${guest.name}'s passport / ID first. Give a new single-use PIN code? Their old PIN stops working.`)) return;
-    const result = await hotelNewPinCode(guest.stayId);
-    setMessage(result.ok
-      ? { kind: 'success', text: `${result.guestName} (${result.roomId}): new single-use PIN code ${result.code} – give it only to this guest. They set a new PIN with it.` }
       : { kind: 'error', text: result.message });
   };
 
@@ -342,15 +333,7 @@ function HotelFrontDesk() {
                   <EmailNote email={checkedIn.email} sent={checkedIn.emailSent} />
                 </span>
               )}
-              {(checkedIn.pinSetupCodes || []).length > 0 && (
-                <>
-                  <br />Personal PIN setup codes – give each guest their own code after checking their ID (one-time use):{' '}
-                  {checkedIn.pinSetupCodes.map((c) => <span key={c.stayId}>{c.name} <code>{c.code}</code>{' '}</span>)}
-                </>
-              )}
-              <br />{(checkedIn.knownToClinic || []).length
-                ? `Already known to the clinic: ${checkedIn.knownToClinic.join(', ')} – the existing record was linked (planned follow-ups show in the room login). `
-                : ''}{t.clinicNote}
+              <br />{t.clinicNote}
             </div>
           ) : <p className="hd-msg error" role="alert">{checkedIn.message}</p>)}
         </section>
@@ -387,10 +370,6 @@ function HotelFrontDesk() {
                           <span className="hd-guests">
                             {(r.guests?.length ? r.guests : [{ name: r.guestName }]).map((g) => (
                               <span key={g.name}>{g.name}{g.child && <small className="badge badge-muted">{t.child}</small>}
-                                {g.stayId && (
-                                  <button type="button" className="hd-link" title="Forgot PIN, no e-mail: a new code in person"
-                                          aria-label={`New PIN code for ${g.name}`} onClick={() => newPinCode(r, g)}>New PIN code</button>
-                                )}
                               </span>
                             ))}
                           </span>
