@@ -1,6 +1,7 @@
 package com.resortclinic.backend.emergency;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -105,6 +106,16 @@ public class EmergencyAlert {
     @Column(name = "last_updated_by")
     private Long lastUpdatedBy;
 
+    /** The confirmed position on the map (V39) – optional, the written location is always there. */
+    private Double latitude;
+    private Double longitude;
+    private Double locationAccuracy;
+    private String locationAddress;
+    private String locationSource;
+
+    /** Random key: a reporter without a clinic record can follow this one report. */
+    private String trackingKey;
+
     protected EmergencyAlert() {
         // for JPA
     }
@@ -122,6 +133,16 @@ public class EmergencyAlert {
         this.reporterRole = reporterRole;
         this.reporterPatientId = reporterPatientId;
         this.status = Status.SENT;
+        this.trackingKey = UUID.randomUUID().toString();
+    }
+
+    public EmergencyAlert at(Double latitude, Double longitude, Double accuracy, String address, String source) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.locationAccuracy = accuracy;
+        this.locationAddress = address;
+        this.locationSource = source;
+        return this;
     }
 
     /** Doctor: not an emergency – the patient gets his answer on what to do. Only before he acknowledged it. */
@@ -175,5 +196,11 @@ public class EmergencyAlert {
     public LocalDateTime getAcknowledgedAt() { return acknowledgedAt; }
     public LocalDateTime getOnTheWayAt() { return onTheWayAt; }
     public LocalDateTime getCompletedAt() { return completedAt; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
+    public Double getLocationAccuracy() { return locationAccuracy; }
+    public String getLocationAddress() { return locationAddress; }
+    public String getLocationSource() { return locationSource; }
+    public String getTrackingKey() { return trackingKey; }
     public Long getLastUpdatedBy() { return lastUpdatedBy; }
 }

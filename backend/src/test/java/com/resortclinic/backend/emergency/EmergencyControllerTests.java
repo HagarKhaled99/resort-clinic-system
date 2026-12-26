@@ -43,26 +43,16 @@ class EmergencyControllerTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private UserRepository users;
 
     private String patientToken;
 
     @BeforeEach
     void patientAccount() {
-        users.save(User.patientAccount("Ivan Petrov", "test-ivan", "-", patientId()));
-        patientToken = tokens.bearer("test-ivan", "Ivan Petrov", Role.PATIENT);
+        patientToken = tokens.employee("Ivan Petrov", "test-ivan", patientId());
     }
 
-    /**
-     * This PR is merged before the patients table exists (Menna PR1, Flyway V4). Without it any id works;
-     * with it, users.patient_id must point to a real patient (foreign key), so we use the demo patient Ivan Petrov.
-     */
     private Long patientId() {
-        try {
-            return jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Ivan Petrov'", Long.class);
-        } catch (DataAccessException noPatientsTableYet) {
-            return 9001L;
-        }
+        return jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Ivan Petrov'", Long.class);
     }
 
     private Integer report(String token) throws Exception {
@@ -119,7 +109,7 @@ class EmergencyControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DECLINED"));
 
-        mockMvc.perform(get("/api/emergencies/mine").header("Authorization", patientToken))
+        mockMvc.perform(get("/api/emergencies/mine").header("Authorization", patientToken).header("X-Identity-Token", tokens.identityOf("test-ivan")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("DECLINED"))
                 .andExpect(jsonPath("$[0].doctorAdvice").value(advice));
@@ -214,5 +204,38 @@ class EmergencyControllerTests {
         Integer id = report(tokens.nurse());
         mockMvc.perform(delete("/api/emergencies/" + id).header("Authorization", tokens.doctor()))
                 .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void theConfirmedPositionReachesTheClinicStaffOnly() throws Exception {
+        String body = mockMvc.perform(post("/api/emergencies/public").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"type":"Fall / injury","location":"Beach, second umbrella row","latitude":27.2579,"longitude":33.8116,
+                         "accuracy":12.5,"address":"Beach road, Hurghada","locationSource":"DEVICE"}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$.id");
+        String key = JsonPath.read(body, "$.trackingKey");
+        mockMvc.perform(get("/api/emergencies/active").header("Authorization", tokens.doctor()))
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].latitude").value(27.2579))
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].longitude").value(33.8116))
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].address").value("Beach road, Hurghada"))
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].trackingKey").isEmpty()); // only the reporter has the key
+        mockMvc.perform(get("/api/emergencies").header("Authorization", tokens.hotel())).andExpect(status().isForbidden());
+
+        // the reporter without a login follows their own report – status and advice, no names
+        mockMvc.perform(patch("/api/emergencies/" + id + "/advance").header("Authorization", tokens.doctor())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/emergencies/public/" + key)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACKNOWLEDGED"))
+                .andExpect(jsonPath("$.reportedBy").doesNotExist());
+        mockMvc.perform(get("/api/emergencies/public/" + id)).andExpect(status().isNotFound()); // the number is not enough
+    }
+
+    @Test
+    void aReportWithoutPositionIsAcceptedAndAnImpossiblePositionIsNot() throws Exception {
+        mockMvc.perform(post("/api/emergencies/public").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"Chest pain\",\"location\":\"Room 12\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.latitude").doesNotExist());
+        mockMvc.perform(post("/api/emergencies/public").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"Chest pain\",\"location\":\"Room 12\",\"latitude\":127.2,\"longitude\":33.8}"))
+                .andExpect(status().isBadRequest());
     }
 }

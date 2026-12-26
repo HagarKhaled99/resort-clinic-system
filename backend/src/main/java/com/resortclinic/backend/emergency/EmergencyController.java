@@ -21,9 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.resortclinic.backend.emergency.EmergencyDtos.AlertDto;
 import com.resortclinic.backend.emergency.EmergencyDtos.DeclineRequest;
 import com.resortclinic.backend.emergency.EmergencyDtos.ReportRequest;
+import com.resortclinic.backend.emergency.EmergencyDtos.TrackingDto;
+import com.resortclinic.backend.portal.PortalGuestService.PortalPerson;
 import com.resortclinic.backend.user.CurrentUserService;
-import com.resortclinic.backend.patient.Patient;
-import com.resortclinic.backend.patient.PatientRepository;
 import com.resortclinic.backend.user.Role;
 import com.resortclinic.backend.user.User;
 
@@ -33,6 +33,7 @@ import jakarta.validation.Valid;
  * Emergency alerts.
  *   POST  /api/emergencies                 nurse or patient – straight to the doctor
  *   POST  /api/emergencies/public          no login: the login-page button (guest) – straight to the doctor
+ *   GET   /api/emergencies/public/{key}    status of one report for whoever sent it (random key from the answer)
  *   PATCH /api/emergencies/{id}/decline    doctor only: {"advice": "..."} – not an emergency, what to do instead
  *   GET   /api/emergencies/mine            patient: the reports of everybody in the room, with status and answer
  *   GET   /api/emergencies                 doctor + nurse: all, newest first
@@ -51,15 +52,12 @@ public class EmergencyController {
     private final EmergencyAlertRepository alerts;
     private final CurrentUserService currentUser;
 
-    private final PatientRepository patients;
-
     private final com.resortclinic.backend.push.PushService push;
 
-    public EmergencyController(EmergencyAlertRepository alerts, CurrentUserService currentUser, PatientRepository patients,
+    public EmergencyController(EmergencyAlertRepository alerts, CurrentUserService currentUser,
                                com.resortclinic.backend.push.PushService push) {
         this.push = push;
         this.alerts = alerts;
-        this.patients = patients;
         this.currentUser = currentUser;
     }
 
@@ -72,24 +70,37 @@ public class EmergencyController {
         Long patientId = null;
         String name = me.getFullName();
         if (me.getRole() == Role.PATIENT) {
-            // A room login acts for the person chosen in the portal. An emergency is never refused: if nobody was chosen
-            // in a shared room, the report goes to the doctor under the room's main guest.
-            try {
-                patientId = currentUser.requirePatientId(jwt);
-                name = patients.findById(patientId).map(Patient::getFullName).orElse(name);
-            } catch (ResponseStatusException notChosen) {
-                patientId = null;
+            // Never refused: somebody who is not registered at the clinic yet reports with the name and the room only, and
+            // if nobody was chosen in a shared room the report goes out under the login's name.
+            PortalPerson person = currentUser.emergencyReporter(me, r.guestRef());
+            if (person != null) {
+                patientId = person.patientId();
+                name = person.name();
             }
         }
-        return ring(AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
-                r.description(), r.phone(), r.photo(), me.getId(), role, patientId, name))));
+        return save(r, me.getId(), role, patientId, name);
     }
 
     @PostMapping("/public")
     @ResponseStatus(HttpStatus.CREATED)
     public AlertDto reportAsGuest(@Valid @RequestBody ReportRequest r) {
-        return ring(AlertDto.from(alerts.save(new EmergencyAlert(r.type().trim(), r.location().trim(),
-                r.description(), r.phone(), r.photo(), null, EmergencyAlert.ReporterRole.GUEST, null, "Guest"))));
+        return save(r, null, EmergencyAlert.ReporterRole.GUEST, null, "Guest");
+    }
+
+    /** Follow one report without a clinic record: the random key was given to the reporter only. No names, no photo. */
+    @GetMapping("/public/{trackingKey}")
+    public TrackingDto track(@PathVariable String trackingKey) {
+        return alerts.findByTrackingKey(trackingKey).map(TrackingDto::from)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This report was not found."));
+    }
+
+    private AlertDto save(ReportRequest r, Long userId, EmergencyAlert.ReporterRole role, Long patientId, String name) {
+        EmergencyAlert alert = new EmergencyAlert(r.type().trim(), r.location().trim(), r.description(), r.phone(), r.photo(),
+                userId, role, patientId, name);
+        if (r.hasPosition()) {
+            alert.at(r.latitude(), r.longitude(), r.accuracy(), r.address(), r.locationSource() == null ? "MAP" : r.locationSource());
+        }
+        return ring(AlertDto.created(alerts.save(alert)));
     }
 
     /** A new emergency rings the doctor's phone (push notification, also when locked). Never delays the report. */
