@@ -45,8 +45,6 @@ class RoomStatisticsTests {
         stay(anna, "SR-901", "Sunrise Resort", "2031-03-01", "2031-03-09");
         stay(anna, "SR-902", "Sunrise Resort", "2031-03-10", "2031-03-20");
         stay(hans, "SR-902", "Sunrise Resort", "2031-03-01", "2031-03-31");
-        stay(null, "SR-902", "Sunrise Resort", "2031-03-01", "2031-03-31");           // his child: never used the clinic
-        stay(null, "CB-903", "Coral Bay Hotel", "2031-03-05", "2031-03-12");
         stay(anna, "SR-899", "Sunrise Resort", "2031-01-01", "2031-01-10");           // another month: not counted
 
         visit(anna, "2031-03-03 10:00:00");   // in SR-901
@@ -58,10 +56,10 @@ class RoomStatisticsTests {
                 + " VALUES (?, 'STAFF', DATE '2031-03-05', TIME '10:00:00', 'x', 'MISSED')", anna);  // in SR-901
     }
 
-    private void stay(Long patient, String room, String hotel, String from, String to) {
-        jdbc.update("INSERT INTO guest_stays (patient_id, room, hotel, arrival_date, planned_departure, checked_out_at, check_out_type)"
-                + " VALUES (?, ?, ?, CAST(? AS DATE), CAST(? AS DATE), CAST(? AS TIMESTAMP), 'HOTEL')",
-                patient, room, hotel, from, to, to + " 10:00:00");
+    private void stay(long patient, String room, String hotel, String from, String to) {
+        jdbc.update("INSERT INTO patient_stays (guest_ref, patient_id, room, hotel, arrival_date, planned_departure, ended_at)"
+                + " VALUES (?, ?, ?, ?, CAST(? AS DATE), CAST(? AS DATE), CAST(? AS TIMESTAMP))",
+                java.util.UUID.randomUUID().toString(), patient, room, hotel, from, to, to + " 10:00:00");
     }
 
     private void visit(long patient, String at) {
@@ -73,11 +71,10 @@ class RoomStatisticsTests {
 
     @Test
     void everythingCountsForTheRoomTheGuestWasInThatDay() {
-        List<RoomStatistics.Room> rooms = statistics.rooms(MONTH, null);
+        List<RoomStatistics.Room> rooms = statistics.rooms(MONTH);
 
-        assertThat(rooms).extracting(RoomStatistics.Room::room).containsExactly("SR-902", "SR-901", "CB-903");
+        assertThat(rooms).extracting(RoomStatistics.Room::room).containsExactly("SR-902", "SR-901");
         RoomStatistics.Room sr902 = rooms.get(0);
-        assertThat(sr902.guests()).isEqualTo(3);
         assertThat(sr902.clinicPatients()).isEqualTo(2);
         assertThat(sr902.visits()).isEqualTo(2);
         assertThat(sr902.emergencies()).isEqualTo(1);
@@ -85,30 +82,20 @@ class RoomStatisticsTests {
         assertThat(sr901.visits()).isEqualTo(1);
         assertThat(sr901.appointments()).isEqualTo(1);
         assertThat(sr901.missed()).isEqualTo(1);
-        assertThat(rooms.get(2).visits()).isZero();
     }
 
     @Test
-    void theDoctorAndTheHotelsSeeCountsOnlyAndAReceptionOnlyItsOwnRooms() throws Exception {
+    void onlyTheDoctorSeesThemAndOnlyCounts() throws Exception {
         String doctor = mockMvc.perform(get("/api/statistics/rooms").param("month", "2031-03")
                         .header("Authorization", tokens.doctor()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))          // CB-903: nobody used the clinic – not shown
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].room").value("SR-902"))
-                .andExpect(jsonPath("$[0].guests").value(0))          // the clinic does not see hotel guest counts
                 .andExpect(jsonPath("$[0].clinicPatients").value(2))
                 .andReturn().getResponse().getContentAsString();
         assertThat(doctor).doesNotContain("secret diagnosis").doesNotContain("Anna");
-
-        mockMvc.perform(get("/api/hotel/statistics/rooms").param("month", "2031-03").header("Authorization", tokens.hotel()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3));
-        mockMvc.perform(get("/api/statistics/rooms").header("Authorization", tokens.nurse()))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void aHotelReceptionSeesOnlyItsOwnHotel() {
-        assertThat(statistics.rooms(MONTH, "Coral Bay Hotel")).extracting(RoomStatistics.Room::room).containsExactly("CB-903");
+        for (String token : new String[] {tokens.nurse(), tokens.hotel()}) {
+            mockMvc.perform(get("/api/statistics/rooms").header("Authorization", token)).andExpect(status().isForbidden());
+        }
     }
 }
