@@ -15,19 +15,14 @@ const encounters = [
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 
-test('one report for the clinic and the hotels: counts per day and per place, never names or rooms', () => {
-  const s = buildMonthlyStats('2026-12', { encounters, patients, followUps: [], emergencies: [{ date: '2026-12-05' }] }, 'SR');
+test('the report of the clinic: counts per day and per place, never names or rooms', () => {
+  const s = buildMonthlyStats('2026-12', { encounters, patients, followUps: [], emergencies: [{ date: '2026-12-05' }] });
   expect(s.totalCases).toBe(3);
   expect(s.patientsSeen).toBe(2);
   expect(s.casesPerDay).toEqual([{ date: '2026-12-03', count: 2 }, { date: '2026-12-10', count: 1 }]);
   expect(s.byPlaceOfStay[0]).toEqual({ label: 'Sunrise Resort', count: 2, percent: 66.7 });
-  expect(s.ownHotel).toBe('Sunrise Resort');
-  expect(s.ownHotelCases).toBe(2);
   expect(s.emergencies).toBe(1);
   expect(JSON.stringify(s)).not.toMatch(/Anna|214|secret/);
-  // the clinic gets the same figures, only without the own-hotel part
-  const clinic = buildMonthlyStats('2026-12', { encounters, patients, followUps: [], emergencies: [{ date: '2026-12-05' }] });
-  expect({ ...clinic, ownHotel: s.ownHotel, ownHotelCases: s.ownHotelCases, ownHotelByClassification: s.ownHotelByClassification }).toEqual(s);
 });
 
 describe('with the backend: the figures come from the database', () => {
@@ -37,7 +32,7 @@ describe('with the backend: the figures come from the database', () => {
     byPlaceOfStay: [{ label: 'Coral Bay Hotel', count: 6, percent: 31.6 }],
     byPatientType: [{ label: 'GUEST', count: 15, percent: 78.9 }, { label: 'STAFF', count: 4, percent: 21.1 }],
     casesPerDay: [{ date: '2026-12-10', count: 4 }], followUpsCompleted: 5, followUpsMissed: 2, emergencies: 9,
-    topMedicines: [{ label: 'Paracetamol 500mg', count: 30, percent: 40.0 }], ownHotel: null, ownHotelCases: null, ownHotelByClassification: [],
+    topMedicines: [{ label: 'Paracetamol 500mg', count: 30, percent: 40.0 }],
   };
   let api;
   afterEach(() => api.stop());
@@ -50,15 +45,6 @@ describe('with the backend: the figures come from the database', () => {
     expect(s.totalCases).toBe(19);
     expect(s.emergencies).toBe(9);
     expect(s.byPatientType[0]).toEqual({ label: 'Guest', count: 15, percent: 78.9 });
-  });
-
-  test('a hotel loads /api/hotel/statistics – the same report', async () => {
-    sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'hotel', role: 'hotel' }));
-    api = fakeBackend({ 'GET /api/hotel/statistics': fromDatabase });
-    const s = await loadMonthlyStats('2026-12');
-    expect(api.calls[0].path).toBe('/api/hotel/statistics?month=2026-12');
-    expect(s.totalCases).toBe(19);
-    expect(s.topMedicines[0].label).toBe('Paracetamol 500mg');
   });
 
   test('no connection: null (the page says so instead of showing wrong numbers)', async () => {

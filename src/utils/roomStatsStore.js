@@ -1,41 +1,37 @@
 // =============================================================
-//  Statistics per hotel room (owner: Hagar; feedback Dec 2026). Backend on: GET /api/statistics/rooms (doctor) or
-//  GET /api/hotel/statistics/rooms (hotels – a reception gets its own hotel's rooms only). Demo mode: the same rule
-//  on the data in this browser – every visit, emergency and appointment counts for the room the guest was in that day.
-//  Counts only: a room is often one family, so no names and no diagnoses.
+//  The clinic's statistics per hotel room (owner: Hagar; doctor only). Backend on: GET /api/statistics/rooms.
+//  Only the clinic's own data: rooms its registered patients stayed in, and their visits, emergencies and appointments on
+//  those days. Nothing about other hotel guests. Counts only: a room is often one family, so no names and no diagnoses.
+//  Demo mode: the same rule on the clinic data in this browser.
 // =============================================================
 import { useEffect, useState } from 'react';
 import { apiFetch, isBackendEnabled } from './api';
-import { getCurrentUser } from './auth';
 import useClinicData from './useClinicData';
-import { listStays } from './stayStore';
+import { localISO } from './dates';
 import { getEncounters } from './encounterStore';
 import { getFollowUps } from './followUpStore';
 import { getEmergencyAlerts } from './emergencyStorage';
-import { HOTELS } from './hotel';
+import { getPatient } from './patientStore';
+import { clinicStays } from './roomGuests';
 
-const monthEnd = (month) => {
+/**
+ * stays = the clinic's own notes [{ patientId, room, hotel, from, to }].
+ * [{ room, hotel, clinicPatients, visits, emergencies, appointments, missed }] – busiest rooms first.
+ */
+export function buildRoomStats(month, { stays, encounters, followUps, emergencies }) {
   const [y, m] = month.split('-').map(Number);
-  return new Date(y, m, 0).getDate();
-};
-
-/** [{ room, hotel, guests, clinicPatients, visits, emergencies, appointments, missed }] – busiest rooms first. */
-export function buildRoomStats(month, { stays, encounters, followUps, emergencies }, hotel = null) {
   const first = `${month}-01`;
-  const last = `${month}-${String(monthEnd(month)).padStart(2, '0')}`;
-  const until = (s) => (s.checkedOutAt ? s.checkedOutAt.slice(0, 10) : s.plannedDeparture);
-  const inMonth = stays.filter((s) => s.arrivalDate <= last && until(s) >= first && (!hotel || s.hotel === hotel));
+  const last = localISO(new Date(y, m, 0));
+  const inMonth = stays.filter((s) => s.from <= last && s.to >= first);
   const rooms = new Map();
   inMonth.forEach((s) => {
-    const r = rooms.get(s.room) || { room: s.room, hotel: s.hotel, guests: 0, patients: new Set(),
-      visits: 0, emergencies: 0, appointments: 0, missed: 0 };
-    r.guests += 1;
-    if (s.patientId != null) r.patients.add(String(s.patientId));
+    const r = rooms.get(s.room) || { room: s.room, hotel: s.hotel, patients: new Set(), visits: 0, emergencies: 0, appointments: 0, missed: 0 };
+    r.patients.add(String(s.patientId));
     rooms.set(s.room, r);
   });
   const roomOf = (patientId, day) => {
     if (patientId == null || !day || day < first || day > last) return null;
-    const stay = inMonth.find((s) => String(s.patientId) === String(patientId) && s.arrivalDate <= day && day <= until(s));
+    const stay = inMonth.find((s) => String(s.patientId) === String(patientId) && s.from <= day && day <= s.to);
     return stay ? rooms.get(stay.room) : null;
   };
   encounters.forEach((e) => { const r = roomOf(e.patientId, e.date); if (r) r.visits += 1; });
@@ -52,19 +48,18 @@ export function buildRoomStats(month, { stays, encounters, followUps, emergencie
 }
 
 export async function loadRoomStats(month) {
-  const me = getCurrentUser();
-  const hotelAccount = me?.role === 'hotel';
   if (isBackendEnabled()) {
     try {
-      const path = hotelAccount ? '/api/hotel/statistics/rooms' : '/api/statistics/rooms';
-      return await apiFetch(`${path}?month=${encodeURIComponent(month)}`);
+      return await apiFetch(`/api/statistics/rooms?month=${encodeURIComponent(month)}`);
     } catch {
       return null;
     }
   }
-  const stays = await listStays('all', { everyone: true });
-  const ownHotel = hotelAccount && me?.hotelCode ? HOTELS[me.hotelCode] || null : null;
-  return buildRoomStats(month, { stays, encounters: getEncounters(), followUps: getFollowUps(), emergencies: getEmergencyAlerts() }, ownHotel);
+  const stays = clinicStays().filter((l) => l.room).map((l) => {
+    const patient = getPatient(l.patientId);
+    return { patientId: l.patientId, room: l.room, hotel: patient?.placeOfStay || '', from: l.since, to: patient?.departureDate || localISO() };
+  });
+  return buildRoomStats(month, { stays, encounters: getEncounters(), followUps: getFollowUps(), emergencies: getEmergencyAlerts() });
 }
 
 /** undefined while loading, null when the database cannot be reached, otherwise the list of rooms. */
