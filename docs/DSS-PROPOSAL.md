@@ -376,6 +376,9 @@ every rule is `PENDING`, so in a real (non-demo) database the DSS shows nothing 
   back to `PENDING`; approving an outdated version is refused.
 - Pending rules alert **only** in the demo environment (setting `DSS_DEMO_MODE=true` **and** the `DEMO_DATA` marker that
   only the demo migrations insert) and are labelled "pending physician approval". Rejected rules never alert.
+- **Doctor's trial (2026-12-26):** `DSS_TRIAL_MODE=true` (default off) shows pending rules in the same labelled way without
+  the demo data, so that the clinic's doctor can try them with made-up patients. It approves nothing: the doctor approves or
+  rejects each rule on the rules page, and a rejected rule is silent at once. Remove the setting before real patients.
 
 ### 10.2 Code and database changes
 
