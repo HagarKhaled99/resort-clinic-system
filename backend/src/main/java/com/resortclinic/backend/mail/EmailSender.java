@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * E-mails to guests (owner: Hagar; replaces the SMS / WhatsApp buttons, Dec 2026): the temporary room password, the
@@ -35,12 +36,12 @@ public class EmailSender {
 
     /** PIN recovery: the single-use activation code (never the PIN itself). */
     static final Map<String, String> PIN_TEXT = Map.of(
-            "en", "GuestCare clinic app – %s: your single-use code to set a new personal PIN is %s. Open the app, choose your name, \"First time? Set your PIN\". Do not share this code.",
-            "ar", "تطبيق عيادة GuestCare – %s: رمزك لمرة واحدة لتعيين رقم سري شخصي جديد هو %s. افتح التطبيق واختر اسمك ثم \"أول مرة؟ عيّن رقمك السري\". لا تشارك هذا الرمز.",
-            "de", "GuestCare Klinik-App – %s: Ihr Einmalcode für eine neue persönliche PIN ist %s. App öffnen, Ihren Namen wählen, \"Zum ersten Mal? PIN festlegen\". Code nicht weitergeben.",
-            "it", "App della clinica GuestCare – %s: il codice monouso per un nuovo PIN personale è %s. Apri l'app, scegli il tuo nome, \"Prima volta? Imposta il PIN\". Non condividere il codice.",
-            "ru", "Приложение клиники GuestCare – %s: одноразовый код для нового личного PIN-кода: %s. Откройте приложение, выберите своё имя, \"Впервые? Задайте PIN-код\". Никому не сообщайте код.",
-            "pl", "Aplikacja kliniki GuestCare – %s: jednorazowy kod do ustawienia nowego PIN-u to %s. Otwórz aplikację, wybierz swoje imię, \"Pierwszy raz? Ustaw PIN\". Nie udostępniaj kodu.");
+            "en", "GuestCare clinic – %s: your verification code is %s. Enter it in the clinic app and choose your personal PIN. It works once, for 24 hours. Do not share it.",
+            "ar", "عيادة GuestCare – %s: رمز التحقق الخاص بك هو %s. أدخله في تطبيق العيادة واختر رقمك السري. يعمل مرة واحدة خلال 24 ساعة. لا تشاركه مع أحد.",
+            "de", "GuestCare Klinik – %s: Ihr Bestätigungscode ist %s. Geben Sie ihn in der Klinik-App ein und wählen Sie Ihre persönliche PIN. Er gilt einmal, 24 Stunden lang. Nicht weitergeben.",
+            "it", "Clinica GuestCare – %s: il codice di verifica è %s. Inseriscilo nell'app della clinica e scegli il tuo PIN personale. Vale una volta, per 24 ore. Non condividerlo.",
+            "ru", "Клиника GuestCare – %s: ваш код подтверждения: %s. Введите его в приложении клиники и выберите личный PIN-код. Код действует один раз, 24 часа. Никому его не сообщайте.",
+            "pl", "Klinika GuestCare – %s: Twój kod weryfikacyjny to %s. Wpisz go w aplikacji kliniki i wybierz osobisty PIN. Działa raz, przez 24 godziny. Nie udostępniaj go.");
 
     static final String SUBJECT = "GuestCare clinic";
 
@@ -118,6 +119,10 @@ public class EmailSender {
                     .retrieve()
                     .toBodilessEntity();
             return true;
+        } catch (RestClientResponseException e) { // Brevo answered "no": the reason helps the administrator (it has no code in it)
+            log.warn("Brevo refused the e-mail for {}: HTTP {}{}", what, e.getStatusCode().value(), e.getStatusCode().value() == 401
+                    ? " – wrong API key, or Brevo blocks this server's IP address: turn off IP blocking under Settings > Security > Authorized IPs" : "");
+            return false;
         } catch (RestClientException e) {
             log.warn("The e-mail for {} could not be sent: {}", what, e.getClass().getSimpleName());
             return false;

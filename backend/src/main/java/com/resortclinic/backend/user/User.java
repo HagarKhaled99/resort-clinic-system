@@ -41,10 +41,6 @@ public class User {
     @Column(name = "phone_number")
     private String phoneNumber;
 
-    /** Only for PATIENT users: the patient record this account belongs to. */
-    @Column(name = "patient_id")
-    private Long patientId;
-
     /** Room accounts are switched off between guests (check-out). Staff accounts are always active. */
     @Column(nullable = false)
     private boolean active = true;
@@ -91,10 +87,9 @@ public class User {
         this.role = role;
     }
 
-    /** A patient account: username = phone number, linked to one patient record. */
-    public static User patientAccount(String fullName, String username, String passwordHash, Long patientId) {
+    /** A resort employee's account: username = phone number. Which clinic patient it is, only the clinic knows. */
+    public static User employeeAccount(String fullName, String username, String passwordHash) {
         User user = new User(fullName, username, passwordHash, Role.PATIENT);
-        user.patientId = patientId;
         user.phoneNumber = username;
         return user;
     }
@@ -117,9 +112,8 @@ public class User {
         return role == Role.PATIENT && phoneNumber == null;
     }
 
-    /** Check-in: link the guest, set the password chosen at the desk, remember the departure day. */
-    public void checkIn(Long guestPatientId, String guestName, String passwordHash, LocalDate departure) {
-        this.patientId = guestPatientId;
+    /** Check-in: set the password chosen at the desk, remember the departure day. */
+    public void checkIn(String guestName, String passwordHash, LocalDate departure) {
         this.fullName = guestName;
         this.passwordHash = passwordHash;
         this.checkOutDate = departure;
@@ -127,9 +121,8 @@ public class User {
         this.mustChangePassword = false;
     }
 
-    /** Check-out: account off, guest link back to NULL, password cleared – the next guest starts clean. */
+    /** Check-out: account off, password cleared – the next guest starts clean. */
     public void checkOut() {
-        this.patientId = null;
         this.fullName = "Room " + username.toUpperCase();
         this.passwordHash = NO_PASSWORD;
         this.checkOutDate = null;
@@ -176,7 +169,6 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public String getPhoneNumber() { return phoneNumber; }
-    public Long getPatientId() { return patientId; }
     public boolean isActive() { return active; }
 
     public boolean loginLocked(LocalDateTime now) { return loginLockedUntil != null && now.isBefore(loginLockedUntil); }

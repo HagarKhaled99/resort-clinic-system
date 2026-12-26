@@ -16,7 +16,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.resortclinic.backend.mail.EmailSender;
 import com.resortclinic.backend.stay.GuestStay;
-import com.resortclinic.backend.stay.RoomIdentityService;
 import com.resortclinic.backend.stay.StayService;
 import com.resortclinic.backend.user.User;
 import com.resortclinic.backend.user.UserRepository;
@@ -54,6 +53,7 @@ public class ForgotPasswordController {
             + "was sent there. It works for 10 minutes. No e-mail? Please ask the hotel reception.";
     static final String WRONG_CODE = "The code is wrong or has expired. Ask for a new code.";
     static final String NOT_SET_UP = "E-mail is not set up yet – please ask the hotel reception for a new password.";
+    static final String NOT_SENT = "The e-mail could not be sent right now. Please try again in a few minutes, or ask the hotel reception.";
     static final String CHANGED = "Your password was changed. You can sign in now.";
     static final int CODES_PER_HOUR = 3;
 
@@ -87,7 +87,7 @@ public class ForgotPasswordController {
         if (room == null) return new Message(CODE_SENT);
         demo.requireChangeable(room);
         List<GuestStay> inRoom = stays.inRoom(room);
-        GuestStay guest = inRoom.stream().filter(s -> RoomIdentityService.detailsMatch(s, r.dateOfBirth(), r.document()))
+        GuestStay guest = inRoom.stream().filter(s -> s.detailsMatch(r.dateOfBirth(), r.document()))
                 .findFirst().orElse(null);
         String to = guest == null ? null : GuestStay.emailFor(guest, inRoom); // own, or a family member's in the room
         if (to == null || codes.countByUserIdAndCreatedAtAfter(room.getId(), now.minusHours(1)) >= CODES_PER_HOUR) {
@@ -96,7 +96,8 @@ public class ForgotPasswordController {
         codes.findByUserIdAndUsedAtIsNull(room.getId()).forEach(old -> old.use(now)); // only the newest code works
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         codes.save(new LoginCode(room.getId(), guest.getId(), passwordEncoder.encode(code), now));
-        mail.sendResetCode(to, room.getUsername().toUpperCase(), code);
+        // never "a code was sent" when it was not; the exception also takes the new code back, so it does not count as a try
+        if (!mail.sendResetCode(to, room.getUsername().toUpperCase(), code)) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, NOT_SENT);
         return new Message(CODE_SENT);
     }
 

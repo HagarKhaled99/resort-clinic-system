@@ -12,8 +12,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsername(String username);
 
-    Optional<User> findByPatientId(Long patientId);
-
     List<User> findByRole(Role role);
 
     /** Room accounts (patients without a phone number), sorted by room. */
