@@ -23,6 +23,7 @@ import jakarta.validation.Valid;
  * Rule-based decision support (clinic staff only – patients and the hotel get 403).
  *   POST /api/dss/clinical                 doctor + nurse: alerts and NEWS2 for the visit form as it is now
  *   POST /api/dss/medication               doctor: medication safety of the prescription lines
+ *   POST /api/dss/suggestions              doctor: suspected diagnoses and investigations to consider (rules SUG-…)
  *   GET  /api/dss/surveillance?asOf=…      doctor + nurse: possible clusters (Monthly Statistics)
  *   GET  /api/dss/patients/{id}/alerts     doctor + nurse: what the DSS showed for a patient (audit)
  * The rule texts and approvals are in DssRuleController.
@@ -34,13 +35,15 @@ public class DssController {
     private final MedicationSafetyService medication;
     private final SurveillanceService surveillance;
     private final DssAlertLog log;
+    private final SuggestionService suggestions;
 
     public DssController(ClinicalDecisionService clinical, MedicationSafetyService medication,
-                         SurveillanceService surveillance, DssAlertLog log) {
+                         SurveillanceService surveillance, DssAlertLog log, SuggestionService suggestions) {
         this.clinical = clinical;
         this.medication = medication;
         this.surveillance = surveillance;
         this.log = log;
+        this.suggestions = suggestions;
     }
 
     @PostMapping("/api/dss/clinical")
@@ -53,6 +56,19 @@ public class DssController {
     @PreAuthorize("hasRole('DOCTOR')")
     public MedicationResult medication(@Valid @RequestBody MedicationRequest request) {
         return medication.evaluate(request);
+    }
+
+    @PostMapping("/api/dss/suggestions")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public DssDtos.SuggestionResult suggestions(@Valid @RequestBody DssDtos.SuggestionRequest request) {
+        return suggestions.evaluate(request);
+    }
+
+    /** What the doctor already acknowledged for a saved visit (not asked again when the visit is corrected). */
+    @GetMapping("/api/dss/encounters/{encounterId}/acknowledgements")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public List<DssAlertLog.Acknowledged> acknowledgements(@PathVariable Long encounterId) {
+        return log.acknowledgedFor(encounterId);
     }
 
     @GetMapping("/api/dss/surveillance")

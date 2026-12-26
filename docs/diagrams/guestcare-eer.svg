@@ -64,19 +64,19 @@
 <path d="M1350.0,1077.0 L1350.0,1138.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1365.0,1068.1 L1494.3,1138.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1385.8,1182.0 L1456.2,1225.3" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M790.0,542.0 L790.0,1000.0 L905.0,1000.0" fill="none" stroke="#000" stroke-width="5"/><path d="M790.0,542.0 L790.0,1000.0 L905.0,1000.0" fill="none" stroke="#fff" stroke-width="2.4"/>
-<rect x="783.0" y="590.3" width="14" height="18" fill="#fff"/>
-<text x="790.0" y="599.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
-<path d="M960.0,1028.0 L960.0,1300.0 L1350.0,1300.0 L1350.0,1182.0" fill="none" stroke="#000000" stroke-width="1.2"/>
-<rect x="1343.0" y="1231.5" width="14" height="18" fill="#fff"/>
-<text x="1350.0" y="1240.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<path d="M790.0,542.0 L790.0,780.0 L905.0,780.0" fill="none" stroke="#000" stroke-width="5"/><path d="M790.0,542.0 L790.0,780.0 L905.0,780.0" fill="none" stroke="#fff" stroke-width="2.4"/>
+<rect x="783.0" y="568.3" width="14" height="18" fill="#fff"/>
+<text x="790.0" y="577.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<path d="M960.0,808.0 L960.0,938.0" fill="none" stroke="#000" stroke-width="5"/><path d="M960.0,808.0 L960.0,938.0" fill="none" stroke="#fff" stroke-width="2.4"/>
+<rect x="953.0" y="896.5" width="14" height="18" fill="#fff"/>
+<text x="960.0" y="905.5" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
 <path d="M498.5,975.0 L427.3,946.1" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M542.7,975.0 L480.5,885.2" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M581.4,975.0 L666.8,875.4" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M619.6,975.0 L682.1,948.8" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M519.4,1025.0 L450.4,1067.4" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M576.7,1025.0 L629.5,1104.3" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M635.0,1021.2 L744.8,1052.2" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M645.0,1024.0 L744.8,1052.2" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M545.0,1025.0 L479.2,1134.6" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M600.0,542.0 L600.0,731.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <rect x="593.0" y="589.7" width="14" height="18" fill="#fff"/>
@@ -84,24 +84,39 @@
 <path d="M595.5,786.8 L564.2,975.0" fill="none" stroke="#000" stroke-width="5"/><path d="M595.5,786.8 L564.2,975.0" fill="none" stroke="#fff" stroke-width="2.4"/>
 <rect x="565.0" y="918.9" width="14" height="18" fill="#fff"/>
 <text x="572.0" y="927.9" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">N</text>
-<path d="M1170.0,1182.0 L1170.0,1260.0 L850.0,1260.0 L850.0,1179.0" fill="none" stroke="#000000" stroke-width="1.2"/>
-<rect x="1163.0" y="1232.9" width="14" height="18" fill="#fff"/>
-<text x="1170.0" y="1241.9" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
-<path d="M821.5,1135.3 L608.3,1025.0" fill="none" stroke="#000000" stroke-width="1.2"/>
-<rect x="654.6" y="1043.6" width="14" height="18" fill="#fff"/>
-<text x="661.6" y="1052.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">N</text>
+<path d="M717.1,1265.0 L663.4,1296.3" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M754.4,1265.0 L743.5,1314.1" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M786.5,1265.0 L834.3,1310.2" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1170.0,1182.0 L1170.0,1240.0 L1058.0,1240.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1163.0" y="1224.0" width="14" height="18" fill="#fff"/>
+<text x="1170.0" y="1233.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<path d="M942.0,1240.0 L835.0,1240.0" fill="none" stroke="#000" stroke-width="5"/><path d="M942.0,1240.0 L835.0,1240.0" fill="none" stroke="#fff" stroke-width="2.4"/>
+<rect x="854.8" y="1231.0" width="14" height="18" fill="#fff"/>
+<text x="861.8" y="1240.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">N</text>
 <path d="M551.7,1025.0 L500.0,1180.0 L355.0,1180.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <rect x="505.7" y="1133.0" width="14" height="18" fill="#fff"/>
 <text x="512.7" y="1142.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
-<path d="M300.0,1152.0 L300.0,1030.0 L485.0,1008.7" fill="none" stroke="#000000" stroke-width="1.2"/>
-<rect x="416.8" y="1006.7" width="14" height="18" fill="#fff"/>
-<text x="423.8" y="1015.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">N</text>
+<path d="M300.0,1152.0 L300.0,1030.0 L475.0,1009.8" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="408.8" y="1007.6" width="14" height="18" fill="#fff"/>
+<text x="415.8" y="1016.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">N</text>
 <path d="M1297.5,1492.0 L1226.4,1454.1" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1390.4,1548.0 L1458.3,1595.0" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M1290.5,1548.0 L1207.1,1587.2" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M1398.0,1548.0 L1566.6,1646.3" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M1410.7,1492.0 L1513.9,1444.3" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M1323.0,1548.0 L1229.6,1644.9" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1255.0,1545.3 L1094.7,1588.1" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1364.8,1548.0 L1431.7,1674.3" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1445.0,1547.6 L1618.5,1598.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1415.3,1492.0 L1526.2,1444.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1327.8,1548.0 L1247.3,1649.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1285.8,1548.0 L960.0,1690.0 L960.0,1822.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="1189.4" y="1577.9" width="14" height="18" fill="#fff"/>
+<text x="1196.4" y="1586.9" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
+<path d="M905.0,1850.0 L790.0,1850.0" fill="none" stroke="#000" stroke-width="5"/><path d="M905.0,1850.0 L790.0,1850.0" fill="none" stroke="#fff" stroke-width="2.4"/>
+<rect x="811.8" y="1841.0" width="14" height="18" fill="#fff"/>
+<text x="818.8" y="1850.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">N</text>
+<path d="M650.0,1825.0 L589.1,1794.6" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M703.6,1825.0 L707.7,1796.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M662.5,1875.0 L599.7,1916.9" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M697.1,1875.0 L691.9,1919.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M731.2,1875.0 L782.3,1915.8" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1406.0,848.0 L1720.0,1005.0 L1720.0,1221.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <rect x="1462.4" y="870.7" width="14" height="18" fill="#fff"/>
 <text x="1469.4" y="879.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
@@ -151,6 +166,8 @@
 <path d="M1397.4,1838.1 L1493.9,1854.7" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1300.0,1823.1 L1211.9,1810.8" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1302.2,1838.0 L1220.6,1851.6" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1413.9,1830.5 L1577.0,1831.7" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1378.9,1813.3 L1456.4,1768.6" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1430.0,1990.0 L1665.0,1990.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <rect x="1481.8" y="1981.0" width="14" height="18" fill="#fff"/>
 <text x="1488.8" y="1990.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">1</text>
@@ -201,6 +218,7 @@
 <path d="M2340.0,568.3 L2431.7,556.3" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M2340.0,593.1 L2457.1,610.2" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M2309.1,608.0 L2416.4,658.8" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M2340.0,580.7 L2570.1,582.4" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M2263.3,608.0 L2292.4,669.1" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M2224.8,608.0 L2173.8,664.6" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M2330.0,798.9 L2407.8,778.5" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -345,10 +363,12 @@
 <text x="1442.5" y="1110.0" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" transform="rotate(-62 1442.5 1110.0)">∪</text>
 <ellipse cx="1480" cy="1240" rx="59.5" ry="16.0" fill="#fff" stroke="#000"/>
 <text x="1480.0" y="1240.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">place_of_stay</text>
-<polygon points="960,972.0 1015.0,1000 960,1028.0 905.0,1000" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="960.0" y="1000.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">logs in as</text>
-<rect x="485.0" y="975.0" width="150" height="50" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="560.0" y="1000.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">GUEST STAY</text>
+<rect x="880.0" y="938.0" width="160" height="44" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="960.0" y="960.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">EMPLOYEE (HOTEL)</text>
+<polygon points="960,752.0 1015.0,780 960,808.0 905.0,780" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="960.0" y="780.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">login of</text>
+<rect x="475.0" y="975.0" width="170" height="50" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="560.0" y="1000.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">GUEST STAY (HOTEL)</text>
 <ellipse cx="400" cy="935" rx="38.0" ry="16.0" fill="#fff" stroke="#000"/>
 <text x="400.0" y="935.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">stay_id</text>
 <line x1="378.4" y1="941.8" x2="421.6" y2="941.8" stroke="#000"/>
@@ -368,8 +388,17 @@
 <text x="470.0" y="1150.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">email</text>
 <polygon points="600,731.0 658.0,760 600,789.0 542.0,760" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="600.0" y="760.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">hosts</text>
-<polygon points="850,1121.0 908.0,1150 850,1179.0 792.0,1150" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="850.0" y="1150.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">stays as</text>
+<rect x="685.0" y="1215.0" width="150" height="50" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="760.0" y="1240.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">PATIENT STAY</text>
+<ellipse cx="640" cy="1310" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="640.0" y="1310.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">guest_ref</text>
+<line x1="612.3" y1="1316.8" x2="667.7" y2="1316.8" stroke="#000"/>
+<ellipse cx="740" cy="1330" rx="33.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="740.0" y="1330.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">room</text>
+<ellipse cx="850" cy="1325" rx="41.5" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="850.0" y="1325.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">ended_at</text>
+<polygon points="1000,1211.0 1058.0,1240 1000,1269.0 942.0,1240" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1000.0" y="1240.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">stays as</text>
 <polygon points="300,1152.0 355.0,1180 300,1208.0 245.0,1180" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="300.0" y="1180.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">guardian of</text>
 <rect x="1255.0" y="1492.0" width="190" height="56" fill="#fff" stroke="#000" stroke-width="1.3"/>
@@ -379,14 +408,36 @@
 <line x1="1163.0" y1="1446.8" x2="1237.0" y2="1446.8" stroke="#000"/>
 <ellipse cx="1480" cy="1610" rx="63.0" ry="16.0" fill="#fff" stroke="#000"/>
 <text x="1480.0" y="1610.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">visit_datetime</text>
-<ellipse cx="1180" cy="1600" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
-<text x="1180.0" y="1600.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">complaint</text>
-<ellipse cx="1590" cy="1660" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
-<text x="1590.0" y="1660.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">diagnosis</text>
-<ellipse cx="1545" cy="1430" rx="70.0" ry="16.0" fill="#fff" stroke="#000"/>
-<text x="1545.0" y="1430.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">diagnosis_status</text>
-<ellipse cx="1215" cy="1660" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
-<text x="1215.0" y="1660.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">treatment</text>
+<ellipse cx="1050" cy="1600" rx="67.0" ry="16.0" fill="#fff" stroke="#000"/>
+<ellipse cx="1050" cy="1600" rx="63.0" ry="12.0" fill="none" stroke="#000"/>
+<text x="1050.0" y="1600.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">main_complaints</text>
+<ellipse cx="1440" cy="1690" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
+<ellipse cx="1440" cy="1690" rx="41.0" ry="12.0" fill="none" stroke="#000"/>
+<text x="1440.0" y="1690.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">diagnoses</text>
+<ellipse cx="1660" cy="1610" rx="63.0" ry="16.0" fill="#fff" stroke="#000"/>
+<ellipse cx="1660" cy="1610" rx="59.0" ry="12.0" fill="none" stroke="#000"/>
+<text x="1660.0" y="1610.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">investigations</text>
+<ellipse cx="1560" cy="1430" rx="80.0" ry="16.0" fill="#fff" stroke="#000"/>
+<ellipse cx="1560" cy="1430" rx="76.0" ry="12.0" fill="none" stroke="#000"/>
+<text x="1560.0" y="1430.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">suspected_diagnoses</text>
+<ellipse cx="1235" cy="1665" rx="49.0" ry="16.0" fill="#fff" stroke="#000"/>
+<ellipse cx="1235" cy="1665" rx="45.0" ry="12.0" fill="none" stroke="#000"/>
+<text x="1235.0" y="1665.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">treatments</text>
+<rect x="610.0" y="1825.0" width="180" height="50" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="700.0" y="1850.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">ISSUED PRESCRIPTION</text>
+<polygon points="960,1822.0 1015.0,1850 960,1878.0 905.0,1850" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="960.0" y="1850.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">issued as</text>
+<ellipse cx="560" cy="1780" rx="70.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="560.0" y="1780.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">document_number</text>
+<line x1="513.8" y1="1786.8" x2="606.2" y2="1786.8" stroke="#000"/>
+<ellipse cx="710" cy="1780" rx="41.5" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="710.0" y="1780.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">revision</text>
+<ellipse cx="580" cy="1930" rx="34.5" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="580.0" y="1930.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">status</text>
+<ellipse cx="690" cy="1935" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="690.0" y="1935.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">issued_at</text>
+<ellipse cx="800" cy="1930" rx="38.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="800.0" y="1930.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">sent_at</text>
 <polygon points="1720,1221.0 1778.0,1250 1720,1279.0 1662.0,1250" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="1720.0" y="1250.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">has visit</text>
 <polygon points="110,1221.0 168.0,1250 110,1279.0 52.0,1250" fill="#fff" stroke="#000" stroke-width="1.3"/>
@@ -446,6 +497,10 @@
 <text x="1170.0" y="1805.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">frequency</text>
 <ellipse cx="1170" cy="1860" rx="59.5" ry="16.0" fill="#fff" stroke="#000"/>
 <text x="1170.0" y="1860.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">duration_days</text>
+<ellipse cx="1610" cy="1832" rx="33.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="1610.0" y="1832.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">route</text>
+<ellipse cx="1480" cy="1755" rx="45.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="1480.0" y="1755.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">dispensed</text>
 <rect x="1875.0" y="1965.0" width="170" height="50" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <rect x="1879.0" y="1969.0" width="162" height="42" fill="none" stroke="#000"/>
 <text x="1960.0" y="1990.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">MEDICATION BATCH</text>
@@ -501,6 +556,8 @@
 <text x="2490.0" y="615.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">status</text>
 <ellipse cx="2440" cy="670" rx="33.0" ry="16.0" fill="#fff" stroke="#000"/>
 <text x="2440.0" y="670.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">photo</text>
+<ellipse cx="2650" cy="583" rx="80.0" ry="16.0" fill="#fff" stroke="#000"/>
+<text x="2650.0" y="583.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">latitude / longitude</text>
 <ellipse cx="2300" cy="685" rx="59.5" ry="16.0" fill="#fff" stroke="#000"/>
 <text x="2300.0" y="685.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">doctor_advice</text>
 <ellipse cx="2160" cy="680" rx="49.0" ry="16.0" fill="#fff" stroke="#000"/>
@@ -533,7 +590,7 @@
 <polygon points="2250,1367.0 2325.0,1400 2250,1433.0 2175.0,1400" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="2250.0" y="1393.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">plans /</text>
 <text x="2250.0" y="1406.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">completes</text>
-<path d="M2470,1290 L2856,1290 L2870,1304 L2870,1505 L2470,1505 z" fill="#fffde7" stroke="#999"/>
+<path d="M2470,1290 L2856,1290 L2870,1304 L2870,1522 L2470,1522 z" fill="#fffde7" stroke="#999"/>
 <text x="2480.0" y="1305.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Legend (Elmasri &amp; Navathe)</text>
 <text x="2480.0" y="1320.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Rectangle = entity · double rectangle = weak entity</text>
 <text x="2480.0" y="1335.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Diamond = relationship · double diamond = identifying</text>
@@ -544,7 +601,8 @@
 <text x="2480.0" y="1410.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Double line = total participation</text>
 <text x="2480.0" y="1425.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">1 / N / M = cardinality ratio</text>
 <text x="2480.0" y="1440.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Circle d = disjoint specialisation · ∪ = subset</text>
-<text x="2480.0" y="1455.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">A GUEST STAY exists before the guest uses the clinic:</text>
-<text x="2480.0" y="1470.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">it becomes linked to a PATIENT only at first use.</text>
-<text x="2480.0" y="1485.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Dispensing a prescription writes a STOCK MOVEMENT (FEFO).</text>
+<text x="2480.0" y="1455.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">(HOTEL) = schema hotel: no relationship to clinic entities.</text>
+<text x="2480.0" y="1470.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">PATIENT STAY is made when a person registers for care.</text>
+<text x="2480.0" y="1485.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">A line may also name a medicine that is not in stock.</text>
+<text x="2480.0" y="1500.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Dispensing a prescription writes a STOCK MOVEMENT (FEFO).</text>
 </svg>

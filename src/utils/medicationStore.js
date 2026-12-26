@@ -215,6 +215,36 @@ export function dispense(medicationId, quantity, { user, encounterId } = {}, tod
   return { ok: true, taken };
 }
 
+/**
+ * Demo mode, a corrected visit: only the difference moves. What the visit took is read from its movements; too much goes
+ * back to the batches it came from. (With the backend on the server does this.)
+ */
+export function settleVisitStock(encounterId, lines, { user } = {}) {
+  const taken = loadMoves().filter((m) => encounterId != null && String(m.encounterId) === String(encounterId));
+  const list = load();
+  const target = new Map(list.map((m) => [m.id, 0]));
+  lines.filter((l) => l.dispensed !== false && l.medicationId).forEach((l) => {
+    const med = list.find((m) => String(m.id) === String(l.medicationId));
+    if (med) target.set(med.id, target.get(med.id) + Number(l.quantity));
+  });
+  list.forEach((med) => {
+    const own = taken.filter((m) => m.medication === med.name);
+    const difference = target.get(med.id) + own.reduce((sum, m) => sum + m.quantity, 0);
+    if (difference > 0) dispense(med.id, difference, { user, encounterId });
+    let back = -difference;
+    [...new Set(own.map((m) => m.batchNumber))].forEach((batchNumber) => {
+      const units = Math.min(back, -own.filter((m) => m.batchNumber === batchNumber).reduce((sum, m) => sum + m.quantity, 0));
+      const now = load();
+      const batch = now.find((m) => m.id === med.id)?.batches.find((b) => b.batchNumber === batchNumber);
+      if (units <= 0 || !batch) return;
+      batch.quantity += units;
+      save(now);
+      recordMove({ type: 'ADJUSTED', medication: med.name, batchNumber, quantity: units, user, encounterId, note: 'Prescription corrected' });
+      back -= units;
+    });
+  });
+}
+
 /** Removes a whole batch from stock (e.g. disposed because expired). Stock never goes below zero. */
 export function disposeBatch(batchId, { user, reason = 'Disposed' } = {}) {
   const list = load();

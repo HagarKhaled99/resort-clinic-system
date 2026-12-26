@@ -37,7 +37,6 @@ import com.resortclinic.backend.support.TestTokens;
 class DemoDataTests {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private jakarta.persistence.EntityManager setupEm;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private TestTokens tokens;
 
@@ -52,17 +51,16 @@ class DemoDataTests {
         return "Bearer " + JsonPath.read(body, "$.token");
     }
 
-    /** G2: the person (by patient id, or the main guest) sets their own PIN – the identity token to read with. */
+    /** The person (by patient id, or the main guest) sets their PIN with the demo code of the clinic desk (V951). */
     private String identity(String token, String room, Long patientId) throws Exception {
-        Map<String, Object> stay = jdbc.queryForMap("""
-                SELECT s.id, s.date_of_birth, s.passport_number, s.phone FROM guest_stays s JOIN users u ON u.id = s.room_account_id
-                WHERE u.username = ? AND s.checked_out_at IS NULL AND (s.patient_id = ? OR (? IS NULL AND s.main_guest))""",
+        Map<String, Object> person = jdbc.queryForMap("""
+                SELECT s.guest_ref, p.date_of_birth FROM hotel.guest_stays s JOIN users u ON u.id = s.room_account_id
+                JOIN patient_stays l ON l.guest_ref = s.guest_ref JOIN patients p ON p.id = l.patient_id
+                WHERE u.username = ? AND s.checked_out_at IS NULL AND (p.id = ? OR (? IS NULL AND s.main_guest))""",
                 room.toLowerCase(), patientId, patientId);
-        Object document = stay.get("passport_number") != null ? stay.get("passport_number") : stay.get("phone");
-        com.resortclinic.backend.SetupCodes.give(jdbc, setupEm, stay.get("id"));
-        String body = mockMvc.perform(post("/api/room/guests/" + stay.get("id") + "/identity/setup").header("Authorization", token)
+        String body = mockMvc.perform(post("/api/room/guests/" + person.get("guest_ref") + "/identity/setup").header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"setupCode\":\"DEMO2468\",\"dateOfBirth\":\"%s\",\"document\":\"%s\",\"pin\":\"2468\"}".formatted(stay.get("date_of_birth"), document)))
+                        .content("{\"code\":\"DEMO2468\",\"dateOfBirth\":\"%s\",\"pin\":\"2468\"}".formatted(person.get("date_of_birth"))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.token");
     }
@@ -76,31 +74,31 @@ class DemoDataTests {
         assertThat(count("SELECT COUNT(*) FROM emergency_alerts WHERE status = 'PENDING_REVIEW'")).isZero(); // no nurse triage (V19, V903)
         assertThat(count("SELECT COUNT(*) FROM intake_forms")).isGreaterThanOrEqualTo(5);
         assertThat(count("SELECT COUNT(*) FROM password_reset_requests WHERE status = 'PENDING'")).isEqualTo(1);
-        // guest_stays (V13 + V901 + V904): one open stay per person in a room, closed stays for the guests who left,
+        // hotel.guest_stays (V13 + V901 + V904, moved by V950): one open stay per person in a room, closed stays for the guests who left,
         // and Anna's stay from last year (a returning guest = the same patient with two stays)
-        assertThat(count("SELECT COUNT(*) FROM guest_stays WHERE checked_out_at IS NULL AND main_guest")).isEqualTo(count("""
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE checked_out_at IS NULL AND main_guest")).isEqualTo(count("""
                 SELECT COUNT(*) FROM users WHERE role = 'PATIENT' AND phone_number IS NULL AND active"""));
         assertThat(count("SELECT COUNT(*) FROM users WHERE role = 'PATIENT' AND phone_number IS NULL AND patient_id IS NOT NULL")).isZero();
-        assertThat(count("SELECT COUNT(*) FROM guest_stays WHERE full_name IS NULL")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE full_name IS NULL")).isZero();
         // families (V904): companions who never used the clinic have no patient record, children have their parent
-        assertThat(count("SELECT COUNT(*) FROM guest_stays WHERE checked_out_at IS NULL AND patient_id IS NULL")).isGreaterThanOrEqualTo(4);
-        assertThat(count("SELECT COUNT(*) FROM guest_stays WHERE guardian_stay_id IS NOT NULL")).isEqualTo(5);
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays h WHERE checked_out_at IS NULL AND NOT EXISTS (SELECT 1 FROM patient_stays l WHERE l.guest_ref = h.guest_ref)")).isGreaterThanOrEqualTo(4);
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE guardian_stay_id IS NOT NULL")).isEqualTo(5);
         // only people who USED the clinic are patients: Lena (swimmer's ear) is one, her father Markus is not
         assertThat(count("SELECT COUNT(*) FROM patients WHERE full_name IN ('Markus Müller', 'Elena Petrova', 'Omar Haddad')")).isZero();
         assertThat(count("SELECT COUNT(*) FROM patients WHERE full_name = 'Lena Müller'")).isEqualTo(1);
-        assertThat(count("SELECT COUNT(*) FROM guest_stays WHERE checked_out_at IS NOT NULL")).isGreaterThanOrEqualTo(4);
-        assertThat(count("SELECT COUNT(*) FROM guest_stays s JOIN patients p ON p.id = s.patient_id "
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE checked_out_at IS NOT NULL")).isGreaterThanOrEqualTo(4);
+        assertThat(count("SELECT COUNT(*) FROM patient_stays s JOIN patients p ON p.id = s.patient_id "
                 + "WHERE p.full_name = 'Anna Müller'")).isEqualTo(2);
-        // the example query of docs/DATABASE.md: checked-out guests with their visits during the stay
+        // the example query of docs/DATABASE.md: patients who left the hotel, with their visits during the stay
         List<Map<String, Object>> left = jdbc.queryForList("""
-                SELECT p.full_name, s.room, s.arrival_date, s.checked_out_at, s.check_out_type, COUNT(e.id) AS visits
-                FROM guest_stays s
+                SELECT p.full_name, s.room, s.arrival_date, s.ended_at, COUNT(e.id) AS visits
+                FROM patient_stays s
                 JOIN patients p        ON p.id = s.patient_id
                 LEFT JOIN encounters e ON e.patient_id = s.patient_id
-                                      AND e.visit_datetime BETWEEN s.checked_in_at AND s.checked_out_at
-                WHERE s.checked_out_at IS NOT NULL
-                GROUP BY p.full_name, s.room, s.arrival_date, s.checked_out_at, s.check_out_type
-                ORDER BY s.checked_out_at DESC""");
+                                      AND e.visit_datetime BETWEEN s.arrival_date AND s.ended_at
+                WHERE s.ended_at IS NOT NULL
+                GROUP BY p.full_name, s.room, s.arrival_date, s.ended_at
+                ORDER BY s.ended_at DESC""");
         assertThat(left).extracting(r -> r.get("full_name")).contains("Dmitri Volkov", "Claire Dubois", "Thomas Wright");
         assertThat(left.stream().mapToLong(r -> ((Number) r.get("visits")).longValue()).sum()).isGreaterThanOrEqualTo(3);
         assertThat(count("SELECT COUNT(*) FROM medication_batches WHERE quantity < 0")).isZero();
@@ -119,7 +117,7 @@ class DemoDataTests {
     void checkedInGuestsMatchTheirRoomAndLogInWith1234() throws Exception {
         List<Map<String, Object>> rooms = jdbc.queryForList("""
                 SELECT u.username, u.check_out_date, s.planned_departure, s.room FROM users u
-                JOIN guest_stays s ON s.room_account_id = u.id AND s.checked_out_at IS NULL AND s.main_guest
+                JOIN hotel.guest_stays s ON s.room_account_id = u.id AND s.checked_out_at IS NULL AND s.main_guest
                 WHERE u.role = 'PATIENT' AND u.phone_number IS NULL AND u.active""");
         assertThat(rooms).hasSize(13);
         for (Map<String, Object> r : rooms) {
@@ -141,8 +139,8 @@ class DemoDataTests {
         // a missed check is still shown to the guest
         String dr101 = roomToken("DR-101");
         Long missedPatient = jdbc.queryForObject("""
-                SELECT f.patient_id FROM follow_ups f JOIN guest_stays s ON s.patient_id = f.patient_id AND s.checked_out_at IS NULL
-                JOIN users u ON u.id = s.room_account_id WHERE u.username = 'dr-101' AND f.status = 'MISSED' ORDER BY f.id LIMIT 1""", Long.class);
+                SELECT f.patient_id FROM follow_ups f JOIN patient_stays l ON l.patient_id = f.patient_id
+                JOIN hotel.guest_stays s ON s.guest_ref = l.guest_ref AND s.checked_out_at IS NULL JOIN users u ON u.id = s.room_account_id WHERE u.username = 'dr-101' AND f.status = 'MISSED' ORDER BY f.id LIMIT 1""", Long.class);
         mockMvc.perform(get("/api/appointments/mine").header("Authorization", dr101)
                         .header("X-Identity-Token", identity(dr101, "DR-101", missedPatient)))
                 .andExpect(jsonPath("$[?(@.status == 'MISSED')]").isNotEmpty());
@@ -152,7 +150,7 @@ class DemoDataTests {
     void theStaffPagesLoad() throws Exception {
         for (String url : List.of("/api/patients", "/api/encounters", "/api/medications", "/api/follow-ups",
                 "/api/emergencies", "/api/medications/alerts", "/api/medications/movements",
-                "/api/statistics/monthly", "/api/auth/room-accounts", "/api/auth/password-reset-requests", "/api/stays")) {
+                "/api/statistics/monthly", "/api/auth/password-reset-requests")) {
             mockMvc.perform(get(url).header("Authorization", tokens.doctor())).andExpect(status().isOk());
         }
         mockMvc.perform(get("/api/hotel/rooms").header("Authorization", tokens.hotel())).andExpect(status().isOk());
@@ -223,13 +221,13 @@ class DemoDataTests {
     @Test
     void everyDemoPersonHasAPassportNumberAndAStayKeepsThePatientsNumber() {
         assertThat(count("SELECT COUNT(*) FROM patients WHERE passport_number IS NULL")).isZero();
-        assertThat(count("SELECT COUNT(*) FROM guest_stays WHERE passport_number IS NULL")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE passport_number IS NULL")).isZero();
         assertThat(count("""
-                SELECT COUNT(*) FROM guest_stays s JOIN patients p ON p.id = s.patient_id
+                SELECT COUNT(*) FROM hotel.guest_stays s JOIN patient_stays l ON l.guest_ref = s.guest_ref JOIN patients p ON p.id = l.patient_id
                 WHERE s.passport_number <> p.passport_number""")).isZero();
         // nobody is checked in twice with the same passport
         assertThat(count("""
-                SELECT COUNT(*) FROM (SELECT passport_number FROM guest_stays WHERE checked_out_at IS NULL
+                SELECT COUNT(*) FROM (SELECT passport_number FROM hotel.guest_stays WHERE checked_out_at IS NULL
                                       GROUP BY passport_number HAVING COUNT(*) > 1) d""")).isZero();
     }
 

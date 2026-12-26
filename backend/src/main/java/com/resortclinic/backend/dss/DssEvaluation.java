@@ -24,6 +24,11 @@ public final class DssEvaluation {
                     experimental, source, sourceSection, sourceUrl, pendingApproval, note);
         }
 
+        /** WARNING and above, unless it only repeats what was already shown: the doctor has to acknowledge it. */
+        public boolean needsReview() {
+            return rank() >= 1 && !(repeatNote != null && repeatNote.startsWith("Already"));
+        }
+
         public int rank() {
             return SEVERITY_ORDER.indexOf(severity);
         }

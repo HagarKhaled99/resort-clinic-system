@@ -15,8 +15,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * "I forgot my password" (V11) or "I forgot my personal PIN" (V30) – waits until the right desk handles it:
- * the doctor for clinic staff, the hotel reception for guests, employees and every PIN.
+ * "I forgot my password" (V11) – waits until the right desk handles it:
+ * the doctor for clinic staff, the hotel reception for guests and employees.
  */
 @Entity
 @Table(name = "password_reset_requests")
@@ -64,14 +64,6 @@ public class PasswordResetRequest {
 
     public PasswordResetRequest(User user) {
         this.user = user;
-    }
-
-    /** A guest's personal PIN (the room login is the user; the guest is the stay). */
-    public static PasswordResetRequest forPin(User room, Long guestStayId) {
-        PasswordResetRequest r = new PasswordResetRequest(room);
-        r.requestType = PERSONAL_PIN_RESET;
-        r.guestStayId = guestStayId;
-        return r;
     }
 
     public boolean isPinReset() { return PERSONAL_PIN_RESET.equals(requestType); }

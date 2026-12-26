@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { incompleteMedicines, isMissingInfo, missingLabel, shortText, subjectLabel, unresolved } from "./dss";
+import { SAFETY_INCOMPLETE, incompleteMedicines, isMissingInfo, missingLabel, shortText, subjectLabel, unresolved } from "./dss";
 
 const LABEL = { CRITICAL: "Critical", HIGH: "High", WARNING: "Warning" };
 
@@ -45,7 +45,7 @@ export default function DssConfirmDialog({ result, onReview, onConfirm }) {
           {warnings.length
             ? <>{warnings.length} clinical warning{warnings.length === 1 ? "" : "s"} for this visit. You can continue on your
               clinical judgement – the decision is recorded.</>
-            : <>No clinical warnings in the checks that could be completed. Some information is missing or could not be
+            : <>{medicines.length > 0 && <strong>{SAFETY_INCOMPLETE} </strong>}Some information is missing or could not be
               checked – you can save now and complete it later. Your review is recorded.</>}
         </p>
         {warnings.length > 0 && (
@@ -64,7 +64,7 @@ export default function DssConfirmDialog({ result, onReview, onConfirm }) {
             <strong>Incomplete assessment (not a clinical warning)</strong>
             <ul>
               {medicines.map((m) => (
-                <li key={m.name}>{m.name}: medicine check not complete ({m.reasons.join("; ")}).{m.allergyNote && <> <strong>{m.allergyNote}</strong></>}</li>
+                <li key={m.name}>{m.name}: {SAFETY_INCOMPLETE} ({m.reasons.join("; ")}){m.allergyNote && <> <strong>{m.allergyNote}</strong></>}</li>
               ))}
               {missing.map((a) => <li key={a.key}>{a.ruleCode === "CDS-08" ? shortText(a.messages[0]) : missingLabel(a)}</li>)}
             </ul>

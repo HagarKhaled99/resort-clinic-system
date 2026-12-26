@@ -1,5 +1,5 @@
-import React from "react";
-import { DECLINED, getReportsOfPatient } from "../../utils/emergencyStorage";
+import React, { useEffect } from "react";
+import { DECLINED, getReportsOfPatient, getTrackedReports, syncTrackedReports } from "../../utils/emergencyStorage";
 import "./Emergency.css";
 import useClinicData from "../../utils/useClinicData";
 import EmergencyTracker, { TRACKER_TEXT } from "./EmergencyTracker";
@@ -13,11 +13,18 @@ const STATUS_TEXT = {
 
 /**
  * A patient's own emergency reports (owner: Salma) – used on the Emergency page and in the patient portal.
+ * patientId null (nobody registered, or no PIN entered): only the reports sent from this browser in the last 24 hours.
  * Shows the status and, when the doctor answered "not an emergency", his advice on what to do.
  */
 function MyEmergencyReports({ patientId, text, typeLabels = {} }) {
   useClinicData(); // backend on: draw again when new data arrives from the database
-  const reports = getReportsOfPatient(patientId);
+  useEffect(() => { // reports of this browser without an opened record: ask for their status
+    syncTrackedReports();
+    const timer = setInterval(syncTrackedReports, 10000);
+    return () => clearInterval(timer);
+  }, []);
+  const own = getReportsOfPatient(patientId);
+  const reports = [...own, ...getTrackedReports().filter((r) => !own.some((o) => String(o.id) === String(r.id)))];
   if (reports.length === 0) return null;
 
   return (

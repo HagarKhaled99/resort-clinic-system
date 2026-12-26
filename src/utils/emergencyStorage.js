@@ -10,6 +10,7 @@
 // =============================================================
 import { emergencyAlerts } from '../data/mockData';
 import { apiFetch, isBackendEnabled, notifyDataChanged, splitDateTime } from './api';
+import { getCurrentUser } from './auth';
 import { localISO } from './dates';
 
 const STORAGE_KEY = 'resortClinicEmergencyAlerts';
@@ -70,8 +71,7 @@ export function getActiveEmergencies() {
   return getEmergencyAlerts().filter(isActive);
 }
 
-/** A patient's own reports (with the status and the doctor's answer). */
-/** patientId: one patient, or a list (everybody in a shared room who has used the clinic). */
+/** A patient's own reports (with the status and the doctor's answer). patientId: one patient, or a list. */
 export function getReportsOfPatient(patientId) {
   const ids = [].concat(patientId ?? []).map(String);
   return getEmergencyAlerts().filter((a) => a.reporterPatientId != null && ids.includes(String(a.reporterPatientId)));
@@ -94,7 +94,65 @@ function checkReport({ type, location, photo }) {
   return '';
 }
 
-export function addEmergencyAlert({ type, location, description = '', phone = '', photo = '', reportedBy, reporterRole, reporterPatientId = null }) {
+/** The optional position on the map; without one the written place counts (MANUAL). */
+const positionOf = ({ latitude = null, longitude = null, accuracy = null, address = '', locationSource } = {}) => (
+  latitude == null || longitude == null
+    ? { latitude: null, longitude: null, accuracy: null, address: '', locationSource: 'MANUAL' }
+    : { latitude, longitude, accuracy: accuracy ?? null, address: address || '', locationSource: locationSource || 'MAP' });
+
+// ---------- "What happened to my report?" ----------
+// A reporter without an opened record (the login page, a guest who is not registered, no PIN entered) still sees the doctor's
+// answer: this browser keeps the secret key of each report for 24 hours, until the login is signed out. A report belongs to the
+// login that sent it, so the next guest on a shared device does not see it.
+const TRACKED_KEY = 'resortClinicTrackedReports';
+const TRACK_MS = 24 * 60 * 60 * 1000;
+const myLogin = () => getCurrentUser()?.username || null; // null = sent from the login page
+
+function readTracked() {
+  try {
+    const list = JSON.parse(localStorage.getItem(TRACKED_KEY));
+    return Array.isArray(list) ? list.filter((r) => Date.now() - r.since < TRACK_MS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function track(alert, trackingKey = null) {
+  try {
+    const { photo, description, phone, latitude, longitude, accuracy, address, ...shown } = alert; // only what the reporter sees again
+    localStorage.setItem(TRACKED_KEY, JSON.stringify([{ ...shown, trackingKey, login: myLogin(), since: Date.now() }, ...readTracked()]));
+  } catch {
+    // full storage: the report itself is already sent
+  }
+}
+
+/** The reports sent from this browser in the last 24 hours, with their newest known status. */
+export function getTrackedReports() {
+  const all = getEmergencyAlerts();
+  const login = myLogin();
+  return readTracked().filter((r) => r.login == null || r.login === login).map((r) => (r.trackingKey ? r : all.find((a) => a.id === r.id) || r));
+}
+
+/** Backend on: asks for the status of these reports. Returns true when something could be updated. */
+export async function syncTrackedReports() {
+  const list = readTracked().filter((r) => r.trackingKey && !['Completed', DECLINED].includes(r.status));
+  if (!isBackendEnabled() || !list.length) return false;
+  const news = new Map();
+  await Promise.all(list.map(async (r) => {
+    try {
+      news.set(r.id, alertFromApi(await apiFetch(`/api/emergencies/public/${encodeURIComponent(r.trackingKey)}`, { auth: false })));
+    } catch {
+      // asked again in a few seconds
+    }
+  }));
+  if (!news.size) return false;
+  localStorage.setItem(TRACKED_KEY, JSON.stringify(readTracked().map((r) => (news.has(r.id)
+    ? { ...r, status: news.get(r.id).status, doctorAdvice: news.get(r.id).doctorAdvice, history: news.get(r.id).history } : r))));
+  notifyDataChanged();
+  return true;
+}
+
+export function addEmergencyAlert({ type, location, description = '', phone = '', photo = '', reportedBy, reporterRole, reporterPatientId = null, ...where }) {
   const problem = checkReport({ type, location, photo });
   if (problem) return { ok: false, message: problem };
 
@@ -111,6 +169,7 @@ export function addEmergencyAlert({ type, location, description = '', phone = ''
     sentBy: reportedBy || 'Guest',
     reporterRole: reporterRole || 'guest',
     reporterPatientId,
+    ...positionOf(where),
     reportedByPatient: fromPatient,
     date: localISO(now),
     time: now.toTimeString().slice(0, 5),
@@ -124,6 +183,7 @@ export function addEmergencyAlert({ type, location, description = '', phone = ''
     // the browser storage is full (photos are big)
     return { ok: false, message: 'The photo is too large to save. Please take a smaller photo.' };
   }
+  if (fromPatient) track(alert);
   return { ok: true, alert };
 }
 
@@ -181,6 +241,7 @@ export const alertFromApi = (d) => {
   return {
     id: d.id, type: d.type, location: d.location, description: d.description || '', phone: d.phone || '', photo: d.photo || '',
     sentBy, reporterRole: String(d.reporterRole || '').toLowerCase(), reporterPatientId: d.reporterPatientId ?? null,
+    ...positionOf({ ...d, address: d.address || '' }),
     reportedByPatient: d.reportedByPatient, ...splitDateTime(d.createdAt), status, doctorAdvice: d.doctorAdvice || '', history,
   };
 };
@@ -213,10 +274,13 @@ export async function reportEmergency(data) {
   try {
     const saved = await apiFetch(guest ? '/api/emergencies/public' : '/api/emergencies', {
       method: 'POST',
-      body: { type: data.type.trim(), location: data.location.trim(), description: data.description || null, phone: data.phone || null, photo: data.photo || null },
+      body: { type: data.type.trim(), location: data.location.trim(), description: data.description || null, phone: data.phone || null, photo: data.photo || null,
+        ...positionOf(data), address: data.address || null, ...(guest ? {} : { guestRef: data.guestRef || null }) },
       auth: !guest,
     });
-    return { ok: true, alert: keep(alertFromApi(saved)) };
+    const alert = keep(alertFromApi(saved));
+    if (saved.trackingKey) track(alert, saved.trackingKey);
+    return { ok: true, alert };
   } catch (error) {
     return { ok: false, message: `The report could not be sent (${error.message}). Please call the clinic or go to the reception now.` };
   }

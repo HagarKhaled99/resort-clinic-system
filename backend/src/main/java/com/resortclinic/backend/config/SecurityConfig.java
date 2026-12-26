@@ -55,7 +55,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/health", "/api/auth/login", "/error").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/clinic/settings").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/clinic/settings", "/api/emergencies/public/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/emergencies/public", "/api/auth/password-reset-requests",
                         "/api/auth/forgot-password", "/api/auth/forgot-password/confirm").permitAll()
                 .anyRequest().authenticated())

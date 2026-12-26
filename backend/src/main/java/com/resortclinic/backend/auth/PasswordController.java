@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.resortclinic.backend.patient.PatientRepository;
 import com.resortclinic.backend.stay.GuestStay;
 import com.resortclinic.backend.stay.StayService;
 import com.resortclinic.backend.user.CurrentUserService;
@@ -41,10 +40,8 @@ import jakarta.validation.constraints.Size;
  *   POST /api/auth/password-reset-requests/{id}/reset   doctor: gives a temporary 6-digit password (shown once)
  *   GET  /api/hotel/password-requests                   hotel: resort employees
  *   POST /api/hotel/password-requests/{id}/reset        hotel: same, for those accounts
- *   POST /api/room/guests/{stayId}/identity/forgot      (room login) {"dateOfBirth":"..","document":".."} – one guest
- *        forgot their personal PIN. If the details match and an e-mail is on record, the old PIN is cleared and a
- *        single-use code goes to that e-mail at once (no approval). Without e-mail: the reception, in person
- *        (POST /api/hotel/guests/{stayId}/pin-code).
+ * These are ACCOUNT passwords. The personal PIN that opens medical information is the clinic's (portal package): the
+ * hotel can neither see, reset nor replace it.
  */
 @RestController
 public class PasswordController {
@@ -67,36 +64,20 @@ public class PasswordController {
                                   boolean identityChecked, String phone, String type) {
     }
 
-    public record ForgotPinBody(LocalDate dateOfBirth, @Size(max = 40) String document) {
-    }
-
     private ResetRequestDto toDto(PasswordResetRequest r) {
         User u = r.getUser();
-        if (r.isPinReset()) { // one guest: their own name and phone (checked at the request: date of birth + passport / ID)
-            GuestStay guest = stayOf(r);
-            return new ResetRequestDto(r.getId(), u.getUsername().toUpperCase(), guest == null ? null : guest.getFullName(),
-                    "patient", r.getRequestedAt(), true, guest == null ? null : guest.getPhone(), r.getRequestType());
-        }
         String phone = u.getPhoneNumber() != null ? u.getPhoneNumber()
-                : u.getPatientId() != null ? patients.findById(u.getPatientId()).map(p -> p.getPhone()).orElse(null)
                 : stays.inRoom(u).stream().map(GuestStay::getPhone).filter(java.util.Objects::nonNull).findFirst().orElse(null);
         return new ResetRequestDto(r.getId(), u.isRoomAccount() ? u.getUsername().toUpperCase() : u.getUsername(),
                 u.getFullName(), u.getRole().name().toLowerCase(), r.getRequestedAt(), u.isRoomAccount(), phone,
                 r.getRequestType());
     }
 
-    private GuestStay stayOf(PasswordResetRequest r) {
-        return r.getGuestStayId() == null ? null : stays.inRoom(r.getUser()).stream()
-                .filter(s -> s.getId().equals(r.getGuestStayId())).findFirst().orElse(null);
-    }
-
     /**
      * email / language: where the temporary password went; emailSent: false = the desk gives it in person.
-     * PERSONAL_PIN_RESET: temporaryPassword is null; pinCode is filled ONLY when no e-mail went out (e-mail not set up,
-     * or no address: handed over in person after an ID check) – otherwise the code goes privately to the guest.
      */
     public record ResetResult(String username, String name, String temporaryPassword, String email, String language,
-                              boolean emailSent, String type, String pinCode) {
+                              boolean emailSent, String type) {
     }
 
     public record Message(String message) {
@@ -107,10 +88,6 @@ public class PasswordController {
     /** Room guests never wait for an approval: the e-mail code (ForgotPasswordController), or the desk in person. */
     static final String ROOM_USE_EMAIL = "Hotel guests: use \"Forgot password?\" on the Patient tab – a code comes by e-mail. "
             + "No e-mail at the hotel? Go to the reception with your passport / ID: they give you a new password at once.";
-    static final String PIN_CODE_EMAILED = "A single-use code was sent to your e-mail. Use it with \"First time? Set your PIN\".";
-    static final String PIN_AT_RECEPTION = "No e-mail of yours is on record. Please go to the hotel reception with your "
-            + "passport / ID: they give you a new single-use PIN code at once.";
-
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
@@ -120,20 +97,15 @@ public class PasswordController {
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUser;
     private final AccountFinder accounts;
-    private final PatientRepository patients;
     private final StayService stays;
     private final com.resortclinic.backend.mail.EmailSender mail;
-    private final com.resortclinic.backend.stay.RoomIdentityService identity;
 
     public PasswordController(UserRepository users, PasswordResetRequestRepository requests, PasswordEncoder passwordEncoder,
-                              CurrentUserService currentUser, AccountFinder accounts, PatientRepository patients,
-                              StayService stays, com.resortclinic.backend.mail.EmailSender mail,
-                              com.resortclinic.backend.stay.RoomIdentityService identity) {
-        this.identity = identity;
+                              CurrentUserService currentUser, AccountFinder accounts,
+                              StayService stays, com.resortclinic.backend.mail.EmailSender mail) {
         this.mail = mail;
         this.stays = stays;
         this.users = users;
-        this.patients = patients;
         this.accounts = accounts;
         this.requests = requests;
         this.passwordEncoder = passwordEncoder;
@@ -175,22 +147,6 @@ public class PasswordController {
 
     /** "SR-214", "sr214", "SR 214" – a hotel room, occupied or not. */
     private static final java.util.regex.Pattern ROOM_ID = java.util.regex.Pattern.compile("(?i)^[a-z]{2}[- ]?\\d{2,4}$");
-
-    @PostMapping("/api/room/guests/{stayId}/identity/forgot")
-    @PreAuthorize("hasRole('PATIENT')")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    @Transactional(noRollbackFor = ResponseStatusException.class)
-    public Message forgotPin(@AuthenticationPrincipal Jwt jwt, @PathVariable Long stayId, @Valid @RequestBody ForgotPinBody r) {
-        User room = currentUser.require(jwt);
-        if (!room.isRoomAccount()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is not a room login.");
-        GuestStay guest = identity.checkForgotPin(room, stayId, r.dateOfBirth(), r.document());
-        // no approval: date of birth + passport / ID matched, and the code goes only to the e-mail saved at check-in
-        String to = GuestStay.emailFor(guest, stays.inRoom(room)); // own, parent's, or another adult's in the room
-        if (to == null || !mail.isConfigured()) return new Message(PIN_AT_RECEPTION);
-        String code = identity.resetByReception(guest.getId());
-        mail.sendPinCode(to, guest.getLanguage(), guest.getFullName(), code);
-        return new Message(PIN_CODE_EMAILED);
-    }
 
     @GetMapping("/api/auth/password-reset-requests")
     @PreAuthorize("hasRole('DOCTOR')")
@@ -241,19 +197,9 @@ public class PasswordController {
         if (!allowed.test(account)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, forbidden);
         }
-        if (!account.canLogIn(LocalDate.now()) || (request.isPinReset() && stayOf(request) == null)) { // left meanwhile
+        if (!account.canLogIn(LocalDate.now())) { // left meanwhile
             request.resolve(null);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This guest has checked out – the request was closed.");
-        }
-        if (request.isPinReset()) {
-            // only this guest's PIN: the room password and the other guests stay as they are
-            GuestStay guest = stayOf(request);
-            String code = identity.resetByReception(guest.getId());
-            request.resolve(me.getId());
-            String to = GuestStay.emailFor(guest, stays.inRoom(account));
-            boolean sent = mail.sendPinCode(to, guest.getLanguage(), guest.getFullName(), code);
-            return new ResetResult(account.getUsername().toUpperCase(), guest.getFullName(), null, to,
-                    guest.getLanguage(), sent, request.getRequestType(), sent ? null : code);
         }
         demo.requireChangeable(account);
         String temporary = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -270,7 +216,7 @@ public class PasswordController {
         // clinic staff get their password from the doctor in person – e-mail only for room guests with an address
         boolean byEmail = mail.sendPassword(email, language, username, temporary);
         return new ResetResult(username, account.getFullName(), temporary, email, language, byEmail,
-                request.getRequestType(), null);
+                request.getRequestType());
     }
 
     /** The doctor resets the clinic staff (doctor / nurse) – the hotel resets everything else. */

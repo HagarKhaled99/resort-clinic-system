@@ -3,6 +3,9 @@ package com.resortclinic.backend.hotel;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.resortclinic.backend.stay.GuestStay;
+import com.resortclinic.backend.user.User;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +16,27 @@ import jakarta.validation.constraints.Size;
 /** What the hotel's system sends to /api/hotel/... and what it gets back (owner: Menna). */
 public final class HotelDtos {
 
+    /** The hotel's own rule: without a passport / ID number, a reason and a phone number are needed instead. */
+    static final String PASSPORT_RULE =
+            "Enter the passport / ID number – or tick \"No passport / ID\" and give the reason and a phone number.";
+
     private HotelDtos() {
+    }
+
+    public record RoomPerson(Long stayId, String name, boolean child) {
+    }
+
+    /** One room for the reception. Nothing here says whether a guest uses the clinic. */
+    public record RoomDto(String roomId, boolean occupied, String guestName, List<RoomPerson> guests, int guestCount,
+                          LocalDate checkInDate, LocalDate checkOutDate) {
+
+        static RoomDto of(User u, List<GuestStay> inRoom) {
+            String id = u.getUsername().toUpperCase();
+            if (!u.canLogIn(LocalDate.now()) || inRoom.isEmpty()) return new RoomDto(id, false, null, List.of(), 0, null, null);
+            return new RoomDto(id, true, inRoom.get(0).getFullName(),
+                    inRoom.stream().map(s -> new RoomPerson(s.getId(), s.getFullName(), s.isChild())).toList(),
+                    inRoom.size(), inRoom.get(0).getArrivalDate(), u.getCheckOutDate());
+        }
     }
 
     /** The person as the hotel registered them (passport details). Same rules as the patient form. */
@@ -29,7 +52,7 @@ public final class HotelDtos {
             @Size(max = 200) String noPassportReason,
             @jakarta.validation.constraints.Email(message = "Please check the e-mail address") @Size(max = 120) String email) {
 
-        @jakarta.validation.constraints.AssertTrue(message = com.resortclinic.backend.patient.PatientRequest.PASSPORT_RULE)
+        @jakarta.validation.constraints.AssertTrue(message = PASSPORT_RULE)
         public boolean isPassportOrException() {
             return (passportNumber != null && !passportNumber.isBlank())
                     || noPassportReason != null && !noPassportReason.isBlank() && phone != null && !phone.isBlank();
@@ -62,13 +85,9 @@ public final class HotelDtos {
             @jakarta.validation.constraints.Email(message = "The e-mail address is not valid") @Size(max = 120) String email) {
     }
 
-    /**
-     * guests = everybody now in the room, main guest first. No patient records are made at check-in: the clinic sees a
-     * guest only when they use the clinic. knownToClinic = names the clinic already had a record for (linked at once).
-     */
-    public record CheckInResult(String roomId, String hotel, String guestName, List<String> guests, List<String> knownToClinic,
-                                LocalDate checkOutDate, String temporaryPassword, boolean emailSent,
-                                List<com.resortclinic.backend.stay.StayService.SetupCode> pinSetupCodes) {
+    /** guests = everybody now in the room, main guest first. The clinic is not involved and learns nothing. */
+    public record CheckInResult(String roomId, String hotel, String guestName, List<String> guests,
+                                LocalDate checkOutDate, String temporaryPassword, boolean emailSent) {
     }
 
     /** POST /api/hotel/rooms/{roomId}/departure – the stay is extended or shortened. */
@@ -81,7 +100,6 @@ public final class HotelDtos {
                                   @Size(max = 20) String room) {
     }
 
-    public record EmployeeResult(Long patientId, String name, boolean newPatientRecord, String username,
-                                 String temporaryPassword) {
+    public record EmployeeResult(Long employeeId, String name, String username, String temporaryPassword) {
     }
 }

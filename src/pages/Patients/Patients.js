@@ -10,7 +10,7 @@ import { isDoctor } from "../../utils/auth";
 import PortalAccess from "./PortalAccess";
 import RoomWalkIn from "./RoomWalkIn";
 import PatientIntakeForms from "../PatientIntakeForm/PatientIntakeForms";
-import { listStays } from "../../utils/stayStore";
+import { linkRoomGuest } from "../../utils/roomGuests";
 import {
   PlusIcon, EncounterIcon, PinIcon, AlertIcon, PatientsIcon, CalendarIcon, PrinterIcon,
 } from "../../components/Icons";
@@ -47,6 +47,8 @@ const HISTORY_FLAGS = [
   ["epilepsy", "Epilepsy or seizures"],
   ["kidneyLiver", "Kidney or liver disease"],
 ];
+
+const HOTEL_NAME = { SR: "Sunrise Resort", CB: "Coral Bay Hotel", DR: "Desert Rose Hotel" };
 
 const emptyPatient = {
   // identity & stay
@@ -189,28 +191,6 @@ const toForm = (p) => {
   return form;
 };
 
-const LEFT = { HOTEL: "checked out by the hotel", EARLY: "left early", AUTOMATIC: "departure day passed" };
-
-/** The guest's hotel stays (guest_stays) – read only; the hotel checks in, changes the departure and checks out. */
-function StayHistory({ stays }) {
-  if (stays.length === 0) return null;
-  return (
-    <section className="pt-access" aria-label="Hotel stays">
-      <h4 className="pt-sub">Hotel stays</h4>
-      <ul className="pt-stays">
-        {stays.map((st) => (
-          <li key={st.id}>
-            <code>{st.room}</code> {st.hotel} · {st.arrivalDate} – {st.plannedDeparture}
-            {st.checkedOutAt
-              ? <span className="badge badge-muted">Checked out {String(st.checkedOutAt).slice(0, 10)}{LEFT[st.checkOutType] ? ` – ${LEFT[st.checkOutType]}` : ""}</span>
-              : <span className="badge badge-info">In the hotel now</span>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function Patients() {
   const [list, setList] = useState(() => getPatients());
   const [search, setSearch] = useState("");
@@ -242,19 +222,11 @@ function Patients() {
   }, [dataVersion]);
   const today = localISO();
 
-  // Hotel stays (guest_stays): who is in a hotel room now and who has checked out. The hotel writes them.
-  const [stays, setStays] = useState([]);
-  const [stayFilter, setStayFilter] = useState("all"); // 'all' | 'in-hotel' | 'checked-out'
-  useEffect(() => {
-    let alive = true;
-    listStays("all").then((list) => alive && setStays(Array.isArray(list) ? list : []));
-    return () => { alive = false; };
-  }, [dataVersion]);
-  const inHotel = new Set(stays.filter((st) => !st.checkedOutAt).map((st) => String(st.patientId)));
-  const checkedOut = new Set(stays.filter((st) => st.checkedOutAt && !inHotel.has(String(st.patientId))).map((st) => String(st.patientId)));
-  const stayOf = (p) => (inHotel.has(String(p.id)) ? "in-hotel" : checkedOut.has(String(p.id)) ? "checked-out" : "");
-  // the stay belongs to the hotel while the guest is checked in: the clinic sees it, the hotel changes it
-  const hotelStay = Boolean(editingId) && inHotel.has(String(editingId));
+  // Who is still here? From the departure day the patient told the clinic (the hotel's stay dates are not shared).
+  const [stayFilter, setStayFilter] = useState("all"); // 'all' | 'here' | 'left'
+  const stayOf = (p) => (!p.departureDate ? "" : p.departureDate < today ? "left" : "here");
+  // A hotel guest chosen in "walk-in": their record is connected with the room login after it is saved
+  const [walkIn, setWalkIn] = useState(null); // { ref, name, room }
 
   const filtered = list.filter((p) => {
     const q = search.toLowerCase();
@@ -304,6 +276,18 @@ function Patients() {
     setForm(emptyPatient);
     setFormError("");
     setMissing([]);
+    setWalkIn(null);
+  };
+
+  /** Only name and room are known; the patient gives the rest. */
+  const registerWalkIn = (guest) => {
+    const [code, number] = guest.room.split("-");
+    setWalkIn(guest);
+    setEditingId(null);
+    setFormError("");
+    setMissing([]);
+    setForm({ ...emptyPatient, name: guest.name, patientType: "Guest", placeOfStay: HOTEL_NAME[code] || "", room: number || guest.room });
+    setShowForm(true);
   };
 
   const toggleForm = () => {
@@ -340,6 +324,17 @@ function Patients() {
       return setFormError(error.message);
     }
     setSaving(false);
+    if (walkIn) {
+      try {
+        await linkRoomGuest(saved.id, walkIn.ref);
+      } catch (error) {
+        setList(getPatients());
+        setSelectedId(saved.id);
+        setEditingId(saved.id); // saved already: a second "Save" must not make a second record
+        setWalkIn(null);
+        return setFormError(`The patient is saved, but not connected with the room login: ${error.message}`);
+      }
+    }
     // A new patient goes straight on to the intake form (in the patient's language)
     if (!editingId) return navigate(`/patient-intake?patient=${saved.id}&mode=print&new=1`);
     setList(getPatients());
@@ -360,8 +355,8 @@ function Patients() {
         </button>
       </section>
 
-      {/* A hotel guest walks in: look up the room and register the right person (the clinic does not list hotel guests) */}
-      <RoomWalkIn onRegistered={(id) => { setStayFilter("all"); setSearch(""); setSelectedId(id); }} />
+      {/* A hotel guest walks in: the hotel gives name + room, the patient gives the rest */}
+      <RoomWalkIn onRegister={registerWalkIn} onOpen={(id) => { setStayFilter("all"); setSearch(""); setSelectedId(id); }} />
 
       {/* ---------- Add / edit patient form (same sections as the printed intake form) ---------- */}
       {showForm && (
@@ -419,38 +414,43 @@ function Patients() {
               </label>
               <PhoneField label="Telephone" codeName="phoneCode" numberName="phoneNumber"
                           form={form} onChange={set} />
+              <label>E-mail (for the patient's PIN code)
+                <input name="email" type="email" maxLength={120} value={form.email || ""} onChange={handleChange} />
+              </label>
+              {form.dateOfBirth && ageFromDob(form.dateOfBirth) < 18 && (
+                <label>Parent / guardian (also a patient)
+                  <select name="guardianPatientId" value={form.guardianPatientId || ""} onChange={handleChange}>
+                    <option value="">Not recorded</option>
+                    {list.filter((p) => p.id !== editingId && ageFromDob(p.dateOfBirth) >= 18).map((p) => <option key={p.id} value={p.id}>{p.name} (room {p.room || "-"})</option>)}
+                  </select>
+                </label>
+              )}
               <label>Emergency contact
                 <input name="emergencyContact" value={form.emergencyContact} onChange={handleChange} />
               </label>
-              {hotelStay && (
-                <p className="pt-hotel-note wide" role="note">
-                  Checked in by the hotel: patient type, hotel, room and stay dates come from the reception and change
-                  here automatically when the hotel changes them.
-                </p>
-              )}
               <label>Patient type<Req />
-                <select name="patientType" required value={form.patientType} onChange={handleChange} disabled={hotelStay}>
+                <select name="patientType" required value={form.patientType} onChange={handleChange}>
                   {PATIENT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
               <label>Stay place name
                 <input name="placeOfStay" list={nonGuest ? undefined : "pt-places"}
                        placeholder={nonGuest ? "Hotel, apartment or villa nearby" : "Hotel or staff housing"}
-                       value={form.placeOfStay} onChange={handleChange} readOnly={hotelStay}
+                       value={form.placeOfStay} onChange={handleChange}
                        aria-invalid={missing.includes("Stay place name or current address")} />
               </label>
               {!nonGuest && (
                 <label>Room number{form.placeOfStay.trim() && <Req />}
-                  <input name="room" value={form.room} onChange={handleChange} required={Boolean(form.placeOfStay.trim())} readOnly={hotelStay}
+                  <input name="room" value={form.room} onChange={handleChange} required={Boolean(form.placeOfStay.trim())}
                          aria-invalid={missing.includes("Room number")} />
                 </label>
               )}
               <label>Date of arrival
-                <input name="arrivalDate" type="date" value={form.arrivalDate} onChange={handleChange} readOnly={hotelStay} />
+                <input name="arrivalDate" type="date" value={form.arrivalDate} onChange={handleChange} />
               </label>
               <label>Date of departure
                 <input name="departureDate" type="date" min={form.arrivalDate || undefined}
-                       value={form.departureDate} onChange={handleChange} readOnly={hotelStay} />
+                       value={form.departureDate} onChange={handleChange} />
               </label>
               <label>Travel company
                 <input name="travelCompany" list="pt-companies" value={form.travelCompany} onChange={handleChange} />
@@ -632,7 +632,7 @@ function Patients() {
           </header>
 
           <div className="sched-toggle pt-stay-filter" role="group" aria-label="Show patients">
-            {[["all", "All"], ["in-hotel", "In the hotel"], ["checked-out", "Checked out"]].map(([key, label]) => (
+            {[["all", "All"], ["here", "Still here"], ["left", "Left"]].map(([key, label]) => (
               <button key={key} type="button" aria-pressed={stayFilter === key} className={stayFilter === key ? "is-on" : ""}
                       onClick={() => setStayFilter(key)}>{label}</button>
             ))}
@@ -658,7 +658,7 @@ function Patients() {
                     <strong>{p.name}</strong>
                     <span>Room {p.room} · {p.nationality}</span>
                   </span>
-                  {stayOf(p) === "checked-out" && <span className="badge badge-muted pt-left">Checked out</span>}
+                  {stayOf(p) === "left" && <span className="badge badge-muted pt-left">Left</span>}
                   {hasAllergy(p.allergies) && <span className="pt-dot" title="Has allergies" />}
                 </button>
               </li>
@@ -706,9 +706,8 @@ function Patients() {
                 </div>
               )}
 
-              {/* Room check-in / check-out for guests, phone account for staff (doctor's feedback) */}
+              {/* Which portal login opens this record, and the clinic's PIN code */}
               <PortalAccess patient={selected} />
-              <StayHistory stays={stays.filter((st) => String(st.patientId) === String(selected.id))} />
 
               <h4 className="pt-sub">Personal information</h4>
               <div className="pt-grid">
@@ -718,6 +717,8 @@ function Patients() {
                 <Field label="Nationality" value={selected.nationality} />
                 <Field label="Passport / ID" value={selected.passport || (selected.noPassportReason ? `None – ${selected.noPassportReason}` : "")} />
                 <Field label="Phone" value={selected.phone} />
+                <Field label="E-mail" value={selected.email} />
+                {selected.guardianPatientId && <Field label="Parent / guardian" value={list.find((p) => String(p.id) === String(selected.guardianPatientId))?.name} />}
                 <Field label="Emergency contact" value={selected.emergencyContact} wide />
               </div>
 
@@ -791,6 +792,7 @@ function Patients() {
                         <th>Classification</th>
                         <th>Prescriptions</th>
                         <th>Status</th>
+                        {isDoctor() && <th aria-label="Actions" />}
                       </tr>
                     </thead>
                     <tbody>
@@ -803,11 +805,17 @@ function Patients() {
                           <td>
                             {(v.prescriptions || []).length === 0
                               ? "-"
-                              : v.prescriptions.map((rx) => `${rx.name} × ${rx.quantity}`).join(", ")}
+                              : v.prescriptions.map((rx) => (rx.quantity ? `${rx.name} × ${rx.quantity}` : rx.name)).join(", ")}
                           </td>
                           <td>
                             <span className={`badge badge-${visitBadge[v.status] || "muted"}`}>{v.status}</span>
                           </td>
+                          {isDoctor() && (
+                            <td className="pt-visit-actions">
+                              <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/encounter?patient=${selected.id}&visit=${v.id}`)}>Correct</button>
+                              <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/encounter?patient=${selected.id}&visit=${v.id}&document=1`)}>Prescription</button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>

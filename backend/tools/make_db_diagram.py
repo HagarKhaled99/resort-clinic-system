@@ -1,5 +1,5 @@
 # Run from the project root: python backend/tools/make_db_diagram.py docs/database-diagram.drawio preview.svg
-"""Generates docs/database-diagram.drawio (and an SVG preview) for the GuestCare database (Flyway V1–V13)."""
+"""Generates docs/database-diagram.drawio (and an SVG preview) for the GuestCare database (Flyway V1–V44, V950, V952)."""
 import sys
 from xml.sax.saxutils import escape
 
@@ -13,6 +13,8 @@ GROUPS = {
     'clinical': ('#d5e8d4', '#82b366'),
     'pharmacy': ('#fff2cc', '#d6b656'),
     'alerts':   ('#f8cecc', '#b85450'),
+    'hotel':    ('#ffe6cc', '#d79b00'),
+    'support':  ('#e1d5e7', '#9673a6'),
 }
 
 # table: (title, java class, group, x, y, [columns])  – "PK " / "FK " prefixes mark keys
@@ -20,36 +22,59 @@ T = {
  'users': ('users', 'User', 'people', 40, 60, [
     'PK id : BIGINT', 'full_name : VARCHAR(100)', 'username : VARCHAR(50) UNIQUE', 'password_hash : VARCHAR(100)',
     'role : DOCTOR | NURSE | PATIENT | HOTEL', 'phone_number : VARCHAR(30)  (employee login)',
-    'FK patient_id : BIGINT  (guest in the room now)', 'active : BOOLEAN', 'check_out_date : DATE',
+    'hotel_code : VARCHAR(5)  (reception)', 'active : BOOLEAN', 'check_out_date : DATE',
     'must_change_password : BOOLEAN', 'created_at : TIMESTAMP']),
  'password_reset_requests': ('password_reset_requests', 'PasswordResetRequest', 'people', 460, 60, [
     'PK id : BIGINT', 'FK user_id : BIGINT', 'status : PENDING | DONE', 'requested_at : TIMESTAMP',
     'FK resolved_by : BIGINT  (staff user)', 'resolved_at : TIMESTAMP']),
  'patients': ('patients', 'Patient', 'people', 880, 60, [
     'PK id : BIGINT', 'full_name : VARCHAR(100)', 'date_of_birth : DATE', 'sex : FEMALE | MALE', 'nationality : VARCHAR(60)',
-    'phone : VARCHAR(30)', 'address : VARCHAR(200)', 'patient_type : GUEST | STAFF', 'place_of_stay : VARCHAR(100)',
-    'room : VARCHAR(20)', 'allergies : VARCHAR(500)', 'chronic_diseases : VARCHAR(500)', 'current_medicines : VARCHAR(500)',
-    'language : en | ar | de | it | ru | pl', 'arrival_date : DATE  (latest stay)', 'departure_date : DATE  (latest stay)',
+    'phone : VARCHAR(30)', 'address : VARCHAR(200)', 'patient_type : GUEST | STAFF | NON_GUEST', 'place_of_stay : VARCHAR(100)',
+    'room : VARCHAR(20)', 'allergies : VARCHAR(500)', 'allergy_status', 'chronic_diseases : VARCHAR(500)', 'current_medicines : VARCHAR(500)',
+    'language : en | ar | de | it | ru | pl', 'passport_number | no_passport_reason', 'email : VARCHAR(120)',
+    'FK guardian_patient_id : BIGINT', 'portal_pin_hash, pin_code_hash (+ expiry)',
     'created_at : TIMESTAMP']),
- 'guest_stays': ('guest_stays', 'GuestStay', 'people', 1300, 60, [
-    'PK id : BIGINT', 'FK patient_id : BIGINT', 'FK room_account_id : BIGINT', 'room : VARCHAR(10)  e.g. SR-214',
-    'hotel : VARCHAR(60)', 'arrival_date : DATE', 'planned_departure : DATE', 'checked_in_at : TIMESTAMP',
+ 'patient_stays': ('patient_stays', 'PatientStay', 'people', 1300, 60, [
+    'PK id : BIGINT', 'guest_ref : VARCHAR(40) UNIQUE  (random)', 'FK patient_id : BIGINT', 'room, hotel', 'arrival_date : DATE  (registration)',
+    'planned_departure : DATE', 'ended_at : TIMESTAMP']),
+ 'employees': ('hotel.employees', 'HotelEmployee', 'hotel', 1720, 470, [
+    'PK user_id : BIGINT  (users)', 'full_name, date_of_birth, sex, nationality', 'phone, address, language', 'passport_number | no_passport_reason',
+    'housing, room']),
+ 'encounter_items': ('encounter_items', 'EncounterItem', 'clinical', 1720, 700, [
+    'PK id : BIGINT', 'FK encounter_id : BIGINT', 'kind : MAIN_COMPLAINT | DIAGNOSIS |', '        SUSPECTED_DIAGNOSIS | TREATMENT |',
+    '        INSTRUCTION | INVESTIGATION', 'label : VARCHAR(300)', 'category : LAB_BLOOD | … | MRI | OTHER', 'position : INTEGER']),
+ 'encounter_history': ('encounter_history', '(JDBC)', 'clinical', 1720, 940, [
+    'PK id : BIGINT', 'FK encounter_id : BIGINT', 'revision : INTEGER', 'snapshot : TEXT  (visit before the correction)', 'changed_by, changed_at']),
+ 'issued_prescriptions': ('issued_prescriptions', '(JDBC)', 'clinical', 880, 1200, [
+    'PK id : BIGINT', 'document_number : VARCHAR(30)', 'FK encounter_id : BIGINT', 'FK patient_id : BIGINT', 'revision, visit_revision : INTEGER',
+    'status : FINAL | SUPERSEDED', 'content : TEXT (JSON, for the patient)', 'safety_review : TEXT  (clinic only)', 'issued_at, sent_at, times_sent, viewed_at']),
+ 'clinical_options': ('clinical_options', '(JDBC)', 'support', 1300, 1250, [
+    'PK id : BIGINT', 'category, label', 'label_key  UNIQUE with category']),
+ 'dss_suggestion_decisions': ('dss_suggestion_decisions', '(JDBC)', 'support', 1720, 1120, [
+    'PK id : BIGINT', 'FK encounter_id : BIGINT', 'rule_code, rule_version', 'decision : ACCEPTED | EDITED | REJECTED', 'final_label, reason']),
+ 'drug_catalog': ('drug_catalog', '(JDBC)', 'support', 460, 1290, [
+    'PK name_key : VARCHAR(200)', 'status : FOUND | NOT_FOUND', 'rxcui, name, ingredients, classes (ATC)', 'retrieved_on, source_version']),
+ 'medical_updates': ('medical_updates (+ _sources)', '(JDBC)', 'support', 1720, 1310, [
+    'PK id : BIGINT', 'content_type, title, url UNIQUE', 'published_on, source_name, specialty']),
+ 'guest_stays': ('hotel.guest_stays', 'GuestStay', 'hotel', 1720, 60, [
+    'PK id : BIGINT', 'guest_ref : VARCHAR(40) UNIQUE  (random)', 'FK room_account_id : BIGINT', 'FK guardian_stay_id : BIGINT',
+    'full_name, date_of_birth, sex, nationality', 'phone, email, address, language', 'passport_number | no_passport_reason', 'main_guest : BOOLEAN',
+    'room : VARCHAR(10)  e.g. SR-214', 'hotel : VARCHAR(60)', 'arrival_date : DATE', 'planned_departure : DATE', 'checked_in_at : TIMESTAMP',
     'checked_out_at : TIMESTAMP  (NULL = in the room)', 'check_out_type : HOTEL | EARLY | AUTOMATIC']),
  'emergency_alerts': ('emergency_alerts', 'EmergencyAlert', 'alerts', 40, 560, [
     'PK id : BIGINT', 'type : VARCHAR(60)', 'location : VARCHAR(150)', 'description : VARCHAR(500)', 'phone : VARCHAR(30)',
     'photo : image data URL (optional)', 'FK reported_by : BIGINT  (NULL = guest, no login)', 'reporter_name : VARCHAR(100)',
     'reporter_role : DOCTOR | NURSE | PATIENT | GUEST', 'reporter_patient_id : BIGINT', 'status : PENDING_REVIEW | DECLINED |',
-    '        SENT | ACKNOWLEDGED | ON_THE_WAY | COMPLETED', 'nurse_advice : VARCHAR(500)', 'FK reviewed_by : BIGINT',
-    'reviewed_at : TIMESTAMP', 'created_at : TIMESTAMP', 'acknowledged_at / on_the_way_at / completed_at',
+    '        SENT | ACKNOWLEDGED | ON_THE_WAY | COMPLETED', 'doctor_advice : VARCHAR(500)', 'FK declined_by : BIGINT',
+    'latitude, longitude, location_accuracy', 'location_address, location_source', 'tracking_key : VARCHAR(40) UNIQUE', 'created_at : TIMESTAMP', 'acknowledged_at / on_the_way_at / completed_at',
     'FK last_updated_by : BIGINT']),
  'intake_forms': ('intake_forms', 'IntakeForm', 'clinical', 460, 560, [
     'PK id : BIGINT', 'FK patient_id : BIGINT', 'language : VARCHAR(5)', 'answers : TEXT (JSON)', 'signed_date : DATE',
     'FK entered_by : BIGINT  (nurse)', 'created_at : TIMESTAMP']),
  'encounters': ('encounters', 'Encounter', 'clinical', 880, 560, [
     'PK id : BIGINT', 'FK patient_id : BIGINT', 'FK doctor_id : BIGINT', 'FK classification_id : BIGINT',
-    'FK follow_up_id : BIGINT  (visit that completes it)', 'visit_datetime : TIMESTAMP', 'complaint : VARCHAR(500)',
-    'history / examination : VARCHAR(1000)', 'diagnosis : VARCHAR(200)', 'diagnosis_status : PROVISIONAL | CONFIRMED',
-    'treatment / instructions / notes']),
+    'FK follow_up_id : BIGINT  (visit that completes it)', 'visit_datetime : TIMESTAMP', 'complaint, diagnosis, treatment  (joined lists)',
+    'history / examination', 'revision : INTEGER', 'instructions / notes']),
  'follow_ups': ('follow_ups', 'FollowUp', 'clinical', 1300, 560, [
     'PK id : BIGINT', 'FK patient_id : BIGINT', 'FK encounter_id : BIGINT  (visit that planned it)',
     'source : ENCOUNTER | STAFF | PATIENT_BOOKING', 'appointment_date : DATE', 'appointment_time : TIME',
@@ -60,9 +85,9 @@ T = {
  'vital_signs': ('vital_signs', 'VitalSigns', 'clinical', 1300, 1040, [
     'PK id : BIGINT', 'FK encounter_id : BIGINT UNIQUE  (1 : 1)', 'temperature : DECIMAL(4,1)', 'systolic / diastolic : INTEGER',
     'pulse / respiratory_rate / spo2 : INTEGER', 'weight : DECIMAL(5,1)']),
- 'prescriptions': ('prescriptions', 'Prescription', 'clinical', 880, 900, [
-    'PK id : BIGINT', 'FK encounter_id : BIGINT', 'FK medication_id : BIGINT', 'quantity : INTEGER > 0', 'dose : VARCHAR(60)',
-    'frequency : VARCHAR(60)', 'duration_days : INTEGER']),
+ 'prescriptions': ('prescriptions', 'Prescription', 'clinical', 880, 870, [
+    'PK id : BIGINT', 'FK encounter_id : BIGINT', 'FK medication_id : BIGINT  (stock medicine or NULL)', 'source : CLINIC | CATALOG | MANUAL',
+    'medicine_name, active_ingredients, strength', 'dispensed : BOOLEAN  (takes stock)', 'quantity, dose, frequency, duration_days', 'route, instructions, rxcui']),
  'stock_movements': ('stock_movements', 'StockMovement', 'pharmacy', 40, 1060, [
     'PK id : BIGINT', 'FK batch_id : BIGINT', 'type : RECEIVED | DISPENSED | ADJUSTED', 'quantity : INTEGER  (+ in / − out)',
     'FK user_id : BIGINT', 'FK prescription_id : BIGINT', 'note : VARCHAR(200)', 'created_at : TIMESTAMP']),
@@ -75,13 +100,20 @@ T = {
 
 # (from table, FK column prefix, to table, label, cardinality at the target, dashed)
 REL = [
-    ('users', 'FK patient_id', 'patients', 'login of', 'one0', False),
+    ('patients', 'FK guardian_patient_id', 'patients', 'child of', 'one0', False),
+    ('patient_stays', 'guest_ref', 'guest_stays', 'reference only (no FK)', 'one0', True),
+    ('employees', 'PK user_id', 'users', 'login', 'one', False),
+    ('encounter_items', 'FK encounter_id', 'encounters', 'part of', 'one', False),
+    ('encounter_history', 'FK encounter_id', 'encounters', 'earlier version', 'one', False),
+    ('issued_prescriptions', 'FK encounter_id', 'encounters', 'document of', 'one', False),
+    ('issued_prescriptions', 'FK patient_id', 'patients', 'for', 'one', False),
+    ('dss_suggestion_decisions', 'FK encounter_id', 'encounters', 'decided at', 'one', False),
     ('password_reset_requests', 'FK user_id', 'users', 'for', 'one', False),
     ('password_reset_requests', 'FK resolved_by', 'users', 'resolved by', 'one0', False),
-    ('guest_stays', 'FK patient_id', 'patients', 'stay of', 'one', False),
+    ('patient_stays', 'FK patient_id', 'patients', 'stay of', 'one', False),
     ('guest_stays', 'FK room_account_id', 'users', 'room login', 'one0', False),
     ('emergency_alerts', 'FK reported_by', 'users', 'reported by', 'one0', False),
-    ('emergency_alerts', 'FK reviewed_by', 'users', 'reviewed by (nurse)', 'one0', False),
+    ('emergency_alerts', 'FK declined_by', 'users', 'answered by (doctor)', 'one0', False),
     ('emergency_alerts', 'reporter_patient_id', 'patients', 'reporter (no FK)', 'one0', True),
     ('intake_forms', 'FK patient_id', 'patients', 'form of', 'one', False),
     ('intake_forms', 'FK entered_by', 'users', 'entered by', 'one0', False),
@@ -94,7 +126,7 @@ REL = [
     ('follow_ups', 'FK rebooked_as', 'follow_ups', 'rebooked as', 'one0', False),
     ('vital_signs', 'FK encounter_id', 'encounters', 'measured at (1:1)', 'one', False),
     ('prescriptions', 'FK encounter_id', 'encounters', 'given at', 'one', False),
-    ('prescriptions', 'FK medication_id', 'medications', 'medicine', 'one', False),
+    ('prescriptions', 'FK medication_id', 'medications', 'medicine', 'one0', False),
     ('medication_batches', 'FK medication_id', 'medications', 'batch of', 'one', False),
     ('stock_movements', 'FK batch_id', 'medication_batches', 'moves', 'one', False),
     ('stock_movements', 'FK prescription_id', 'prescriptions', 'dispensed for', 'one0', False),
@@ -146,23 +178,22 @@ for n, (src, col, dst, label, card, dashed) in enumerate(REL):
     svg.append(f'<line x1="{sx + W / 2}" y1="{sy}" x2="{tx + W / 2}" y2="{ty + 20}" stroke="#999" stroke-width="0.6"/>')
 
 # title + legend
-legend = ('<b>GuestCare – database (PostgreSQL / H2, Flyway V1–V13)</b><br>'
-          'Blue = people &amp; logins · Green = clinical record · Yellow = pharmacy · Red = emergencies<br>'
+legend = ('<b>GuestCare – database (PostgreSQL / H2, Flyway V1–V44, V950, V952): main tables</b><br>'
+          'Blue = people &amp; logins · Green = clinical record · Yellow = pharmacy · Red = emergencies · Orange = schema hotel · Purple = decision support and lists<br>'
           'PK = primary key · <font color="#1a5fb4">FK = foreign key</font> · crow\'s foot = "many" · '
           '|| = exactly one · o| = zero or one<br>'
-          'Check-out never deletes: the stay is closed in <b>guest_stays</b> (checked_out_at, check_out_type); '
-          'the patient and every visit stay.')
+          'Hotel and clinic are linked only by the random <b>guest_ref</b>. Check-out never deletes: the stay is closed in <b>hotel.guest_stays</b>; the patient and every visit stay.')
 cells.append(f'<mxCell id="legend" value="{escape(legend, {chr(34): "&quot;"})}" style="text;html=1;align=left;verticalAlign=top;'
              f'whiteSpace=wrap;fontSize=13;spacing=8;rounded=1;fillColor=#f5f5f5;strokeColor=#999;" vertex="1" parent="1">'
              f'<mxGeometry x="40" y="-60" width="1590" height="96" as="geometry"/></mxCell>')
 
 xml = ('<mxfile host="app.diagrams.net"><diagram id="guestcare-db" name="Database">'
        '<mxGraphModel dx="1600" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" '
-       'page="1" pageScale="1" pageWidth="1700" pageHeight="1400" math="0" shadow="0"><root>'
+       'page="1" pageScale="1" pageWidth="2100" pageHeight="1400" math="0" shadow="0"><root>'
        '<mxCell id="0"/><mxCell id="1" parent="0"/>' + ''.join(cells) + '</root></mxGraphModel></diagram></mxfile>')
 open(OUT_DRAWIO, 'w', encoding='utf8').write(xml)
 open(OUT_SVG, 'w', encoding='utf8').write(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -70 1700 1400" width="1700" height="1400" '
-    'font-family="Helvetica, Arial, sans-serif"><rect x="0" y="-70" width="1700" height="1400" fill="#fff"/>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -70 2100 1580" width="2100" height="1580" '
+    'font-family="Helvetica, Arial, sans-serif"><rect x="0" y="-70" width="2100" height="1580" fill="#fff"/>'
     + ''.join(svg) + '</svg>')
 print('tables', len(T), 'relations', len(REL))

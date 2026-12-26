@@ -1,4 +1,72 @@
-# GuestCare – Final QA Report (17 December 2026)
+# GuestCare – QA Report
+
+- [Round of 26 December 2026](#round-of-26-december-2026-doctors-feedback): the doctor's second feedback, branch `feature/doctor-feedback`
+- [Round of 17 December 2026](#final-qa-report-17-december-2026): the earlier version. Where hotel, PIN or prescriptions differ, the newer round is right.
+
+# Round of 26 December 2026 (doctor's feedback)
+
+Made-up patients only. Nothing was committed, pushed or deployed, and the shared Neon database was not touched.
+
+## Automated tests
+
+| Check | Result |
+|---|---|
+| Backend, full suite (JUnit, H2) | **302 of 302 passed** (54 classes) |
+| Frontend, full suite (Jest) | **361 of 361 passed** (56 suites) |
+| Strict production build (`CI=true`) | **compiles** |
+
+Before the change: backend 274, frontend 332. Twenty-four backend tests of the old room and hotel-statistics code were replaced, because that behaviour was removed on purpose.
+
+## Database upgrade (PostgreSQL 17, local copy)
+
+| Check | Result |
+|---|---|
+| Database built from `main` with demo data, then upgraded | The new migrations ran and the app started. Counts before and after are the same: 22 patients, 26 visits, 31 prescriptions, 13 follow-ups, 9 intake forms, 4 emergencies, 39 hotel stays, 35 users, stock 1210 |
+| Empty database | All migrations ran and the app started |
+
+## Checked by hand in the browser
+
+Production build in headless Chrome against the local PostgreSQL backend.
+
+| # | Area of the specification | Automated | Browser | Status |
+|---|---|---|---|---|
+| 1 | Several complaints, diagnoses, treatments | yes | saved and shown again | PASS |
+| 2 | "Other" values, no duplicates | yes | other spelling gave no second entry | PASS |
+| 3 | Clinic and outside medicines | yes | ibuprofen (outside) and paracetamol (clinic) in one visit | PASS |
+| 4 | Typed medicine names | yes | "Amoxicillin 500 mg" typed | PASS |
+| 5 | Allergy conflict with a typed medicine | yes | penicillin allergy: critical warning beside the medicine and in the panel | PASS |
+| 6 | Unknown medicine, incomplete check | yes | – | PASS (automated) |
+| 7 | Safety check updates by itself | yes | after adding and removing a medicine | PASS |
+| 8 | Suspected diagnoses, approved investigations | yes | ankle injury: fracture and X-ray suggested with reason, marked "not approved" | PASS |
+| 8a | New rules, doctor's own words (Arabic, spelling), emergencies first | yes | "صداع وتيبس في الرقبة، flank pain and vomitting" with fever: meningitis first, then kidney infection with urine culture; one test requested; 390 px without overflow | PASS |
+| 8b | Product labels of outside medicines (openFDA) | yes, without internet | live request to the local app: sildenafil + nitroglycerin, sertraline + warfarin, isotretinoin in pregnancy; warnings with the quoted sentence | PASS (API, not clicked in the browser) |
+| 9 | Prescription: issue, print, download, send, history | yes | issued, PDF viewed, sent twice = one document, opened in the portal. The printer dialog and a corrected revision were not clicked through | PARTIAL |
+| 10 | Stock, no double deduction | yes | 230 → 224 for 6 tablets, unchanged after issuing and sending twice | PASS |
+| 11 | Hotel and clinic separated | yes | hotel account: 8 clinic addresses gave 403 | PASS for pages, API and code; see limits for the database user |
+| 12 | Only name and room number | yes | nurse's room search shows name and room only | PASS |
+| 13 | Unauthorised access | yes | patient login without PIN refused; patient and nurse refused on doctor and hotel addresses | PASS |
+| 14 | Portal identity and privacy | yes | verification code + new PIN, PIN login, registration | PASS, but no real e-mail was sent |
+| 15 | Emergency position, written place | yes | position, map, address, confirm, send; doctor and nurse see it. Refused permission: automated only | PASS |
+| 16 | Medical Updates | yes | real entries loaded from the sources; a source that fails: automated only | PASS |
+| 17 | Layouts | – | 10 staff pages and the portal at 390 px: no sideways scrolling. No real phone, no tablet size | PARTIAL |
+
+## Found and fixed in this round
+
+- The prescription was cut off at the right edge on a phone. It now uses one column there; the A4 PDF is unchanged.
+- "Forgot password" said that a code was sent even when the mail service had refused the e-mail. It now says that the e-mail could not be sent.
+- PubMed articles with a future print date were shown first; the date of entry is used now.
+- The medicine search listed packs before simple medicines.
+- The login page still promised statistics about the clinic to the hotels.
+
+## Limits
+
+- **E-mail:** the test server has no Brevo key. Sending was tested with a stand-in, and the refused case also in the browser. A real e-mail must be tested on the live site after the Brevo setting is changed ([DEPLOYMENT.md](DEPLOYMENT.md)).
+- **Database user:** one user for both schemas ([DATABASE.md](DATABASE.md)).
+- **Clinical rules:** none is approved by a physician. They run only in the demo.
+- **Medicines outside the stock** always need the doctor's own review.
+- **Not checked:** real phones, screen readers, Arabic text in the PDF.
+
+# Final QA Report (17 December 2026)
 
 Environment: separate local backend (H2 file database, synthetic demo data, `DSS_DEMO_MODE=true`) on port 8081
 and the production build of the frontend in headless Chrome 159. No real patient data, no real SMS, nothing
@@ -49,7 +117,7 @@ Automated suites (final run, 18 December): backend **254/254**, frontend **333/3
 | 52 | PASS | Inspection | No `console.log` or `debugger`, no TODO/FIXME, no `System.out`/`printStackTrace`; every non-test source file is used; secrets, `build/` and `.env.local` are git-ignored. Two findings are listed under limitations |
 
 ## Fixed in this round
-- **Duplicate-guest check at check-in** ([RoomGuestService.java](../backend/src/main/java/com/resortclinic/backend/stay/RoomGuestService.java)): same name and birth date now count as the same person only when at least one of them has no passport. Two different verified passports mean two people. Test: `PassportTests.namesakesWithDifferentPassportsCanStayAtTheSameTime`.
+- **Duplicate-guest check at check-in** (`RoomGuestService`, since replaced): same name and birth date now count as the same person only when at least one of them has no passport. Two different verified passports mean two people. Test: `PassportTests.namesakesWithDifferentPassportsCanStayAtTheSameTime`.
 
 Fixed earlier (still verified): staff login lockout (V33), demo allergy status (V911), double-submit guard (V32),
 the automatic decision-support check before saving, and the Sila side panel.

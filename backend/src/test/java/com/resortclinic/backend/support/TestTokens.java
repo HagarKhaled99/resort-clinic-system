@@ -26,6 +26,9 @@ public class TestTokens {
     @Autowired(required = false)
     private com.resortclinic.backend.user.UserRepository users;
 
+    @Autowired(required = false)
+    private com.resortclinic.backend.portal.PatientStayRepository links;
+
     public String doctor() {
         return bearer("doctor", "Dr. Mena", Role.DOCTOR);
     }
@@ -44,5 +47,32 @@ public class TestTokens {
         // the real account when it exists: a token carries a fingerprint of the account's current password
         User user = users == null ? null : users.findByUsername(username).orElse(null);
         return "Bearer " + tokenService.createToken(user != null ? user : new User(fullName, username, "-", role));
+    }
+
+    /**
+     * A resort employee's portal login, already registered at the clinic as this patient (Authorization header).
+     * One person behind the login, so writing (booking, intake form) needs no PIN.
+     */
+    public String employee(String name, String username, Long patientId) {
+        User account = users.saveAndFlush(User.employeeAccount(name, username, "-"));
+        links.saveAndFlush(new com.resortclinic.backend.portal.PatientStay("EMP-" + account.getId(), patientId, null, "Staff housing", null));
+        return bearer(username, name, Role.PATIENT);
+    }
+
+    @Autowired(required = false)
+    private com.resortclinic.backend.portal.PortalIdentityService identityService;
+    @Autowired(required = false)
+    private com.resortclinic.backend.patient.PatientRepository patients;
+    @Autowired(required = false)
+    private org.springframework.security.crypto.password.PasswordEncoder passwords;
+
+    /** The X-Identity-Token of a login made with {@link #employee}: the person has set a PIN and entered it. */
+    public String identityOf(String username) {
+        User account = users.findByUsername(username).orElseThrow();
+        String ref = "EMP-" + account.getId();
+        var patient = patients.findById(links.findByGuestRef(ref).orElseThrow().getPatientId()).orElseThrow();
+        patient.setPortalPinHash(passwords.encode("2468"));
+        patients.saveAndFlush(patient);
+        return identityService.verify(account, ref, "2468").token();
     }
 }

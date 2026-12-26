@@ -2,14 +2,58 @@
 
 The diagram is in [database-diagram.drawio](database-diagram.drawio). Open it in <https://app.diagrams.net> (File → Open from → Device) or in the draw.io app / the VS Code "Draw.io Integration" extension.
 
-The tables are made by the Flyway migrations in `backend/src/main/resources/db/migration` (V1–V22 and V905.1). The demo data comes from `db/demo` (V900–V906; **V906 replaces all older demo data** – see below). A plain-language guide with every table is in [GuestCare-Database-Guide.pdf](GuestCare-Database-Guide.pdf). Each table has a Java class (`@Entity`) with the name shown under the table name in the diagram.
+The tables are made by the Flyway migrations in `backend/src/main/resources/db/migration` (V1–V44, V905.1, V950 and V952). The demo data comes from `db/demo` (V900–V906; **V906 replaces all older demo data** – see below). A plain-language guide with every table is in [GuestCare-Database-Guide.pdf](GuestCare-Database-Guide.pdf). Each table has a Java class (`@Entity`) with the name shown under the table name in the diagram.
+
+## Two schemas: hotel and clinic (V950, 26 December 2026)
+
+| Schema | Tables | Used by |
+|---|---|---|
+| `hotel` | `guest_stays` (guests, rooms, dates, passport, phone, e-mail), `employees` | packages `hotel` and `stay` |
+| `public` | every clinic table and the login accounts | clinic packages; `users`, `login_codes` and `password_reset_requests` are shared for signing in |
+
+- The clinic's own link is `patient_stays`: `guest_ref` (random, from the hotel) → `patient_id`, with room, hotel name and the clinic's own dates. A row appears when a person registers for care, never at check-in.
+- `users.patient_id` still exists but is empty and no longer used.
+- Older sections below describe how the tables were built up. Where they say `guest_stays.patient_id`, read `patient_stays`.
+
+**Known limit:** the application uses one database user for both schemas. To let the database enforce the border as well, the backend would need two connections with these users (not done yet; run by the database owner):
+
+```sql
+CREATE ROLE hotel_app  LOGIN PASSWORD '…';
+CREATE ROLE clinic_app LOGIN PASSWORD '…';
+GRANT USAGE ON SCHEMA hotel TO hotel_app;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA hotel TO hotel_app;
+GRANT USAGE ON SCHEMA public TO clinic_app, hotel_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_app;
+GRANT SELECT, INSERT, UPDATE ON users, login_codes, password_reset_requests TO hotel_app;
+-- clinic_app gets nothing in schema hotel, hotel_app nothing in the medical tables
+```
+
+### New tables and columns
+
+| Migration | What |
+|---|---|
+| V38 | `patient_stays`; `patients`: `email`, `guardian_patient_id`, PIN code (hash and expiry), wrong tries |
+| V39 | `emergency_alerts`: `latitude`, `longitude`, `location_accuracy`, `location_address`, `location_source`, `tracking_key` |
+| V40 | `encounter_items` (several complaints, diagnoses, suspected diagnoses, treatments, instructions, investigations), `encounter_history`, `clinical_options`, `dss_suggestion_decisions` |
+| V41 | `prescriptions`: `source` (CLINIC, CATALOG, MANUAL), `dispensed`, name, ingredients, strength, route, instructions; `issued_prescriptions`, `doctor_profiles`; clinic name and address in `clinic_settings` |
+| V42 | `drug_catalog`: names, ingredients and ATC classes from RxNav |
+| V43 | 13 suggestion rules in `dss_rules`, all PENDING |
+| V44 | `medical_updates`, `medical_update_sources` |
+| V45 | 29 more suggestion rules (SUG-14 to SUG-42), all PENDING; limits text of SUG-06 / SUG-08; emergencies marked |
+| V46 | `drug_label_texts` (openFDA label texts of medicines outside the stock); rules MED-15 and MED-16, PENDING |
+| V950 | schema `hotel`; copies every stay and employee, fills `patient_stays`, then removes the old `guest_stays` |
+| V952 | list entries for visits saved before V40; the text is taken over unchanged |
+| demo V951 | demo PIN code for the made-up patients |
+
+V950 and V952 have high numbers because they must run after the demo data (V900–V911), which still writes the old table.
 
 ## The four parts
 
 | Colour | Part | Tables |
 |---|---|---|
-| Blue | People and logins | `users`, `patients`, `guest_stays`, `password_reset_requests` |
-| Green | Clinical record | `encounters`, `vital_signs`, `prescriptions`, `classifications`, `follow_ups`, `intake_forms` |
+| Blue | People and logins | `users`, `patients`, `patient_stays`, `password_reset_requests`, `login_codes` |
+| Orange | Hotel (schema `hotel`) | `hotel.guest_stays`, `hotel.employees` |
+| Green | Clinical record | `encounters`, `vital_signs`, `prescriptions`, `classifications`, `follow_ups`, `intake_forms`, `encounter_items`, `encounter_history`, `issued_prescriptions` |
 | Yellow | Pharmacy | `medications`, `medication_batches`, `stock_movements` |
 | Red | Emergencies | `emergency_alerts` |
 
@@ -31,7 +75,7 @@ The tables are made by the Flyway migrations in `backend/src/main/resources/db/m
   - Room, hotel, arrival date, planned departure.
   - The person's details from the hotel: `full_name`, `date_of_birth`, `sex`, `nationality`, `phone`, `address`, `language`.
   - `main_guest`: the adult the room is booked for. `guardian_stay_id`: a child's parent in the same room.
-  - `patient_id`: NULL until this person uses the clinic.
+  - It has no link to a patient: that link is in the clinic's `patient_stays`.
   - When the guest was checked in and checked out, and how they left.
   - This is where checked-out guests are kept.
 - **password_reset_requests**: "Forgot password?" requests waiting for the doctor or the nurse.
@@ -55,34 +99,33 @@ The tables are made by the Flyway migrations in `backend/src/main/resources/db/m
 ```
 hotel check-in                       guest in the room                    hotel check-out (or night job)
 ──────────────                       ─────────────────                    ──────────────────────────────
-patients:     only known guests      a person who uses the clinic gets    patients: unchanged (kept for ever)
-              are linked             a record now (guest_stays.patient_id)
+patients:     nothing happens        a person registers for care:         patients: unchanged (kept for ever)
+                                     patients + patient_stays
 users (room): one shared login       visits, prescriptions, follow-ups    users (room): inactive, password cleared
 guest_stays:  one row per person,    are saved with patient_id            guest_stays: every row of the room closed:
               checked_out_at = NULL                                         checked_out_at = now
                                                                             check_out_type = HOTEL | EARLY | AUTOMATIC
 ```
 
-- **Checked-out guests** are the rows of `guest_stays` with `checked_out_at` set. They're shown in *Patient Records* (filter "Checked out", and the "Hotel stays" list on each record) and returned by `GET /api/stays?status=checked-out`. While a stay is open, the patient's type, hotel, room, arrival and departure belong to the hotel: `PUT /api/patients/{id}` keeps them, and the hotel's departure change (`/api/hotel/rooms/{roomId}/departure`) updates `patients.departure_date` and `guest_stays.planned_departure` at once.
+- **Checked-out guests** are the rows of `guest_stays` with `checked_out_at` set. Only the hotel sees them (`GET /api/stays?status=checked-out`). The clinic keeps its own dates in `patient_stays`; the departure is what the patient told the clinic.
 - **Why the patient row is not moved to another table:** visits, prescriptions, follow-ups and intake forms point to `patients.id`.
   - Moving the row would break those links.
   - A returning guest would also become two different people.
   - Instead, the record stays and every stay is added to `guest_stays`.
 - **Guests in a room now**: `guest_stays WHERE room_account_id = ? AND checked_out_at IS NULL` (main guest first).
-- **Clinic patients staying now**: the same with `patient_id IS NOT NULL` – what the doctor and nurse see.
-- **Every stay of one patient**: `guest_stays WHERE patient_id = ?`. A returning guest has several rows.
+- **Every stay of one patient, for the clinic**: `patient_stays WHERE patient_id = ?`. A returning guest has several rows.
 
-Example query: every checked-out guest with their visits during the stay:
+Example query: visits per clinic patient during a stay (clinic data only):
 
 ```sql
-SELECT p.full_name, s.room, s.arrival_date, s.checked_out_at, s.check_out_type, COUNT(e.id) AS visits
-FROM guest_stays s
+SELECT p.full_name, s.room, s.arrival_date, s.ended_at, COUNT(e.id) AS visits
+FROM patient_stays s
 JOIN patients p        ON p.id = s.patient_id
 LEFT JOIN encounters e ON e.patient_id = s.patient_id
-                      AND e.visit_datetime BETWEEN s.checked_in_at AND s.checked_out_at
-WHERE s.checked_out_at IS NOT NULL
-GROUP BY p.full_name, s.room, s.arrival_date, s.checked_out_at, s.check_out_type
-ORDER BY s.checked_out_at DESC;
+                      AND e.visit_datetime >= s.arrival_date
+                      AND (s.ended_at IS NULL OR e.visit_datetime <= s.ended_at)
+GROUP BY p.full_name, s.room, s.arrival_date, s.ended_at
+ORDER BY s.arrival_date DESC;
 ```
 
 ### Demo data follows the doctor's day (V902, Dec 2026)

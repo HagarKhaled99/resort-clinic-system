@@ -8,8 +8,8 @@ import OutbreakSignals from './OutbreakSignals';
 
 /**
  * Monthly statistics and printable report (owner: Marvey). Doctor only.
- * Backend on: the figures come from the database (GET /api/statistics/monthly) – the same report the hotels see
- * on their dashboard. Demo mode: calculated from the data in this browser with the same rules.
+ * Backend on: the figures come from the database (GET /api/statistics/monthly).
+ * Demo mode: calculated from the data in this browser with the same rules.
  */
 export default function Statistics() {
   const [month, setMonth] = useState(currentMonth());
@@ -36,12 +36,12 @@ export default function Statistics() {
       {stats === undefined && <p className="empty-note">Loading the figures from the database…</p>}
       {stats === null && <p className="form-error" role="alert">The figures could not be loaded from the database. Try again in a moment.</p>}
       {stats && <MonthlyReport stats={stats} />}
-      <RoomStats month={month} clinic />
+      <RoomStats month={month} />
       <OutbreakSignals />
 
       <p className="demo-note">
-        Calculated automatically from the saved visits, follow-ups and emergency reports in the clinic database –
-        the hotels' dashboard shows the same report. Percentage = cases in a group ÷ total cases × 100, rounded to one decimal.
+        Calculated automatically from the saved visits, follow-ups and emergency reports in the clinic database.
+        Percentage = cases in a group ÷ total cases × 100, rounded to one decimal.
       </p>
     </main>
   );

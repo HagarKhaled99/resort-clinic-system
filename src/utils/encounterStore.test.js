@@ -16,7 +16,8 @@ test('a visit from the database gets the page shape (date, time, vitals, prescri
   expect(encounterFromApi(fromDatabase)).toEqual(expect.objectContaining({
     id: 7, date: '2026-12-04', time: '10:15', diagnosisStatus: 'Confirmed',
     vitals: { temperature: '37.8', systolic: '120', diastolic: '80', pulse: '88', oxygenSaturation: '98' },
-    prescriptions: [{ medicationId: 6, name: 'Cetirizine 10mg', quantity: 10, dose: '10 mg', frequency: '1x daily', durationDays: 10 }],
+    prescriptions: [expect.objectContaining({ medicationId: 6, name: 'Cetirizine 10mg', quantity: 10, dose: '10 mg', frequency: '1x daily', durationDays: 10,
+      source: 'CLINIC', dispensed: true })],
     investigation: 'None', disposition: 'Home', plannedFollowUpId: 31,
   }));
 });

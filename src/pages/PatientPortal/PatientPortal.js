@@ -3,20 +3,22 @@ import { useNavigate, useParams } from 'react-router-dom';
 import MyIntakeForm from './MyIntakeForm';
 import HealthChat from './HealthChat';
 import IdentityGate from './IdentityGate';
+import PortalRegistration from './PortalRegistration';
 import { HEALTH_CHAT_TEXT } from './healthChatText';
 import { intakeTranslations } from '../../data/intakeTranslations';
 import { getCurrentUser } from '../../utils/auth';
 import { setActingPatient } from '../../utils/api';
-import { forgetIdentity, loadRoomGuests, needsIdentity, roomGuestsNow, startClinicFor } from '../../utils/roomGuests';
+import { forgetIdentity, loadRoomGuests, needsIdentity, roomGuestsNow } from '../../utils/roomGuests';
 import { getPatient } from '../../utils/patientStore';
 import { getFollowUpsForPatient, getMissedToRebook, displayStatus, syncFollowUps } from '../../utils/followUpStore';
+import { syncAll } from '../../utils/syncAll';
 import { todayISO } from '../../data/mockData';
 import BookAppointmentForm from '../FollowUps/BookAppointmentForm';
 import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
-import MyVisitReports from './MyVisitReports';
+import MyPrescriptions, { PRESCRIPTION_TEXT, useMyPrescriptions } from './MyPrescriptions';
 import BeachScene from '../Login/BeachScene';
-import { AlertIcon, CalendarIcon, ChatIcon, ChevronLeftIcon, ClockIcon, EncounterIcon, KeyIcon, UserIcon } from '../../components/Icons';
+import { AlertIcon, CalendarIcon, ChatIcon, ChevronLeftIcon, ClockIcon, EncounterIcon, KeyIcon, PillIcon, UserIcon } from '../../components/Icons';
 import { DATE_LOCALE, PORTAL_LANGUAGES, PORTAL_TEXT, savedLanguage, saveLanguage } from './portalText';
 import './PatientPortal.css';
 import useClinicData from '../../utils/useClinicData';
@@ -27,7 +29,7 @@ const statusBadge = {
 };
 
 /** Each screen of the portal has its own address, so the sidebar can open it: /portal/book, /portal/intake … */
-export const PORTAL_PATHS = { book: 'book', intake: 'intake', chat: 'health-questions', emergency: 'emergency' };
+export const PORTAL_PATHS = { book: 'book', intake: 'intake', chat: 'health-questions', emergency: 'emergency', prescriptions: 'prescriptions' };
 const SCREEN_OF = Object.fromEntries(Object.entries(PORTAL_PATHS).map(([screen, path]) => [path, screen]));
 
 const dateOf = (iso) => new Date(`${iso}T12:00:00`);
@@ -54,30 +56,34 @@ function LanguagePills({ lang, onChange, label }) {
  * TA comment 1: a patient can only book an appointment, report an emergency
  * and see their OWN appointments – never other patients or medical notes.
  *
- * A room login is shared by everybody in the room (user feedback, Dec 2026): a mother with her children, two parents and
- * a child… The portal shows them all ("In this room") and everything is done for the person chosen there – a parent
- * books, fills in the intake form or reports an emergency for the child. A guest becomes a clinic patient only when
- * they send something (startClinicFor); before that the clinic does not see them. Employees (phone login): one person.
+ * A room login is shared by everybody in the room: a mother with her children, two parents and a child… The portal shows them
+ * all ("In this room") and everything is done for the person chosen there. The hotel only opens the login; the person
+ * registers for care themselves (PortalRegistration) and their own clinic PIN opens their information (IdentityGate).
+ * An emergency report needs neither. Employees (phone login): one person, the same rules.
  */
 function PatientPortal() {
   const dataVersion = useClinicData(); // backend on: draw again when new data arrives from the database
   const user = getCurrentUser();
-  const [guests, setGuests] = useState(roomGuestsNow); // the people in the room (empty for an employee's phone login)
-  const [chosenStay, setChosenStay] = useState(null);
-  const reloadGuests = useCallback(() => {
-    if (!user?.roomId) return Promise.resolve();
-    return loadRoomGuests().then(setGuests).catch(() => {});
-  }, [user?.roomId]);
+  const [guests, setGuests] = useState(roomGuestsNow); // the people behind this login
+  const [chosenRef, setChosenRef] = useState(null);
+  const reloadGuests = useCallback(() => loadRoomGuests().then((list) => setGuests(Array.isArray(list) ? list : [])).catch(() => {}), []);
   useEffect(() => { reloadGuests(); }, [reloadGuests, dataVersion]);
-  const selected = guests.find((g) => g.stayId === chosenStay) || guests[0] || null;
+  const selected = guests.find((g) => g.ref === chosenRef) || guests[0] || null;
   // G2: reading needs the chosen person's own PIN (the backend enforces it); a parent's PIN also opens their children
-  const [identity, setIdentity] = useState(null); // { stayId, patientId, readable, expiresInMinutes }
-  const canRead = !needsIdentity() || !selected || Boolean(identity && (identity.stayId === selected.stayId
-    || (selected.patientId != null && identity.readable.includes(selected.patientId))));
+  const [identity, setIdentity] = useState(null); // { patientId, readable, expiresInMinutes }
+  const registered = selected?.patientId != null;
+  const canRead = registered && (!needsIdentity() || Boolean(identity?.readable.includes(selected.patientId)));
   const onVerified = (v) => {
     setIdentity(v);
-    syncFollowUps('patient');
+    syncAll('patient');
     reloadGuests();
+  };
+  const [codeSent, setCodeSent] = useState(null); // { ref, dateOfBirth }: registered just now, the code is in their e-mail
+  const onRegistered = ({ patientId: id, identity: mine, codeSent: sent }, dateOfBirth) => {
+    if (sent) setCodeSent({ ref: selected.ref, dateOfBirth });
+    else if (mine) setIdentity(mine);
+    else setIdentity((v) => v && { ...v, readable: [...v.readable, id] }); // a child: the parent's PIN opens it
+    reloadGuests().then(() => syncAll('patient'));
   };
   useEffect(() => { // the identity token lasts 30 minutes: ask again after that
     if (!identity) return undefined;
@@ -85,24 +91,19 @@ function PatientPortal() {
     return () => clearTimeout(timer);
   }, [identity]);
   useEffect(() => () => forgetIdentity(), []);
-  const patientId = selected ? selected.patientId : user?.patientId;
+  const patientId = selected?.patientId ?? null;
   const patient = getPatient(patientId);
   // the backend acts for the chosen person of the room (X-Patient-Id)
-  useEffect(() => {
-    if (user?.roomId) setActingPatient(selected?.patientId ?? null);
-  }, [user?.roomId, selected?.patientId]);
-  /** Sending something for the chosen person: from now on they are a clinic patient. */
-  const resolvePatientId = selected ? async () => {
-    const id = await startClinicFor(selected);
-    reloadGuests();
-    return id;
-  } : undefined;
+  setActingPatient(patientId); // before any request of this screen
+  useEffect(() => () => setActingPatient(null), []);
+  const [prescriptions, reloadPrescriptions] = useMyPrescriptions(patientId, canRead);
+  const newPrescriptions = prescriptions.filter((p) => p.isNew).length;
   const forWhom = guests.length > 1 && selected ? t => t.forPerson(selected.name) : () => '';
-  const guardianOf = (g) => g?.guardianName || guests.find((x) => x.mainGuest)?.name || '';
+  const guardianOf = (g) => guests.find((x) => x.patientId != null && x.patientId === g?.guardianPatientId)?.name || '';
   const [lang, setLang] = useState(savedLanguage);
   const navigate = useNavigate();
   const { '*': sub = '' } = useParams();
-  const screen = SCREEN_OF[sub.replace(/\/+$/, '')] || ''; // '' (home) | 'book' | 'intake' | 'emergency' | 'chat'
+  const screen = SCREEN_OF[sub.replace(/\/+$/, '')] || ''; // '' (home) | 'book' | 'intake' | 'emergency' | 'chat' | 'prescriptions'
   const [chat, setChat] = useState([]); // the health questions of this visit (not stored)
   const [rebook, setRebook] = useState(null); // the missed appointment booked again
   const [notice, setNotice] = useState('');
@@ -110,6 +111,7 @@ function PatientPortal() {
 
   const t = PORTAL_TEXT[lang] || PORTAL_TEXT.en;
   const ct = HEALTH_CHAT_TEXT[lang] || HEALTH_CHAT_TEXT.en;
+  const pt = PRESCRIPTION_TEXT[lang] || PRESCRIPTION_TEXT.en;
   const locale = DATE_LOCALE[lang] || 'en-GB';
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const longDate = (iso) => dateOf(iso).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -128,13 +130,13 @@ function PatientPortal() {
   };
 
   const today = todayISO();
-  const myAppointments = (patientId == null ? [] : getFollowUpsForPatient(patientId))
+  const myAppointments = (canRead ? getFollowUpsForPatient(patientId) : [])
     .filter((f) => f.date >= today || f.status === 'Requested')
     .filter((f) => f.status !== 'Missed');
-  const missed = patientId == null ? [] : getMissedToRebook(patientId);
+  const missed = canRead ? getMissedToRebook(patientId) : [];
   // The next confirmed visit – e.g. the follow-up the doctor planned at the first visit – shown big on the home screen
   const nextVisit = myAppointments.find((f) => f.status === 'Upcoming' && displayStatus(f) !== 'Overdue');
-  const firstName = (guests.find((g) => g.mainGuest)?.name || patient?.name || user?.name || '').split(' ')[0];
+  const firstName = (guests[0]?.name || user?.name || '').split(' ')[0];
 
   const open = (name, missedOne = null) => {
     setNotice('');
@@ -151,6 +153,49 @@ function PatientPortal() {
     </div>
   );
 
+  /** What must happen before this person's information may be used: register, or enter the PIN. null = nothing. */
+  const gate = !selected || canRead ? null : registered
+    ? <IdentityGate key={selected.ref} guest={selected} lang={lang} onVerified={onVerified} codeSent={codeSent?.ref === selected.ref ? codeSent : null} />
+    : <PortalRegistration key={selected.ref} guest={selected} lang={lang} onRegistered={onRegistered}
+                          canRegisterChild={needsIdentity() ? guests.some((g) => !g.child && identity?.readable.includes(g.patientId))
+                            : guests.some((g) => g.registered && !g.child)} />;
+
+  if (gate && ['book', 'intake', 'prescriptions'].includes(screen)) {
+    return (
+      <div className="portal portal-single" dir={dir} lang={lang}>
+        {header}
+        <section className="card portal-screen">
+          <header className="portal-screen-head">
+            <button type="button" className="portal-back" onClick={home} aria-label={t.back}><ChevronLeftIcon /></button>
+            <div>
+              <h2>{screen === 'book' ? t.book : screen === 'intake' ? (intakeTranslations[lang] || intakeTranslations.en).title : pt.title}</h2>
+              {forWhom(t) && <p>{forWhom(t)}</p>}
+            </div>
+          </header>
+          {gate}
+        </section>
+      </div>
+    );
+  }
+
+  if (screen === 'prescriptions') {
+    return (
+      <div className="portal portal-single" dir={dir} lang={lang}>
+        {header}
+        <section className="card portal-screen">
+          <header className="portal-screen-head">
+            <button type="button" className="portal-back" onClick={home} aria-label={t.back}><ChevronLeftIcon /></button>
+            <div>
+              <h2>{pt.title}</h2>
+              <p>{forWhom(t) || pt.hint}</p>
+            </div>
+          </header>
+          <MyPrescriptions key={patientId} prescriptions={prescriptions} onViewed={reloadPrescriptions} lang={lang} locale={locale} />
+        </section>
+      </div>
+    );
+  }
+
   if (screen === 'book') {
     return (
       <div className="portal portal-single" dir={dir} lang={lang}>
@@ -165,7 +210,6 @@ function PatientPortal() {
           </header>
           <BookAppointmentForm
             patientId={patientId}
-            resolvePatientId={resolvePatientId}
             rebook={rebook}
             text={t.booking}
             locale={locale}
@@ -191,10 +235,9 @@ function PatientPortal() {
               {forWhom(t) && <p>{forWhom(t)}</p>}
             </div>
           </header>
-          <MyIntakeForm key={`${lang}-${selected?.stayId ?? ''}`} patientId={patientId} guest={selected} lang={lang}
-                        resolvePatientId={resolvePatientId}
+          <MyIntakeForm key={`${lang}-${selected?.ref ?? ''}`} patientId={patientId} lang={lang}
                         note={selected?.child ? t.filledBy(guardianOf(selected), selected.name) : ''}
-                        defaultSex={(patient?.gender || selected?.gender || '').toLowerCase()} />
+                        defaultSex={(patient?.gender || '').toLowerCase()} />
         </section>
       </div>
     );
@@ -233,10 +276,10 @@ function PatientPortal() {
             </div>
           </header>
           <EmergencyReportForm
-            reporter={{ name: selected?.name || user?.name, role: 'patient', patientId }}
-            resolvePatientId={resolvePatientId}
+            reporter={{ name: selected?.name || user?.name, role: 'patient', patientId, guestRef: selected?.ref }}
             showPhone
             text={t.form}
+            lang={lang}
             submitLabel={t.sendToDoctor}
             onSent={() => setRefresh((n) => n + 1)}
           />
@@ -258,7 +301,7 @@ function PatientPortal() {
               {user?.roomId && (
                 <p className="portal-room">
                   <KeyIcon size={14} /> {t.room} <code>{user.roomId}</code>
-                  {patient?.placeOfStay && <span> · {patient.placeOfStay}</span>}
+                  {selected?.hotel && <span> · {selected.hotel}</span>}
                 </p>
               )}
               <h2>{t.hello(firstName)}</h2>
@@ -271,19 +314,25 @@ function PatientPortal() {
               <p className="portal-people-hint">{t.whoFor}</p>
               <div className="portal-people-list" role="group" aria-label={t.whoFor}>
                 {guests.map((g) => (
-                  <button key={g.stayId} type="button" aria-pressed={g === selected}
+                  <button key={g.ref} type="button" aria-pressed={g === selected}
                           className={`portal-person${g === selected ? ' is-on' : ''}${g.child ? ' is-child' : ''}`}
-                          onClick={() => { setChosenStay(g.stayId); setNotice(''); }}>
+                          onClick={() => { setChosenRef(g.ref); setNotice(''); }}>
                     <UserIcon size={18} />
                     <span>
                       <strong>{g.name}</strong>
-                      <small>{g.child ? t.withParent(guardianOf(g)) : g.dateOfBirth}</small>
+                      {g.child && guardianOf(g) && <small>{t.withParent(guardianOf(g))}</small>}
                     </span>
                     {g.child && <span className="badge badge-info">{t.child}</span>}
                   </button>
                 ))}
               </div>
             </section>
+          )}
+
+          {newPrescriptions > 0 && (
+            <button type="button" className="portal-new-rx" onClick={() => open('prescriptions')}>
+              <PillIcon size={20} /> <strong>{pt.newOne(newPrescriptions)}</strong> <span>{pt.view}</span>
+            </button>
           )}
 
           {canRead && nextVisit && (
@@ -319,6 +368,13 @@ function PatientPortal() {
                 <small>{intakeTranslations[lang]?.instruction || intakeTranslations.en.instruction}</small>
               </span>
             </button>
+            <button type="button" className="portal-action" onClick={() => open('prescriptions')}>
+              <PillIcon size={26} />
+              <span>
+                <strong>{pt.title}{newPrescriptions > 0 && <span className="badge badge-info">{newPrescriptions}</span>}</strong>
+                <small>{pt.hint}</small>
+              </span>
+            </button>
             <button type="button" className="portal-action is-chat" onClick={() => open('chat')}>
               <ChatIcon size={26} />
               <span>
@@ -340,7 +396,7 @@ function PatientPortal() {
 
         {/* ---------- Right (laptop) / below (phone): appointments and reports ---------- */}
         <div className="portal-side">
-          {!canRead && <IdentityGate key={selected.stayId} guest={selected} lang={lang} onVerified={onVerified} />}
+          {gate}
           {canRead && missed.length > 0 && (
             <section className="portal-list portal-missed">
               <h3>{t.missedTitle}</h3>
@@ -396,10 +452,8 @@ function PatientPortal() {
           </section>
           )}
 
-          {canRead && <MyVisitReports key={patientId} patientId={patientId} lang={lang} locale={locale} onBookFollowUp={() => open('book')} />}
-
           {/* The status of each report and the doctor's answer appear here */}
-          {canRead && <MyEmergencyReports patientId={patientId} text={t.reports} typeLabels={t.form.types} />}
+          <MyEmergencyReports patientId={canRead ? patientId : null} text={t.reports} typeLabels={t.form.types} />
         </div>
       </div>
     </div>

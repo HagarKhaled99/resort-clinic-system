@@ -36,7 +36,8 @@
 <text x="545.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">EER, use case and class diagrams,</text>
 <text x="545.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">UI prototypes, privacy rules</text>
 <text x="885.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">PostgreSQL schema via Flyway</text>
-<text x="885.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">migrations V1–V37, synthetic demo data</text>
+<text x="885.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">migrations V1–V44, V95x; schemas</text>
+<text x="885.0" y="249.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">public and hotel; synthetic demo data</text>
 <text x="1225.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">Spring Boot 4 / Java 21 REST API,</text>
 <text x="1225.0" y="227.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">JWT + BCrypt, role checks, JPA</text>
 <text x="1565.0" y="205.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve">React 19 SPA: staff pages, hotel desk,</text>

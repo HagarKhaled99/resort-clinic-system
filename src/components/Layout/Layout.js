@@ -8,10 +8,11 @@ import { isAlarmMuted, isAlarmReady, setAlarmMuted, soundEmergencyAlarm, unlockA
 import {
   DashboardIcon, PatientsIcon, EncounterIcon, PillIcon, AlertIcon,
   ChartIcon, PrinterIcon, LogoutIcon, MenuIcon, CloseIcon,
-  CalendarIcon, ArrowRightIcon, KeyIcon, LanguagesIcon, BellIcon, BellOffIcon, MoonIcon, SunIcon, ChatIcon,
+  CalendarIcon, ArrowRightIcon, KeyIcon, LanguagesIcon, BellIcon, BellOffIcon, MoonIcon, SunIcon, ChatIcon, BookIcon,
 } from '../Icons';
 import { PORTAL_TEXT } from '../../pages/PatientPortal/portalText';
 import { HEALTH_CHAT_TEXT } from '../../pages/PatientPortal/healthChatText';
+import { PRESCRIPTION_TEXT } from '../../pages/PatientPortal/MyPrescriptions';
 import { intakeTranslations } from '../../data/intakeTranslations';
 import { LANGUAGE_CHANGED, savedLanguage } from '../../pages/Login/loginText';
 import guestCareMark from '../../assets/guestcare-mark.png';
@@ -27,6 +28,7 @@ export const navItems = [
   // the guest's features, each opens its screen of the portal (labels in the guest's language, see patientLabel)
   { to: '/portal/book', label: 'Book an appointment', icon: CalendarIcon, roles: ['patient'] },
   { to: '/portal/intake', label: 'Health form', icon: EncounterIcon, roles: ['patient'] },
+  { to: '/portal/prescriptions', label: 'My Prescriptions', icon: PillIcon, roles: ['patient'] },
   { to: '/portal/health-questions', label: 'Health questions', icon: ChatIcon, roles: ['patient'] },
   { to: '/patients', label: 'Patient Records', icon: PatientsIcon, roles: STAFF },
   { to: '/encounter', label: 'Visits', icon: EncounterIcon, roles: ['doctor'] },
@@ -38,6 +40,7 @@ export const navItems = [
   // Doctor receives, nurse reports and reviews, patient reports
   { to: '/emergency', label: 'Emergencies', labels: { patient: 'Report emergency' }, icon: AlertIcon },
   { to: '/statistics', label: 'Monthly Statistics', icon: ChartIcon, roles: ['doctor'] },
+  { to: '/medical-updates', label: 'Medical Updates', icon: BookIcon, roles: ['doctor'] },
   // /dss-rules (rule reference and approval) has no menu entry: it is opened from the decision-support panel in a visit
   { to: '/patient-intake', label: 'Patient Intake Form', icon: PrinterIcon, roles: STAFF },
 ];
@@ -53,6 +56,7 @@ export function patientLabel(to, lang) {
     case '/portal/book': return t.book;
     case '/portal/intake': return (intakeTranslations[lang] || intakeTranslations.en).title;
     case '/portal/health-questions': return (HEALTH_CHAT_TEXT[lang] || HEALTH_CHAT_TEXT.en).title;
+    case '/portal/prescriptions': return (PRESCRIPTION_TEXT[lang] || PRESCRIPTION_TEXT.en).title;
     case '/emergency': return t.emergency;
     default: return null;
   }

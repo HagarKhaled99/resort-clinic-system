@@ -483,3 +483,72 @@
 
 /* What decision support says about the medicine selected in the prescription box */
 .enc-rx-warning.is-critical { color: var(--danger); font-weight: 700; }
+
+/* ---- Choosing several values, with the doctor's own ones ---- */
+.enc-picker-group { display: grid; gap: 8px; min-width: 0; }
+.enc-chosen { color: var(--primary); font-weight: 600; }
+.enc-picker-group .enc-chips { max-height: 190px; overflow-y: auto; padding: 2px; }
+.enc-add-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.enc-add-row input { flex: 1 1 200px; min-width: 0; }
+.enc-investigations { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.enc-requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.enc-requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.enc-confirm-suspected { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+
+/* Suggestions of the rules: dashed = not decided, never looks like a request of the doctor */
+.enc-suggest { display: grid; gap: 8px; padding: 12px 14px; border: 1px dashed var(--ink-muted); border-radius: 12px; background: var(--surface-sunken); }
+.enc-suggest-head, .enc-suggest-title, .enc-suggest-actions, .enc-suggest-decision { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.enc-suggest p { margin: 0; font-size: 13px; }
+.enc-suggest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.enc-suggest-list > li { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.enc-suggest-list > li.is-decided { background: transparent; }
+
+/* ---- Prescription ---- */
+.enc-form .enc-rx-list { list-style: none; padding: 0; display: grid; gap: 8px; line-height: 1.5; }
+.enc-rx-list > li { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.enc-rx-list > li.is-editing { border-color: var(--primary); background: var(--lagoon-soft); }
+.enc-rx-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.enc-rx-line .badge, .enc-rx-line .enc-link { margin-left: 0; }
+.enc-rx-line .enc-link { align-self: center; }
+.enc-rx-usage { flex: 1 1 160px; color: var(--ink-muted); }
+.enc-rx-form { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.enc-rx-form legend { padding: 0 4px; font-size: 13.5px; font-weight: 700; }
+.enc-rx-form .enc-radios { flex-wrap: wrap; gap: 8px 20px; }
+.enc-form input[type="checkbox"], .enc-rx-dialog input[type="checkbox"] { width: auto; padding: 0; }
+.enc-rx-form .enc-rx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.enc-rx-form .enc-rx-grid > :nth-child(n) { grid-column: auto; }
+.enc-rx-form .enc-rx-grid > :first-child { grid-column: 1 / -1; }
+.enc-medcheck { display: grid; gap: 6px; }
+.enc-medcheck p { margin: 0; }
+.enc-medcheck:empty { display: none; }
+.enc-rx-warning.is-critical { background: var(--danger-soft); border-left: 4px solid var(--danger); color: var(--danger-ink); }
+.enc-rx-incomplete { display: grid; gap: 2px; padding: 8px 12px; border: 1px dashed var(--sun); border-radius: 8px; font-size: 13px; color: var(--sun-ink); }
+.enc-catalog { display: grid; gap: 8px; }
+.enc-catalog-list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+.enc-catalog-list button { display: grid; gap: 2px; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border);
+  background: none; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.enc-catalog-list li:last-child button { border-bottom: 0; }
+.enc-catalog-list button:hover, .enc-catalog-list button:focus-visible { background: var(--lagoon-soft); }
+.enc-catalog-list span { font-size: 12.5px; color: var(--ink-muted); }
+
+.enc-save-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.enc-row-side { display: grid; justify-items: end; gap: 6px; }
+
+/* The prescription document: preview, review, issue, send */
+.enc-modal.enc-rx-dialog { max-width: 880px; }
+.enc-rx-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.enc-rx-frame { width: 100%; height: 56vh; min-height: 320px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.enc-rx-review { display: grid; gap: 10px; }
+.enc-rx-dialog label:not(.enc-radio) { display: grid; gap: 6px; font-size: 13.5px; font-weight: 700; }
+.enc-rx-dialog label.enc-radio { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
+.enc-rx-dialog input:not([type="checkbox"]), .enc-rx-dialog textarea { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-weight: 400; }
+.enc-rx-incomplete-list { margin: 0; padding: 8px 12px 8px 28px; border: 1px dashed var(--sun); border-radius: 8px; font-size: 13.5px; color: var(--sun-ink); }
+.enc-rx-history, .enc-rx-profile { font-size: 13.5px; }
+.enc-rx-history summary, .enc-rx-profile summary { cursor: pointer; font-weight: 600; }
+.enc-rx-history .enc-link { font-size: inherit; }
+.enc-rx-profile .enc-grid { margin: 10px 0; }
+
+@media (max-width: 600px) {
+  .enc-rx-form .enc-rx-grid { grid-template-columns: 1fr; }
+}

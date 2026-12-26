@@ -38,29 +38,15 @@ class HotelConnectionTests {
     private static final LocalDate TODAY = LocalDate.now();
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private jakarta.persistence.EntityManager setupEm;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private UserRepository users;
     @Autowired private RoomCheckOutJob job;
-    @Autowired private jakarta.persistence.EntityManager entityManager;
 
     /** Ivan Petrov is in the demo data (Flyway V4): born 1974-07-02. */
     private static String ivan(String name) {
         return "{\"fullName\":\"%s\",\"passportNumber\":\"RU7401234\",\"dateOfBirth\":\"1974-07-02\",\"sex\":\"MALE\",\"nationality\":\"Russian\",\"phone\":\"+7 9123456677\",\"language\":\"ru\"}"
                 .formatted(name);
-    }
-
-    /** G2: the person in the room sets their own PIN (date of birth + passport / ID) – the identity token to READ with. */
-    private String identity(String roomToken, String dateOfBirth, String document) throws Exception {
-        String guests = mockMvc.perform(get("/api/room/guests").header("Authorization", roomToken)).andReturn().getResponse().getContentAsString();
-        Number stayId = JsonPath.read(guests, "$[0].stayId");
-        com.resortclinic.backend.SetupCodes.give(jdbc, setupEm, stayId);
-        String body = mockMvc.perform(post("/api/room/guests/" + stayId + "/identity/setup").header("Authorization", roomToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"setupCode\":\"DEMO2468\",\"dateOfBirth\":\"%s\",\"document\":\"%s\",\"pin\":\"4826\"}".formatted(dateOfBirth, document)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.token");
     }
 
     private static String newGuest() {
@@ -112,95 +98,15 @@ class HotelConnectionTests {
         mockMvc.perform(post("/api/auth/patient-accounts").header("Authorization", tokens.nurse())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"patientId\":" + ivanId + "}"))
                 .andExpect(status().is4xxClientError());
-        // they still see the rooms
-        mockMvc.perform(get("/api/auth/room-accounts").header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.roomId == 'SR-214')].occupied").value(true))
-                .andExpect(jsonPath("$[?(@.roomId == 'CB-108')].occupied").value(false));
+        // the clinic does not see the hotel's rooms, stays or employees at all
+        mockMvc.perform(get("/api/stays").header("Authorization", tokens.nurse())).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/hotel/employees").header("Authorization", tokens.doctor())).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/hotel/rooms").header("Authorization", tokens.nurse())).andExpect(status().isForbidden());
     }
 
     @Test
     void anEmptyRoomCannotLogIn() throws Exception {
         login("CB-108", "!").andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void aGuestTheClinicKnowsIsLinkedToTheRoomNotCopied() throws Exception {
-        jdbc.update("UPDATE patients SET passport_number = 'RU7401234' WHERE full_name = 'Ivan Petrov'"); // G1: found by passport
-        long before = jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class);
-        checkIn("CB-108", ivan("  IVAN   petrov "), TODAY.plusDays(4), "sunny-sea")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.roomId").value("CB-108"))
-                .andExpect(jsonPath("$.hotel").value("Coral Bay Hotel"))
-                .andExpect(jsonPath("$.knownToClinic[0]").value("Ivan Petrov"))
-                .andExpect(jsonPath("$.temporaryPassword").doesNotExist());
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class)).isEqualTo(before);
-
-        String token = tokenOf(login("CB-108", "sunny-sea"));
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isForbidden()); // G2: PIN first
-        String me = identity(token, "1974-07-02", "RU7401234");
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token).header("X-Identity-Token", me))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fullName").value("Ivan Petrov"))
-                .andExpect(jsonPath("$.placeOfStay").value("Coral Bay Hotel"))
-                .andExpect(jsonPath("$.room").value("108"))
-                .andExpect(jsonPath("$.departureDate").value(TODAY.plusDays(4).toString()))
-                .andExpect(jsonPath("$.chronicDiseases").value("High blood pressure")); // medical data kept
-    }
-
-    /** User decision (Dec 2026): hotel guests reach the clinic only when they use it – no patient record at check-in. */
-    @Test
-    void aNewGuestBecomesAClinicPatientOnlyWhenTheyUseTheClinic() throws Exception {
-        long before = jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class);
-        String body = checkIn("SR-220", newGuest(), TODAY.plusDays(6), null)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.knownToClinic").isEmpty())
-                .andReturn().getResponse().getContentAsString();
-        String temporary = JsonPath.read(body, "$.temporaryPassword");
-        assertThat(temporary).matches("\\d{6}");
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class)).isEqualTo(before);
-        mockMvc.perform(get("/api/patients").param("q", "Lea").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$").isEmpty()); // the clinic does not see her
-
-        String token = tokenOf(login("sr-220", temporary));
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isNotFound());
-        String guests = mockMvc.perform(get("/api/room/guests").header("Authorization", token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Lea Wagner"))
-                .andExpect(jsonPath("$[0].patientId").doesNotExist())
-                .andReturn().getResponse().getContentAsString();
-        Integer stayId = JsonPath.read(guests, "$[0].stayId");
-
-        // she books, sends the intake form or reports an emergency: now the clinic has her record, from the hotel's data
-        mockMvc.perform(post("/api/room/guests/" + stayId + "/clinic").header("Authorization", token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fullName").value("Lea Wagner"))
-                .andExpect(jsonPath("$.patientType").value("GUEST"))
-                .andExpect(jsonPath("$.placeOfStay").value("Sunrise Resort"))
-                .andExpect(jsonPath("$.room").value("220"));
-        mockMvc.perform(get("/api/patients").param("q", "Lea").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$[0].fullName").value("Lea Wagner"));
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isForbidden()); // G2
-        String lea = identity(token, "1990-04-12", "AT9001234");
-        mockMvc.perform(get("/api/patients/me").header("Authorization", token).header("X-Identity-Token", lea))
-                .andExpect(jsonPath("$.fullName").value("Lea Wagner"));
-    }
-
-    /** G1: the same name and date of birth alone never links a guest to a clinic record – the clinic reviews it. */
-    @Test
-    void theSameNameAndBirthDateAloneIsNotLinkedButReviewed() throws Exception {
-        checkIn("CB-108", ivan("Ivan Petrov"), TODAY.plusDays(4), "sunny-sea") // seed Ivan has no passport number
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.knownToClinic").isEmpty());
-        String token = tokenOf(login("CB-108", "sunny-sea"));
-        String guests = mockMvc.perform(get("/api/room/guests").header("Authorization", token)).andReturn().getResponse().getContentAsString();
-        Number stayId = JsonPath.read(guests, "$[0].stayId");
-        mockMvc.perform(post("/api/room/guests/" + stayId + "/clinic").header("Authorization", token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.chronicDiseases").doesNotExist()); // a new record: no medical data copied
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients WHERE full_name = 'Ivan Petrov'", Long.class)).isEqualTo(2);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patient_identity_reviews", Long.class)).isPositive();
     }
 
     @Test
@@ -231,7 +137,6 @@ class HotelConnectionTests {
 
     @Test
     void checkOutEndsTheAccessAndFreesTheRoom() throws Exception {
-        jdbc.update("UPDATE patients SET passport_number = 'RU7401234' WHERE full_name = 'Ivan Petrov'");
         checkIn("CB-108", ivan("Ivan Petrov"), TODAY.plusDays(4), "sunny-sea").andExpect(status().isOk());
         String token = tokenOf(login("CB-108", "sunny-sea"));
 
@@ -239,9 +144,6 @@ class HotelConnectionTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.occupied").value(false));
 
-        assertThat(users.findByUsername("cb-108").orElseThrow().getPatientId()).isNull();
-        assertThat(jdbc.queryForObject("SELECT departure_date FROM patients WHERE full_name = 'Ivan Petrov'", LocalDate.class))
-                .isEqualTo(TODAY); // left early
         login("CB-108", "sunny-sea").andExpect(status().isUnauthorized());
         // a token from before the check-out (also a "keep me signed in" one) no longer works at all
         mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isUnauthorized());
@@ -264,75 +166,6 @@ class HotelConnectionTests {
         login("DR-101", "abcd").andExpect(status().isUnauthorized());
     }
 
-    /** The stay belongs to the hotel: its change reaches the clinic record at once, the clinic cannot overwrite it. */
-    @Test
-    void theHotelOwnsTheStayDatesAndTheyReachTheClinicRecord() throws Exception {
-        checkIn("DR-205", newGuest(), TODAY.plusDays(5), "abcd").andExpect(status().isOk());
-        // Lea walks in: the nurse looks up the room and registers her (patient record from the hotel's data)
-        Number stayId = JsonPath.read(mockMvc.perform(get("/api/rooms/dr205/guests").header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[0].stayId");
-        Number patientId = JsonPath.read(mockMvc.perform(post("/api/rooms/DR-205/guests/" + stayId + "/clinic")
-                        .header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
-        mockMvc.perform(post("/api/hotel/rooms/DR-205/departure").header("Authorization", tokens.hotel())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"departureDate\":\"" + TODAY.plusDays(9) + "\"}"))
-                .andExpect(status().isOk());
-        mockMvc.perform(get("/api/patients/" + patientId).header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$.departureDate").value(TODAY.plusDays(9).toString()));
-        entityManager.flush(); // the SQL below reads the table directly
-        assertThat(jdbc.queryForObject("SELECT planned_departure FROM guest_stays WHERE patient_id = ? AND checked_out_at IS NULL",
-                LocalDate.class, patientId.longValue())).isEqualTo(TODAY.plusDays(9));
-
-        // the nurse corrects the name; the stay data she sends is ignored while the guest is checked in
-        mockMvc.perform(put("/api/patients/" + patientId).header("Authorization", tokens.nurse())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"fullName":"Lea Wagner-Huber","passportNumber":"AT9001234","dateOfBirth":"1990-04-12","sex":"FEMALE","nationality":"Austrian",
-                                 "phone":"+43 6641234567","patientType":"NON_GUEST","placeOfStay":"Somewhere else","room":"1",
-                                 "arrivalDate":"%s","departureDate":"%s"}""".formatted(TODAY.minusDays(3), TODAY.plusDays(1))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fullName").value("Lea Wagner-Huber"))
-                .andExpect(jsonPath("$.departureDate").value(TODAY.plusDays(9).toString()))
-                .andExpect(jsonPath("$.placeOfStay").value("Desert Rose Hotel"))
-                .andExpect(jsonPath("$.room").value("205"))
-                .andExpect(jsonPath("$.patientType").value("GUEST"));
-
-        // check-out: the stay moves to the checked-out guests (guest_stays closed), the record stays in the clinic
-        mockMvc.perform(post("/api/hotel/rooms/DR-205/check-out").header("Authorization", tokens.hotel())).andExpect(status().isOk());
-        entityManager.flush();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM guest_stays WHERE patient_id = ? AND checked_out_at IS NOT NULL",
-                Long.class, patientId.longValue())).isEqualTo(1L);
-        mockMvc.perform(get("/api/patients/" + patientId).header("Authorization", tokens.doctor())).andExpect(status().isOk());
-    }
-
-    /** A walk-in the clinic registered and treated first: the hotel check-in shows the planned follow-up in the room. */
-    @Test
-    void aFollowUpPlannedAtTheFirstVisitShowsInTheRoomLogin() throws Exception {
-        String record = mockMvc.perform(post("/api/patients").header("Authorization", tokens.nurse())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"Lea Wagner\",\"passportNumber\":\"AT9001234\",\"dateOfBirth\":\"1990-04-12\",\"sex\":\"FEMALE\",\"nationality\":\"Austrian\"}"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        Integer leaId = JsonPath.read(record, "$.id");
-        LocalDate followUpDay = TODAY.plusDays(2);
-        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON)
-                        .content(("{\"patientId\":%d,\"complaint\":\"Sunburn on the shoulders\",\"classification\":\"Heat-related\","
-                                + "\"diagnosis\":\"First-degree sunburn\",\"followUp\":{\"date\":\"%s\",\"time\":\"19:00\","
-                                + "\"reason\":\"Check the skin\"}}").formatted(leaId, followUpDay)))
-                .andExpect(status().isCreated());
-
-        checkIn("SR-220", newGuest(), TODAY.plusDays(6), "lea-2026").andExpect(jsonPath("$.knownToClinic[0]").value("Lea Wagner"));
-
-        String token = tokenOf(login("SR-220", "lea-2026"));
-        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token)).andExpect(jsonPath("$").isEmpty()); // G2
-        mockMvc.perform(get("/api/appointments/mine").header("Authorization", token)
-                        .header("X-Identity-Token", identity(token, "1990-04-12", "AT9001234")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].date").value(followUpDay.toString()))
-                .andExpect(jsonPath("$[0].time").value("19:00"))
-                .andExpect(jsonPath("$[0].reason").value("Check the skin"))
-                .andExpect(jsonPath("$[0].source").value("ENCOUNTER"));
-    }
-
     @Test
     void theHotelRegistersAnEmployeeWithAPhoneAccount() throws Exception {
         String sara = "{\"person\":{\"fullName\":\"Sara Hassan\",\"passportNumber\":\"EG9911201\",\"dateOfBirth\":\"1999-11-20\",\"sex\":\"FEMALE\","
@@ -341,7 +174,7 @@ class HotelConnectionTests {
                         .contentType(MediaType.APPLICATION_JSON).content(sara))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("+201001234567"))
-                .andExpect(jsonPath("$.newPatientRecord").value(true)) // G1: never linked on name + date of birth
+                .andExpect(jsonPath("$.patientId").doesNotExist())      // the hotel makes no clinic record
                 .andReturn().getResponse().getContentAsString();
         tokenOf(login("+201001234567", JsonPath.read(body, "$.temporaryPassword")));
 
@@ -370,5 +203,21 @@ class HotelConnectionTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.temporaryPassword");
         login("CB-108", "sunny-sea").andExpect(status().isUnauthorized());
         login("CB-108", temporary).andExpect(status().isOk()).andExpect(jsonPath("$.user.mustChangePassword").value(true));
+    }
+
+    /** Doctor's feedback (Dec 2026): a check-in is the hotel's business only – no clinic record is made, read or reported. */
+    @Test
+    void aCheckInNeverTouchesTheClinic() throws Exception {
+        long patients = jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class);
+        String answer = checkIn("CB-108", ivan("Ivan Petrov"), TODAY.plusDays(4), null) // the clinic already has an Ivan Petrov
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.guestName").value("Ivan Petrov"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<String>read(answer, "$.temporaryPassword")).matches("\\d{6}");
+        assertThat(answer).doesNotContainIgnoringCase("clinic").doesNotContainIgnoringCase("patient").doesNotContain("pin");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients", Long.class)).isEqualTo(patients);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patient_stays WHERE room = 'CB-108' AND ended_at IS NULL", Long.class)).isZero();
+        String rooms = mockMvc.perform(get("/api/hotel/rooms").header("Authorization", tokens.hotel())).andReturn().getResponse().getContentAsString();
+        assertThat(rooms).doesNotContainIgnoringCase("patientId").doesNotContainIgnoringCase("clinic");
     }
 }

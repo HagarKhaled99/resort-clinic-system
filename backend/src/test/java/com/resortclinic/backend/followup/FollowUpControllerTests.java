@@ -36,7 +36,6 @@ class FollowUpControllerTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private UserRepository users;
     @Autowired private FollowUpService service;
 
     private Long annaId;
@@ -46,8 +45,7 @@ class FollowUpControllerTests {
     @BeforeEach
     void createPatientAccount() {
         annaId = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Anna Müller'", Long.class);
-        users.save(User.patientAccount("Anna Müller", "test-anna", "-", annaId));
-        patientToken = tokens.bearer("test-anna", "Anna Müller", Role.PATIENT);
+        patientToken = tokens.employee("Anna Müller", "test-anna", annaId);
     }
 
     private String createJson(String time) {
@@ -91,7 +89,7 @@ class FollowUpControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UPCOMING"));
 
-        mockMvc.perform(get("/api/appointments/mine").header("Authorization", patientToken))
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", patientToken).header("X-Identity-Token", tokens.identityOf("test-anna")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("UPCOMING"));
     }
@@ -210,7 +208,7 @@ class FollowUpControllerTests {
                 .andExpect(jsonPath("$.status").value("REQUESTED"))
                 .andExpect(jsonPath("$.reason").value("Ankle review"));
         // the missed one stays missed (statistics) and points to the new booking
-        mockMvc.perform(get("/api/appointments/mine").header("Authorization", patientToken))
+        mockMvc.perform(get("/api/appointments/mine").header("Authorization", patientToken).header("X-Identity-Token", tokens.identityOf("test-anna")))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")].status").value("MISSED"))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")].rebookedAs").isNotEmpty());
         // only once

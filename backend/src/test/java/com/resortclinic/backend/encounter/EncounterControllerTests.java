@@ -86,11 +86,16 @@ class EncounterControllerTests {
 
     @Test
     void doctorIsWarnedWhenPrescribingAMedicineThePatientIsAllergicTo() throws Exception {
+        String line = ", \"prescriptions\":[{\"medicationId\":" + amoxicillin + ",\"quantity\":2}]";
         mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(encounterJson(", \"prescriptions\":[{\"medicationId\":" + amoxicillin + ",\"quantity\":2}]")))
+                        .contentType(MediaType.APPLICATION_JSON).content(encounterJson(line)))
+                .andExpect(status().isConflict())
+                .andExpect(status().reason(org.hamcrest.Matchers.containsString("ALLERGY")));
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON).content(encounterJson(line
+                                + ",\"acknowledgedAlerts\":[{\"ruleCode\":\"ALLERGY\",\"subject\":\"Amoxicillin 500mg\",\"reason\":\"Tolerated last year\"}]")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.warnings[0]").value(org.hamcrest.Matchers.containsString("penicillin")));
+                .andExpect(jsonPath("$.warnings[0]").value(org.hamcrest.Matchers.containsStringIgnoringCase("penicillin")));
     }
 
     @Test

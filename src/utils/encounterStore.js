@@ -80,7 +80,14 @@ const NOTE_LINES = [['investigation', 'Investigations: '], ['disposition', 'Mana
 const numberOrNull = (v) => (v === '' || v === undefined || v === null ? null : Number(v));
 
 export const encounterFromApi = (d) => {
-  const vitals = Object.fromEntries(VITALS.filter(([, api]) => d.vitalSigns?.[api] != null).map(([page, api]) => [page, String(d.vitalSigns[api])]));
+  const news2 = d.vitalSigns ? {
+    ...(d.vitalSigns.consciousness ? { consciousness: d.vitalSigns.consciousness } : {}),
+    ...(d.vitalSigns.onOxygen == null ? {} : { oxygen: d.vitalSigns.onOxygen ? 'oxygen' : 'air' }),
+    ...(d.vitalSigns.spo2Scale ? { spo2Scale: String(d.vitalSigns.spo2Scale) } : {}),
+  } : {};
+  const measured = Object.fromEntries(VITALS.filter(([, api]) => d.vitalSigns?.[api] != null).map(([page, api]) => [page, String(d.vitalSigns[api])]));
+  const vitals = { ...measured, ...news2 };
+  const requested = (d.investigations || []).map((i) => i.label).join(', ');
   const notes = String(d.notes || '').split('\n');
   const fromNotes = Object.fromEntries(NOTE_LINES.map(([key, prefix]) => [key, (notes.find((l) => l.startsWith(prefix)) || '').slice(prefix.length)]));
   return {
@@ -88,9 +95,15 @@ export const encounterFromApi = (d) => {
     complaint: d.complaint, history: d.history || '', examination: d.examination || '', vitals,
     classification: d.classification, diagnosis: d.diagnosis, diagnosisStatus: STATUS_FROM_API[d.diagnosisStatus] || d.diagnosisStatus,
     treatment: d.treatment || '', instructions: d.instructions || '', ...fromNotes,
+    ...(requested ? { investigation: requested } : {}),
+    ...(d.mainComplaints ? { mainComplaints: d.mainComplaints, diagnoses: d.diagnoses, suspectedDiagnoses: d.suspectedDiagnoses,
+      treatments: d.treatments, furtherInstructions: d.furtherInstructions, investigations: d.investigations } : {}),
+    revision: d.revision, updatedAt: d.updatedAt || null, pregnancyStatus: d.pregnancyStatus || '', gestationWeeks: d.gestationWeeks ?? '',
     prescriptions: (d.prescriptions || []).map((p) => ({
-      medicationId: p.medicationId, name: p.medicationName, quantity: p.quantity, dose: p.dose || '',
-      frequency: p.frequency || '', durationDays: p.durationDays ?? '',
+      id: p.id, medicationId: p.medicationId ?? '', name: p.medicationName, quantity: p.quantity ?? '', dose: p.dose || '',
+      frequency: p.frequency || '', durationDays: p.durationDays ?? '', source: p.source || 'CLINIC', dispensed: p.dispensed ?? true,
+      activeIngredient: p.activeIngredient || '', strength: p.strength || '', route: p.route || '', instructions: p.instructions || '',
+      rxcui: p.rxcui || '',
     })),
     followUpId: d.fromFollowUpId ?? null, plannedFollowUpId: d.plannedFollowUpId ?? null, warnings: d.warnings || [],
   };
@@ -105,20 +118,29 @@ const news2Extras = (v = {}) => ({
 });
 
 export const encounterToApi = (e, { followUp = null, fromFollowUpId = null, acknowledgedAlerts = [], submissionId = null,
-  nurseVitalSignsId = null } = {}) => ({
+  nurseVitalSignsId = null, suggestionDecisions = [] } = {}) => ({
   patientId: Number(e.patientId), complaint: e.complaint, history: e.history || null, examination: e.examination || null,
   classification: e.classification, diagnosis: e.diagnosis,
   diagnosisStatus: String(e.diagnosisStatus || 'Provisional').toUpperCase(),
   treatment: e.treatment || null, instructions: e.instructions || null,
-  notes: NOTE_LINES.filter(([key]) => e[key]).map(([key, prefix]) => prefix + e[key]).join('\n') || null,
+  ...(e.mainComplaints ? {
+    mainComplaints: e.mainComplaints, diagnoses: e.diagnoses || [], suspectedDiagnoses: e.suspectedDiagnoses || [],
+    treatments: e.treatments || [], furtherInstructions: e.furtherInstructions || [], investigations: e.investigations || [],
+    suggestionDecisions, revision: e.revision ?? null,
+  } : {}),
+  // the requests have their own list; the old note line stays only for visits that still have it
+  notes: NOTE_LINES.filter(([key]) => e[key] && !(key === 'investigation' && e.investigations)).map(([key, prefix]) => prefix + e[key]).join('\n') || null,
   vitalSigns: VITALS.some(([page]) => e.vitals?.[page] !== undefined) || ['consciousness', 'oxygen', 'spo2Scale'].some((k) => e.vitals?.[k])
     ? { ...Object.fromEntries(VITALS.map(([page, api]) => [api, numberOrNull(e.vitals?.[page])])), ...news2Extras(e.vitals) }
     : null,
   pregnancyStatus: e.pregnancyStatus || null,
   gestationWeeks: e.pregnancyStatus === 'PREGNANT' ? numberOrNull(e.gestationWeeks) : null,
   prescriptions: (e.prescriptions || []).map((p) => ({
-    medicationId: Number(p.medicationId), quantity: Number(p.quantity), dose: p.dose || null,
+    ...(p.id ? { id: p.id } : {}),
+    medicationId: numberOrNull(p.medicationId), quantity: numberOrNull(p.quantity), dose: p.dose || null,
     frequency: p.frequency || null, durationDays: numberOrNull(p.durationDays),
+    ...(p.source ? { name: p.medicationId ? null : p.name, activeIngredient: p.activeIngredient || null, strength: p.strength || null,
+      route: p.route || null, instructions: p.instructions || null, dispensed: Boolean(p.dispensed), rxcui: p.rxcui || null } : {}),
   })),
   followUp, fromFollowUpId: fromFollowUpId ? Number(fromFollowUpId) : null,
   acknowledgedAlerts, submissionId, nurseVitalSignsId,
@@ -165,6 +187,20 @@ export async function syncEncounters() {
  */
 export async function submitEncounter(encounter, links = {}) {
   const saved = encounterFromApi(await apiFetch('/api/encounters', { method: 'POST', body: encounterToApi(encounter, links) }));
+  save([saved, ...load().filter((e) => String(e.id) !== String(saved.id))]);
+  notifyDataChanged();
+  return saved;
+}
+
+/** One saved visit from the database (it may be older than the visits loaded into this copy). */
+export async function loadEncounter(id) {
+  if (!isBackendEnabled()) return load().find((e) => String(e.id) === String(id)) || null;
+  return encounterFromApi(await apiFetch(`/api/encounters/${id}`));
+}
+
+/** The doctor corrects a saved visit. The server keeps the version before and moves only the stock difference. */
+export async function correctEncounter(id, encounter, links = {}) {
+  const saved = encounterFromApi(await apiFetch(`/api/encounters/${id}`, { method: 'PUT', body: encounterToApi(encounter, links) }));
   save([saved, ...load().filter((e) => String(e.id) !== String(saved.id))]);
   notifyDataChanged();
   return saved;

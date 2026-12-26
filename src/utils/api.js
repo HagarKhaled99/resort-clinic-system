@@ -53,6 +53,10 @@ const parseJson = (text) => {
   }
 };
 
+// No button may wait forever: after two minutes without an answer the call ends with a message.
+export const ANSWER_WITHIN_MS = 2 * 60 * 1000;
+const NO_ANSWER = 'The server did not answer in time. Please try again.';
+
 /**
  * apiFetch('/api/patients')                                  -> GET with the token
  * apiFetch('/api/patients', { method: 'POST', body: {...} }) -> JSON body
@@ -68,24 +72,45 @@ export async function apiFetch(path, { method = 'GET', body, auth = true } = {})
   if (auth && actingPatientId) headers['X-Patient-Id'] = actingPatientId;
   if (auth && identityToken) headers['X-Identity-Token'] = identityToken;
 
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), ANSWER_WITHIN_MS);
   let response;
+  let text;
   try {
     response = await fetch(`${getApiUrl()}${path}`, {
       method,
       headers,
       body: body === undefined || isForm ? body : JSON.stringify(body),
+      signal: stop.signal,
     });
+    text = response.status === 204 ? '' : await response.text();
   } catch {
-    throw new ApiError('Cannot reach the server. Is the backend running?', 0);
+    throw new ApiError(stop.signal.aborted ? NO_ANSWER : 'Cannot reach the server. Is the backend running?', 0);
+  } finally {
+    clearTimeout(timer);
   }
 
-  const text = response.status === 204 ? '' : await response.text();
   const data = text ? parseJson(text) : null;
 
   if (!response.ok) {
     throw new ApiError((data && data.message) || `Request failed (${response.status}).`, response.status);
   }
   return data;
+}
+
+/** A document from the backend, with the same login headers: as = "text" (HTML) or "blob" (PDF). */
+export async function fetchFile(path, as) {
+  const headers = { Authorization: `Bearer ${getToken()}` };
+  if (actingPatientId) headers['X-Patient-Id'] = actingPatientId;
+  if (identityToken) headers['X-Identity-Token'] = identityToken;
+  let response;
+  try {
+    response = await fetch(`${getApiUrl()}${path}`, { headers });
+  } catch {
+    throw new ApiError('Cannot reach the server. Is the backend running?', 0);
+  }
+  if (!response.ok) throw new ApiError(parseJson(await response.text())?.message || `Request failed (${response.status}).`, response.status);
+  return response[as]();
 }
 
 // ---------- Shared by the stores that load their data from the database ----------

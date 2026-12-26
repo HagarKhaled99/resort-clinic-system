@@ -26,7 +26,6 @@ import com.resortclinic.backend.support.TestTokens;
 class PatientAccountTests {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private jakarta.persistence.EntityManager setupEm;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
 
@@ -43,15 +42,20 @@ class PatientAccountTests {
     @Test
     void demoRoomAccountLogsInAndSeesOnlyOwnRecord() throws Exception {
         String token = login("sr-214", "1234");
-        // G2: a room login reads only with the person's own PIN (first time: date of birth + passport / phone)
+        // a room login reads only with the person's own PIN – first time: they register at the clinic (or get a code there)
+        String guests = mockMvc.perform(get("/api/room/guests").header("Authorization", token))
+                .andExpect(jsonPath("$[0].name").value("Anna Müller")).andReturn().getResponse().getContentAsString();
+        Long patient = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Anna Müller'", Long.class);
+        mockMvc.perform(post("/api/patients/" + patient + "/room-link").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ref\":\"" + JsonPath.read(guests, "$[0].ref") + "\"}"))
+                .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isForbidden());
-        var stay = jdbc.queryForMap("SELECT s.id, s.date_of_birth, s.passport_number, s.phone FROM guest_stays s "
-                + "JOIN users u ON u.id = s.room_account_id WHERE u.username = 'sr-214' AND s.checked_out_at IS NULL");
-        Object document = stay.get("passport_number") != null ? stay.get("passport_number") : stay.get("phone");
-        com.resortclinic.backend.SetupCodes.give(jdbc, setupEm, stay.get("id"));
-        String identity = JsonPath.read(mockMvc.perform(post("/api/room/guests/" + stay.get("id") + "/identity/setup")
+        String code = JsonPath.read(mockMvc.perform(post("/api/patients/" + patient + "/pin-code").header("Authorization", tokens.nurse()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.code");
+        String identity = JsonPath.read(mockMvc.perform(post("/api/room/guests/" + JsonPath.read(guests, "$[0].ref") + "/identity/setup")
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"setupCode\":\"DEMO2468\",\"dateOfBirth\":\"%s\",\"document\":\"%s\",\"pin\":\"1357\"}".formatted(stay.get("date_of_birth"), document)))
+                        .content("{\"code\":\"%s\",\"dateOfBirth\":\"%s\",\"pin\":\"1357\"}".formatted(code,
+                                jdbc.queryForObject("SELECT date_of_birth FROM patients WHERE id = ?", java.time.LocalDate.class, patient))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
         mockMvc.perform(get("/api/patients/me").header("Authorization", token).header("X-Identity-Token", identity))
                 .andExpect(status().isOk())

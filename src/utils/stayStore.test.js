@@ -1,6 +1,6 @@
 import { hotelCheckIn, hotelCheckOut } from './hotel';
-import { listStays } from './stayStore';
-import { findRoomGuests, registerRoomGuest } from './roomGuests';
+import { allStays } from './stayStore';
+import { findRoomGuests } from './roomGuests';
 import { localISOInDays } from './dates';
 
 beforeEach(() => {
@@ -12,32 +12,19 @@ beforeEach(() => {
 const lea = { name: 'Lea Wagner', passport: 'U1234567', dateOfBirth: '1990-04-12', gender: 'Female', nationality: 'Austrian', phone: '+43 6641234567' };
 const stay = (roomId, departure) => ({ roomId, guest: lea, arrivalDate: localISOInDays(0), departureDate: departure, password: 'sunny' });
 
-test('the demo starts with Anna, her husband and their daughter in SR-214 and Anna\'s stay from last year', async () => {
-  // the clinic sees only its patients: Anna (her husband and daughter have not used the clinic)
-  expect((await listStays('current')).map((s) => s.guestName)).toEqual(['Anna Müller']);
-  expect((await listStays('current', { everyone: true })).map((s) => s.guestName).sort())
-    .toEqual(['Anna Müller', 'Lena Müller', 'Markus Müller']);
-  expect((await listStays('current', { everyone: true })).find((s) => s.guestName === 'Lena Müller'))
-    .toEqual(expect.objectContaining({ child: true, guardianStayId: 2 }));
-  expect(await listStays('checked-out')).toEqual([expect.objectContaining({ room: 'SR-118', guestName: 'Anna Müller' })]);
+const inRoomNow = () => allStays().filter((s) => !s.checkedOutAt);
+
+test('the demo starts with Anna, her husband and their daughter in SR-214 – hotel data without any link to the clinic', () => {
+  expect(inRoomNow().map((s) => s.guestName).sort()).toEqual(['Anna Müller', 'Lena Müller', 'Markus Müller']);
+  expect(allStays().filter((s) => s.checkedOutAt)).toEqual([expect.objectContaining({ room: 'SR-118', guestName: 'Anna Müller' })]);
+  expect(JSON.stringify(allStays())).not.toMatch(/patient/i);
 });
 
-test('check-out keeps the stay as a checked-out guest; a returning patient gets a second stay', async () => {
+test('check-out keeps the stay; the clinic no longer finds the guest in the room', async () => {
   await hotelCheckIn(stay('DR-501', localISOInDays(5)));
-  expect((await listStays('current')).map((s) => s.room)).not.toContain('DR-501'); // not a clinic patient
-  expect((await listStays('current', { everyone: true })).map((s) => s.room)).toContain('DR-501');
-
-  // Lea walks in to the clinic during the stay: now she is a patient
-  const [guest] = (await findRoomGuests('DR-501')).guests;
-  const { patientId } = await registerRoomGuest('DR-501', guest);
-  expect((await listStays('current')).map((s) => s.room)).toContain('DR-501');
-
+  expect((await findRoomGuests('DR-501')).guests).toHaveLength(1);
   await hotelCheckOut('DR-501'); // five days early
-  const [left] = await listStays('checked-out');
-  expect(left).toEqual(expect.objectContaining({ room: 'DR-501', guestName: 'Lea Wagner', checkOutType: 'EARLY', patientId }));
-
-  const again = await hotelCheckIn(stay('CB-230', localISOInDays(2)));
-  expect(again.knownToClinic).toEqual(['Lea Wagner']);
-  const leas = (await listStays('all')).filter((s) => String(s.patientId) === String(patientId));
-  expect(leas.map((s) => s.room).sort()).toEqual(['CB-230', 'DR-501']);
+  expect(allStays().find((s) => s.room === 'DR-501')).toEqual(expect.objectContaining({ guestName: 'Lea Wagner', checkOutType: 'EARLY' }));
+  expect((await findRoomGuests('DR-501')).ok).toBe(false);
+  expect((await hotelCheckIn(stay('CB-230', localISOInDays(2)))).ok).toBe(true); // a second stay
 });

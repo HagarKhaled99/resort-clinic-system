@@ -1,9 +1,10 @@
 import {
   addEmergencyAlert, advanceEmergencyStatus, getActiveEmergencies, getEmergencyAlerts,
   getReportsOfPatient, declineEmergency,
-  syncEmergencies, reportEmergency, declineReport, advanceReport,
+  syncEmergencies, reportEmergency, declineReport, advanceReport, getTrackedReports, syncTrackedReports,
 } from './emergencyStorage';
 import fakeBackend from './fakeBackend';
+import { logout } from './auth';
 
 const PHOTO = 'data:image/png;base64,iVBORw0KGgo='; // a photo of the incident (optional)
 
@@ -130,5 +131,18 @@ describe('with the backend', () => {
   test('the doctor moves an alert forward through /advance', async () => {
     api = fakeBackend({ 'PATCH /api/emergencies/5/advance': { ...fromDatabase, status: 'ON_THE_WAY' } });
     expect((await advanceReport(5, { name: 'Dr. Karim' })).alert.status).toBe('On the Way');
+  });
+  test('a guest without an account follows the report with its secret key; signing out forgets it', async () => {
+    api = fakeBackend({
+      'POST /api/emergencies/public': { ...fromDatabase, reporterRole: 'GUEST', reporterPatientId: null, trackingKey: 'secret-key' },
+      'GET /api/emergencies/public/secret-key': { type: 'Sunburn', location: 'Pool', status: 'DECLINED', doctorAdvice: 'Use after-sun cream.', createdAt: '2026-12-04T10:15:00', declinedAt: '2026-12-04T10:30:00' },
+    });
+    await reportEmergency({ type: 'Sunburn', location: 'Pool', reporterRole: 'guest', latitude: 27.1, longitude: 33.8, locationSource: 'MAP' });
+    expect(api.calls[0].body).toEqual(expect.objectContaining({ latitude: 27.1, longitude: 33.8, locationSource: 'MAP' }));
+    expect(getTrackedReports()).toEqual([expect.objectContaining({ id: 5, status: 'Sent' })]);
+    await syncTrackedReports();
+    expect(getTrackedReports()).toEqual([expect.objectContaining({ status: 'Declined', doctorAdvice: 'Use after-sun cream.' })]);
+    logout();
+    expect(getTrackedReports()).toEqual([]);
   });
 });

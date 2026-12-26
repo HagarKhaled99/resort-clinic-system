@@ -1,5 +1,5 @@
 import { localISO } from '../../utils/dates';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PatientPortal from './PatientPortal';
 
@@ -128,45 +128,71 @@ test('a request that is not confirmed yet is not shown as the next visit', () =>
   expect(screen.queryByRole('region', { name: 'Your next visit' })).not.toBeInTheDocument();
 });
 
-test('the intake form starts with the guest\'s own details from the hotel check-in', async () => {
+test('the intake form starts with the guest\'s own details from the clinic record', async () => {
   const { intakeTranslations } = await import('../../data/intakeTranslations');
   renderPortal();
   fireEvent.click(screen.getByRole('button', { name: new RegExp(intakeTranslations.en.title) }));
   const details = screen.getByRole('region', { name: 'Full name & Nationality' });
   expect(details).toHaveTextContent('Anna Müller');
   expect(details).toHaveTextContent(/Sunrise Resort, 214/);
-  expect(details).toHaveTextContent(/from the hotel check-in/);
+  expect(details).not.toHaveTextContent(/hotel check-in/);
 });
 
-test('a family room shows everybody; the mother books for her daughter, who only then becomes a clinic patient', async () => {
-  renderPortal();
-  const people = screen.getByRole('region', { name: 'In this room' });
-  expect(people).toHaveTextContent('3');
-  expect(screen.getByRole('button', { name: /^Anna Müller/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByText('Child – Anna Müller handles the clinic for them')).toBeInTheDocument();
+/** The registration form, filled in by the guest (the hotel gave only the name and the room). */
+const register = (name, details) => {
+  const form = screen.getByRole('region', { name: `Register ${name} at the clinic` });
+  const set = (label, value) => fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+  set(/Date of birth/, details.dateOfBirth);
+  set(/Sex/, details.sex);
+  set(/Nationality/, 'German');
+  set(/^Passport/, details.passport);
+  fireEvent.click(within(form).getByRole('button', { name: 'Register' }));
+};
 
+test('a family room shows everybody; choosing somebody shows no data of others and registers nobody', async () => {
+  renderPortal();
+  expect(screen.getByRole('region', { name: 'In this room' })).toHaveTextContent('3');
+  expect(screen.getByRole('button', { name: /^Anna Müller/ })).toHaveAttribute('aria-pressed', 'true');
   const before = getPatients().length;
   fireEvent.click(screen.getByRole('button', { name: /^Lena Müller/ }));
-  expect(screen.getByRole('button', { name: /^Lena Müller/ })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.queryByText(/Ankle swelling review/)).not.toBeInTheDocument(); // Anna's appointment, not Lena's
-  expect(getPatients()).toHaveLength(before); // choosing her is not using the clinic
+  expect(getPatients()).toHaveLength(before);
+});
 
-  fireEvent.click(screen.getByRole('button', { name: /book an appointment/i }));
-  fireEvent.click(screen.getByRole('button', { name: dayName(inDays(4)) }));
+test('the mother registers her daughter with the clinic, then books for her', async () => {
+  renderPortal();
+  fireEvent.click(screen.getByRole('button', { name: /^Lena Müller/ }));
+  fireEvent.click(screen.getByRole('button', { name: /book an appointment/i })); // needs the clinic's own details first
+  register('Lena Müller', { dateOfBirth: inDays(-365 * 6), sex: 'Female', passport: 'C7654321' });
+  await waitFor(() => expect(getPatients().find((p) => p.name === 'Lena Müller')).toBeTruthy());
+  const lena = getPatients().find((p) => p.name === 'Lena Müller');
+  expect(lena).toEqual(expect.objectContaining({ patientType: 'Guest', guardianPatientId: 1, passport: 'C7654321' }));
+  expect(getPatients().find((p) => p.name === 'Markus Müller')).toBeUndefined(); // the father has not used the clinic
+
+  if (!screen.queryByLabelText('Reason')) fireEvent.click(await screen.findByRole('button', { name: /book an appointment/i }));
+  fireEvent.click(await screen.findByRole('button', { name: dayName(inDays(4)) }));
   fireEvent.click(screen.getByRole('button', { name: '10:00' }));
   fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Ear ache' } });
   fireEvent.click(screen.getByRole('button', { name: /send request/i }));
+  await waitFor(() => expect(getFollowUpsForPatient(lena.id)).toEqual([expect.objectContaining({ reason: 'Ear ache' })]));
 
-  expect(await screen.findByRole('status')).toHaveTextContent(/request sent/i);
-  const lena = getPatients().find((p) => p.name === 'Lena Müller');
-  expect(lena).toEqual(expect.objectContaining({ patientType: 'Guest', phone: '+49 15122334455' })); // reached through her mother
-  expect(getFollowUpsForPatient(lena.id)).toEqual([expect.objectContaining({ reason: 'Ear ache' })]);
-  expect(getPatients().find((p) => p.name === 'Markus Müller')).toBeUndefined(); // the father has not used the clinic
+  fireEvent.click(await screen.findByRole('button', { name: /intake|health form/i }));
+  expect(screen.getByText('Filled in by Anna Müller for Lena Müller.')).toBeInTheDocument();
 });
 
-test('the intake form of a child says who filled it in', () => {
+test('an emergency can be reported for somebody who is not registered', async () => {
   renderPortal();
-  fireEvent.click(screen.getByRole('button', { name: /^Lena Müller/ }));
-  fireEvent.click(screen.getByRole('button', { name: /intake|health form/i }));
-  expect(screen.getByText('Filled in by Anna Müller for Lena Müller.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /^Markus Müller/ }));
+  fireEvent.click(screen.getByRole('button', { name: /report an emergency/i }));
+  fireEvent.change(screen.getByLabelText('Emergency type'), { target: { value: 'Chest pain' } });
+  fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Beach' } });
+  fireEvent.click(screen.getByRole('button', { name: /send the report to the doctor/i }));
+  expect(await screen.findByRole('status')).toHaveTextContent(/sent to the doctor/i);
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByRole('region', { name: 'My emergency reports' })).toHaveTextContent('Chest pain'); // he sees the doctor's answer here
+});
+
+test('prescriptions have their own screen', () => {
+  renderPortal('/portal/prescriptions');
+  expect(screen.getByRole('heading', { name: 'My Prescriptions' })).toBeInTheDocument();
 });

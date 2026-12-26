@@ -258,7 +258,19 @@
 .portal-identity small { color: #64748b; display: block; line-height: 1.4; }
 .portal-notice.is-error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 
-/* Visit reports (MyVisitReports) */
-.portal-visits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-.portal-visit { border-left: 3px solid var(--color-primary, #0f766e); padding: 0.4rem 0.6rem; }
-.portal-visit p { margin: 0.2rem 0; }
+/* ---- Register for care, My Prescriptions ---- */
+.portal-identity-form select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-weight: 400; background: #fff; }
+.portal-identity-form [aria-invalid="true"] { border-color: #b91c1c; }
+.portal-identity-form label.portal-check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.portal-check input { width: auto; padding: 0; }
+.portal-new-rx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 14px 16px; border: 0; border-radius: 14px;
+  background: var(--lagoon-soft); color: var(--lagoon-ink); font: inherit; text-align: start; cursor: pointer; }
+.portal-new-rx span { margin-inline-start: auto; text-decoration: underline; }
+.portal-action .badge { margin-inline-start: 8px; }
+.portal-rx ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.portal-rx li { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.portal-rx li.is-replaced { background: var(--surface-sunken); }
+.portal-rx li small { display: block; color: var(--ink-muted); }
+.portal-rx li .badge { margin-inline-start: 8px; }
+.portal-rx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.portal-rx iframe { width: 100%; height: 70vh; border: 1px solid var(--border); border-radius: 10px; background: #fff; }

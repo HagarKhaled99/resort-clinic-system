@@ -52,13 +52,14 @@ test('only the doctor moves the alert forward – and the doctor only receives, 
 
 test('a patient report is marked and the patient sees only their own reports', async () => {
   addEmergencyAlert({ type: 'Chest pain', location: 'Lobby', reportedBy: 'Nurse Mona Ali', reporterRole: 'nurse' });
-  // an earlier guest of the same room (another patient) – must not be visible
+  // an earlier guest on the same device, who did not sign out – must not be visible
+  sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'cb-101', name: 'Other', role: 'nurse' }));
   addEmergencyAlert({ type: 'Fall / injury', location: 'Old guest room', reporterRole: 'patient', reporterPatientId: 99, photo: PHOTO });
-  // logged-in patient Anna Müller (patient 1)
-  sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'sr-214', name: 'Anna Müller', role: 'patient', patientId: 1 }));
+  // the login of room SR-214: Anna Müller (patient 1)
+  await login('SR-214', '1234', 'patient');
   render(<Emergency />);
   expect(screen.queryByText('Location: Lobby')).not.toBeInTheDocument();
-  expect(screen.queryByText('Location: Old guest room')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Old guest room/)).not.toBeInTheDocument();
 
   await sendReport('Allergic reaction', 'Sunrise Resort room 214');
   expect(screen.getByRole('status')).toHaveTextContent(/sent to the doctor/i);
@@ -101,14 +102,14 @@ test('the doctor answers "not an emergency" with his advice and the patient read
   expect(within(screen.getByText('Sunburn').closest('article')).queryByRole('button', { name: /update to|not an emergency/i })).not.toBeInTheDocument();
   unmount();
 
-  sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'sr-214', name: 'Anna Müller', role: 'patient', patientId: 1 }));
+  await login('SR-214', '1234', 'patient');
   render(<Emergency />);
   expect(screen.getByText('Use after-sun cream and come to the clinic at 18:00.')).toBeInTheDocument();
   expect(screen.getByText('Answered by the doctor')).toBeInTheDocument();
 });
 
 test('injury: the photo box is shown big and the doctor sees the photo', async () => {
-  sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'sr-214', name: 'Anna Müller', role: 'patient', patientId: 1 }));
+  await login('SR-214', '1234', 'patient');
   const { unmount } = render(<Emergency />);
   fireEvent.change(screen.getByLabelText('Emergency type'), { target: { value: 'Fall / injury' } });
   fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Sunrise Resort room 214' } });
@@ -125,7 +126,7 @@ test('injury: the photo box is shown big and the doctor sees the photo', async (
 });
 
 test('chest pain: only a small "Add photo" link, the report goes without a photo and the doctor sees "No photo"', async () => {
-  sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'sr-305', name: 'Hans Becker', role: 'patient', patientId: 1 }));
+  await login('SR-214', '1234', 'patient');
   const { unmount } = render(<Emergency />);
   fireEvent.change(screen.getByLabelText('Emergency type'), { target: { value: 'Chest pain' } });
   fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Sunrise Resort room 305' } });
@@ -143,7 +144,7 @@ test('chest pain: only a small "Add photo" link, the report goes without a photo
 });
 
 test('a patient sees "Call the doctor" first; the written report is step 2, optional and can be sent at once', async () => {
-  sessionStorage.setItem('resortClinicUser', JSON.stringify({ username: 'sr-214', name: 'Anna Müller', role: 'patient', patientId: 1 }));
+  await login('SR-214', '1234', 'patient');
   render(<Emergency />);
   const callBox = screen.getByRole('group', { name: 'Call the doctor first' });
   const step2 = screen.getByText('No answer? Send a written report');
@@ -158,4 +159,14 @@ test('a patient sees "Call the doctor" first; the written report is step 2, opti
   fireEvent.click(screen.getByRole('button', { name: /send/i }));
   const saved = JSON.parse(localStorage.getItem('resortClinicEmergencyAlerts') || '[]');
   expect(JSON.stringify(saved)).toMatch(/Called the doctor – no answer/);
+});
+
+test('clinic staff see the position of a report: coordinates, address and a link to the map', async () => {
+  addEmergencyAlert({ type: 'Fall / injury', location: 'Beach', reporterRole: 'guest', latitude: 27.123456, longitude: 33.654321, accuracy: 18, address: 'Beach Road, Hurghada', locationSource: 'DEVICE' });
+  await login('nurse', '1234', 'nurse');
+  render(<Emergency />);
+  const card = within(screen.getByText('Beach Road, Hurghada', { exact: false }).closest('article'));
+  expect(card.getByText('27.12346, 33.65432')).toBeInTheDocument();
+  expect(card.getByText(/from the reporter's phone, accurate to about 18 m/)).toBeInTheDocument();
+  expect(card.getByRole('link', { name: 'Open in OpenStreetMap' })).toHaveAttribute('href', expect.stringContaining('mlat=27.123456&mlon=33.654321'));
 });

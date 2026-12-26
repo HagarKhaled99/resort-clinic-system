@@ -66,5 +66,51 @@ docker run -p 8080:8080 --env-file backend/.env resort-clinic-backend
 | Variable | What it does |
 |---|---|
 | `APP_TIME_ZONE` | The resort's clock (default `Africa/Cairo`). Render's servers run on UTC; without this, visit times, "today" and which booking slots are already over were 2–3 hours off. The Dockerfile also sets `TZ=Africa/Cairo`. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Automatic SMS with the guest's temporary password (paid Twilio account). Leave empty to use the free "Send by SMS" button at the desk. |
-| `APP_URL` | The sign-in link written in that SMS (default the Vercel address). |
+| `BREVO_API_KEY` | E-mails with verification codes (forgotten room password, new or forgotten PIN). Free Brevo account, 300 e-mails a day. |
+| `MAIL_FROM` | The sender address, verified in Brevo. |
+| `APP_URL` | The sign-in link written in the e-mails (default the Vercel address). |
+| `DRUG_CATALOG_LIVE` | `false` turns off the live medicine search in RxNav (default `true`). |
+| `DRUG_LABELS_LIVE` | `false` turns off the live product labels from openFDA (default `true`; free, no key, only the active ingredient is sent). |
+| `DSS_TRIAL_MODE` | `true` shows the decision-support rules that no physician has approved yet, labelled, for a trial with made-up patients (default `false`). Remove it before real patients. |
+| `APP_MEDICAL_UPDATES_LIVE` | `false` stops loading new headlines (default `true`). |
+
+## Brevo: allow the server to send e-mails (one time)
+
+Render's free servers change their internet address (IP). Brevo can block addresses it does not know: it then e-mails the
+account owner about an unknown IP and **does not send the code**. Nobody has to approve single users. Change one setting:
+
+1. Sign in at https://app.brevo.com with the account that owns the API key.
+2. Open **Settings → Security → Authorized IPs**.
+3. **Deactivate blocking** for API keys. Approving one single address is not enough, because it changes.
+4. Test "Forgot password?" on the site. If it still fails, the page says that the e-mail could not be sent, and the Render log shows the answer of Brevo.
+
+The API key alone now protects the account, so keep it only in Render's environment variables. More: [Brevo help](https://help.brevo.com/hc/en-us/articles/5740111683858), [Brevo developers](https://developers.brevo.com/docs/ip-security).
+
+## Services without a key (26 December 2026)
+
+RxNav, WHO, ECDC, EMA, FDA, PubMed, OpenStreetMap and Nominatim need no account and no key. The backend must be able to reach
+the internet by HTTPS. OpenStreetMap and Nominatim are called by the visitor's browser and are meant for low traffic; read
+their [tile policy](https://operations.osmfoundation.org/policies/tiles/) before heavy use.
+
+## Before the first start of this version on the shared database
+
+The migrations V38–V44, V950 and V952 move the hotel's data into the schema `hotel` and remove the old table
+`guest_stays` after copying it.
+
+1. Make a Neon **branch** or backup of the database first. The step back is that copy.
+2. Stop older versions of the backend: they cannot work with the new tables.
+3. Start the new backend. Flyway runs the migrations by itself.
+4. Compare the number of patients, visits, prescriptions and stays with the numbers from before.
+
+This was rehearsed on a local PostgreSQL 17 copy built from `main` with demo data; the counts were identical.
+
+## The first sign-in is slow: the free server sleeps
+
+Render's free server stops when nobody has used it for a while and starts again at the next visit. On 2026-12-26 that first
+answer took more than a minute; afterwards answers took 0.3–0.4 seconds.
+
+- The sign-in page wakes the server as soon as it opens, says that it is starting, and signs in by itself when it is ready.
+- No request waits longer than two minutes; then the button opens again with a message.
+- The image starts faster (unpacked jar, light compiler, class archive): 17.4 s before, 8.6 s after on a developer's laptop
+  limited to one processor. Render's free processor is slower, so expect more there.
+- Before a demonstration, open the sign-in page two or three minutes early. Only a paid server never sleeps.

@@ -130,6 +130,31 @@ public class MedicationService {
         return taken;
     }
 
+    /**
+     * Makes the stock fit one prescription line: {@code target} units must have left it. What was already taken is read
+     * from the movements of the line, so saving, printing or sending again never takes anything twice. Too much taken goes
+     * back to the batch it came from.
+     */
+    @Transactional
+    public void settle(Long medicationId, Long prescriptionId, int target, Long userId, LocalDate today) {
+        List<StockMovement> own = movements.findByPrescriptionId(prescriptionId);
+        int taken = -own.stream().mapToInt(StockMovement::getQuantity).sum();
+        if (target > taken) {
+            dispense(medicationId, target - taken, userId, prescriptionId, today);
+            return;
+        }
+        int back = taken - target;
+        java.util.Map<MedicationBatch, Integer> perBatch = new java.util.LinkedHashMap<>();
+        own.forEach(m -> perBatch.merge(m.getBatch(), -m.getQuantity(), Integer::sum));
+        for (var e : perBatch.entrySet()) {
+            int units = Math.min(back, e.getValue());
+            if (units <= 0) continue;
+            e.getKey().change(units);
+            movements.save(new StockMovement(e.getKey(), StockMovement.Type.ADJUSTED, units, userId, prescriptionId, "Prescription corrected"));
+            back -= units;
+        }
+    }
+
     /** Expired, expiring within 6 months, and low-stock medicines (Dashboard + Medications page). */
     @Transactional(readOnly = true)
     public List<AlertDto> alerts(LocalDate today) {

@@ -15,30 +15,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Statistics per hotel room for a month (owner: Hagar; feedback Dec 2026: "individual statistics for each room").
- * A room's figures are what happened to the guests WHILE they stayed in that room: every visit, emergency report and
- * appointment is counted for the stay (guest_stays) that covers its date – a guest who moved rooms or came back later
- * is counted in the right room each time.
- * Counts only, never a diagnosis or a name: a room is often one family, so anything more would identify a guest.
+ * The clinic's statistics per hotel room for a month (owner: Hagar; feedback Dec 2026: "individual statistics for each
+ * room"). Only the clinic's own data: patients who registered with a room (patient_stays), and every visit, emergency
+ * report and appointment on the days they stayed there – a guest who moved rooms is counted in the right room each time.
+ * Counts only, never a diagnosis or a name. Doctor only: the hotel has its own statistics (hotel.HotelStatistics).
  */
 @Service
 public class RoomStatistics {
 
-    public record Room(String room, String hotel, long guests, long clinicPatients, long visits, long emergencies,
+    public record Room(String room, String hotel, long clinicPatients, long visits, long emergencies,
                        long appointments, long missed) {
-
-        /** Somebody in this room used the clinic this month (a visit, an emergency, an appointment or the portal). */
-        public boolean usedClinic() {
-            return clinicPatients + visits + emergencies + appointments > 0;
-        }
-
-        /**
-         * The clinic's view (user decision, Dec 2026): a hotel guest is not the clinic's business until they use the
-         * clinic – so the doctor sees only rooms with clinic activity and not how many hotel guests stayed there.
-         */
-        public Room forClinic() {
-            return new Room(room, hotel, 0, clinicPatients, visits, emergencies, appointments, missed);
-        }
     }
 
     private record Stay(String room, String hotel, Long patientId, LocalDate from, LocalDate to) {
@@ -47,7 +33,6 @@ public class RoomStatistics {
     private static final class Counts {
         final String room;
         final String hotel;
-        long guests;
         final Set<Long> patients = new HashSet<>();
         long visits;
         long emergencies;
@@ -66,31 +51,23 @@ public class RoomStatistics {
         this.jdbc = jdbc;
     }
 
-    /** Every room with a guest during the month (hotel = only that hotel's rooms; null = all hotels). */
-    public List<Room> rooms(YearMonth ym, String hotel) {
+    /** Every room with a registered patient during the month. */
+    public List<Room> rooms(YearMonth ym) {
         Date from = Date.valueOf(ym.atDay(1));
         Date to = Date.valueOf(ym.plusMonths(1).atDay(1));
-        String until = "COALESCE(CAST(checked_out_at AS DATE), planned_departure)";
-        List<Object> args = new ArrayList<>(List.of(to, from));
-        String sql = "SELECT room, hotel, patient_id, arrival_date, " + until + " AS until_date FROM guest_stays"
-                + " WHERE arrival_date < ? AND " + until + " >= ?";
-        if (hotel != null) {
-            sql += " AND hotel = ?";
-            args.add(hotel);
-        }
-        List<Stay> stays = jdbc.query(sql + " ORDER BY room, arrival_date", (rs, i) -> new Stay(
-                rs.getString("room"), rs.getString("hotel"), rs.getObject("patient_id") == null ? null : rs.getLong("patient_id"),
-                rs.getDate("arrival_date").toLocalDate(), rs.getDate("until_date").toLocalDate()), args.toArray());
+        String until = "COALESCE(CAST(ended_at AS DATE), planned_departure, CURRENT_DATE)";
+        List<Stay> stays = jdbc.query("SELECT room, hotel, patient_id, arrival_date, " + until + " AS until_date"
+                + " FROM patient_stays WHERE room IS NOT NULL AND arrival_date < ? AND " + until + " >= ?"
+                + " AND guest_ref NOT LIKE 'EMP-%' ORDER BY room, arrival_date", (rs, i) -> new Stay(
+                rs.getString("room"), rs.getString("hotel"), rs.getLong("patient_id"),
+                rs.getDate("arrival_date").toLocalDate(), rs.getDate("until_date").toLocalDate()), to, from);
 
         Map<String, Counts> byRoom = new LinkedHashMap<>();
         Map<Long, List<Stay>> byPatient = new LinkedHashMap<>();
         for (Stay s : stays) {
             Counts c = byRoom.computeIfAbsent(s.room(), r -> new Counts(r, s.hotel()));
-            c.guests++;
-            if (s.patientId() != null) {
-                c.patients.add(s.patientId());
-                byPatient.computeIfAbsent(s.patientId(), p -> new ArrayList<>()).add(s);
-            }
+            c.patients.add(s.patientId());
+            byPatient.computeIfAbsent(s.patientId(), p -> new ArrayList<>()).add(s);
         }
         if (byPatient.isEmpty()) return result(byRoom);
 
@@ -124,7 +101,7 @@ public class RoomStatistics {
 
     private static List<Room> result(Map<String, Counts> byRoom) {
         return byRoom.values().stream()
-                .map(c -> new Room(c.room, c.hotel, c.guests, c.patients.size(), c.visits, c.emergencies, c.appointments, c.missed))
+                .map(c -> new Room(c.room, c.hotel, c.patients.size(), c.visits, c.emergencies, c.appointments, c.missed))
                 .sorted(Comparator.comparingLong(Room::visits).reversed()
                         .thenComparing(Comparator.comparingLong(Room::emergencies).reversed())
                         .thenComparing(Room::room))

@@ -14,21 +14,9 @@ public interface GuestStayRepository extends JpaRepository<GuestStay, Long> {
 
     List<GuestStay> findByPassportNumberAndCheckedOutAtIsNull(String passportNumber);
 
-    /** Only stays of people who used the clinic (the clinic's "Hotel stays" and "Checked out" lists). */
-    List<GuestStay> findByPatientIdIsNotNullAndCheckedOutAtIsNullOrderByRoomAsc();
-
-    List<GuestStay> findByPatientIdIsNotNullAndCheckedOutAtIsNotNullOrderByCheckedOutAtDesc();
-
-    List<GuestStay> findByPatientIdIsNotNull(org.springframework.data.domain.Sort sort);
-
     List<GuestStay> findByCheckedOutAtIsNullOrderByRoomAsc();
 
     List<GuestStay> findByCheckedOutAtIsNotNullOrderByCheckedOutAtDesc();
 
-    List<GuestStay> findByPatientIdOrderByArrivalDateDesc(Long patientId);
-
-    List<GuestStay> findByPatientIdAndCheckedOutAtIsNull(Long patientId);
-
-    /** The guest is in a hotel room now (the stay is still open). */
-    boolean existsByPatientIdAndCheckedOutAtIsNull(Long patientId);
+    java.util.Optional<GuestStay> findByGuestRef(String guestRef);
 }

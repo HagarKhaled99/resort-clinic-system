@@ -6,9 +6,9 @@
 //  permanent account, e.g. SR-214 (hotel code + room), shared by everybody in the room.
 //  The HOTEL checks the guests in (all people in the room + a password, see hotel.js); at check-out –
 //  or automatically after the departure day – the account is switched off. Who is in the room is in
-//  stayStore / roomGuests.js; a guest becomes a clinic patient only when they use the clinic.
+//  stayStore (hotel); a guest becomes a clinic patient only by registering at the clinic (roomGuests.js).
 //  Resort employees (no hotel room) get a phone-number account from the hotel.
-//  Doctors and nurses only see the rooms and reset forgotten passwords.
+//  Doctors and nurses do not see the hotel's rooms; they can only ask who is in one room (roomGuests.js).
 //
 //  - With REACT_APP_API_URL set: the backend (/api/auth/...), JWT token.
 //  - Without it (demo mode): the demo accounts and rooms below, kept in this browser.
@@ -156,11 +156,12 @@ export async function login(username, password, role, remember = false) {
   if (user.role !== role) {
     return { ok: false, message: `This account is not a ${role} account.` };
   }
-  const { password: _ignored, ...safeUser } = user;
+  const safeUser = { username: user.username, name: user.name, role: user.role, ...(user.hotelCode ? { hotelCode: user.hotelCode } : {}) };
   return { ok: true, user: saveSession({ ...safeUser, mustChangePassword: mustChange(user.username) }) };
 }
 
 export function logout() {
+  localStorage.removeItem('resortClinicTrackedReports'); // the next person on this device must not see them (emergencyStorage)
   sessionStorage.removeItem(KEY);
   localStorage.removeItem(KEY);
   setRemember(false);
@@ -195,32 +196,12 @@ export const isDoctor = () => hasRole('doctor');
 export const isNurse = () => hasRole('nurse');
 export const isPatient = () => hasRole('patient');
 
-// ---------- Rooms (doctor and nurse only look; the hotel opens and closes them: hotel.js) ----------
-
 async function backend(call) {
   try {
     return { ok: true, ...(await call()) };
   } catch (error) {
     return { ok: false, message: error.message };
   }
-}
-
-/**
- * Every room, as the CLINIC sees it: { roomId, occupied, patientIds, guestCount, checkOutDate }. patientIds = the clinic's
- * patients in the room; the names of hotel guests who have not used the clinic are not shown (user decision, Dec 2026).
- */
-export async function listRoomAccounts() {
-  if (isBackendEnabled()) {
-    const result = await backend(async () => ({ rooms: await apiFetch('/api/auth/room-accounts') }));
-    return result.ok ? result.rooms : [];
-  }
-  return loadRooms().map((room) => {
-    const inRoom = room.active ? guestsInRoom(room.roomId) : [];
-    return {
-      roomId: room.roomId, occupied: Boolean(room.active), checkOutDate: room.active ? room.checkOutDate : null,
-      patientIds: inRoom.map((s) => s.patientId).filter((id) => id != null), guestCount: inRoom.length,
-    };
-  });
 }
 
 // Check-in, check-out, departure changes and employee accounts are made by the HOTEL: see hotel.js.

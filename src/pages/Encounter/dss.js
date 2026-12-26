@@ -32,9 +32,20 @@ const clinicalBody = (visit) => {
     pregnancyStatus: b.pregnancyStatus, gestationWeeks: b.gestationWeeks };
 };
 
+/** Said word for word whenever a medicine could not be checked completely. */
+export const SAFETY_INCOMPLETE = "Medication safety check incomplete – doctor review required.";
+/** The always-on allergy warning has no rule number of the medication rules, but it is about a medicine. */
+const aboutMedicine = (a) => a.ruleCode.startsWith("MED") || a.ruleCode === "ALLERGY";
+
+/** The medicines as the backend checks them: of the stock (id), of the catalogue (rxcui) or typed by hand (name). */
+const medicineBody = (p) => (p.medicationId
+  ? { key: p.key ?? null, medicationId: Number(p.medicationId), route: p.route || null }
+  : { key: p.key ?? null, name: String(p.name || "").trim(), activeIngredient: String(p.activeIngredient || "").trim() || null,
+    rxcui: p.rxcui || null, route: p.route || null });
+
 /** Identifies the form contents a result belongs to – a different key means the form changed since the check. */
 export const checkKey = (visit, prescriptions) =>
-  JSON.stringify({ ...clinicalBody(visit), meds: prescriptions.map((p) => Number(p.medicationId)) });
+  JSON.stringify({ ...clinicalBody(visit), meds: prescriptions.map(medicineBody) });
 
 /**
  * Runs both checks on the current form and prescription lines. A line with `selected: true` is the medicine chosen in the
@@ -42,16 +53,15 @@ export const checkKey = (visit, prescriptions) =>
  */
 export async function runDssCheck(visit, prescriptions) {
   const body = clinicalBody(visit);
-  const ids = [...new Set(prescriptions.map((p) => Number(p.medicationId)))];
   const [clinical, medication] = await Promise.all([
     apiFetch("/api/dss/clinical", { method: "POST", body }),
-    ids.length
-      ? apiFetch("/api/dss/medication", { method: "POST", body: { patientId: body.patientId, medicationIds: ids,
+    prescriptions.length
+      ? apiFetch("/api/dss/medication", { method: "POST", body: { patientId: body.patientId, medicines: prescriptions.map(medicineBody),
           pregnancyStatus: body.pregnancyStatus, gestationWeeks: body.gestationWeeks } })
       : null,
   ]);
   const result = summarize({ clinical, medication }, checkKey(visit, prescriptions));
-  return { ...result, selected: prescriptions.filter((p) => p.selected).map((p) => p.name) };
+  return { ...result, lines: prescriptions, selected: prescriptions.filter((p) => p.selected).map((p) => p.name) };
 }
 
 /**
@@ -80,8 +90,18 @@ export function summarize({ clinical, medication }, key) {
     pregnancy: clinical.pregnancyStatusUsed || null,
     incomplete: lines.flatMap((l) => (l.incomplete || []).map((i) => `${l.medicationName}: ${i}`)),
     medicineChecks: lines.filter((l) => l.incomplete?.length).map((l) => ({ name: l.medicationName, reasons: l.incomplete })),
+    // the answer for one line of the form (by its key)
+    lineChecks: Object.fromEntries(lines.filter((l) => l.key).map((l) => [l.key, { alerts: l.alerts, incomplete: l.incomplete || [],
+      notice: l.safetyNotice || (l.incomplete?.length ? SAFETY_INCOMPLETE : ""), ingredients: l.ingredients || [], identification: l.identification || null }])),
     withheld: [...new Set([...(clinical.withheldRules || []), ...(medication?.withheldRules || [])])],
   };
+}
+
+/** Demo mode (no server, so no rules): only the documented allergies are compared; everything else is said to be unchecked. */
+export function demoCheck(prescriptions, allergyText) {
+  const alerts = prescriptions.map((p) => [p, allergyText(p.name)]).filter(([, text]) => text)
+    .map(([p, text]) => ({ key: `ALLERGY|${p.name}`, ruleCode: "ALLERGY", subject: p.name, severity: "CRITICAL", title: "Allergy conflict", message: text, messages: [text] }));
+  return { alerts, medicineChecks: [], history: null };
 }
 
 /*
@@ -142,9 +162,9 @@ const PREGNANCY = { PREGNANT: "pregnant", RECENTLY_PREGNANT: "recently pregnant"
 
 /** The patient data that triggered a warning, as far as the result tells it (never invented). */
 export function triggerText(a, result) {
-  if (a.ruleCode.startsWith("MED")) {
+  if (aboutMedicine(a)) {
     const parts = [`${(result?.selected || []).includes(a.subject) ? "Selected (not added yet)" : "Prescribed"}: ${a.subject}`];
-    if (["MED-01", "MED-02"].includes(a.ruleCode) && result?.history?.allergies) parts.push(`Recorded allergy: ${result.history.allergies}`);
+    if (["MED-01", "MED-02", "ALLERGY"].includes(a.ruleCode) && result?.history?.allergies) parts.push(`Recorded allergy: ${result.history.allergies}`);
     if (["MED-04", "MED-05", "MED-06"].includes(a.ruleCode) && result?.pregnancy) parts.push(`Pregnancy: ${PREGNANCY[result.pregnancy] || result.pregnancy}`);
     return parts.join(" · ");
   }
@@ -191,7 +211,7 @@ export function fieldFlags(result) {
 export function medicineFlags(result) {
   const flags = {};
   (result?.alerts || []).forEach((a) => {
-    if (a.ruleCode.startsWith("MED") && a.subject && rank(a.severity) >= 1 && !isMissingInfo(a)) {
+    if (aboutMedicine(a) && a.subject && rank(a.severity) >= 1 && !isMissingInfo(a)) {
       if (!flags[a.subject] || rank(a.severity) > rank(flags[a.subject])) flags[a.subject] = a.severity;
     }
   });

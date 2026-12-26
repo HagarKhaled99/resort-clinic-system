@@ -15,6 +15,7 @@ Owner: Marvey
 | FR-INT-7 | Allergy, blood-thinner and pregnancy answers show a safety warning; symptoms suggest a case classification. | Medium |
 | FR-INT-8 | The form can be opened for one patient (`/patient-intake?patient=ID&mode=print` or `mode=entry`): the printed form is filled in with the patient's details from the record (name, date of birth, nationality, place of stay, phone, stay dates) in the patient's language; the nurse can switch to "fill in on screen" at any time. | High |
 | FR-STAT-1 | The doctor shall choose a month and see: total cases, cases and percentages by classification, nationality, place of stay/room, guest vs staff; follow-ups completed vs missed; emergencies; top prescribed medicines. | High |
+| FR-STAT-5 | Monthly clinic statistics are for the doctor only. The hotels have their own dashboard from their own data (FR-SEP-4). | High |
 | FR-STAT-2 | All numbers are calculated from the saved data; percentage = cases in a group ÷ total × 100, rounded to one decimal. | High |
 | FR-STAT-3 | The page shows a bar chart and a donut chart. | High |
 | FR-STAT-4 | "Print report" prints the report with all charts visible and the title "‹Month Year› Clinic Report" (charts are SVG). | High |

@@ -46,6 +46,7 @@ class ForgotPasswordTests {
     @BeforeEach
     void setUp() {
         when(mail.isConfigured()).thenReturn(true);
+        when(mail.sendResetCode(any(), any(), any())).thenReturn(true);
     }
 
     private void checkIn(String email) throws Exception {
@@ -121,5 +122,14 @@ class ForgotPasswordTests {
     void withoutEmailSetUpTheGuestIsSentToTheReception() throws Exception {
         when(mail.isConfigured()).thenReturn(false);
         askCode("1990-04-12", "AT9001234").andExpect(status().isServiceUnavailable());
+    }
+
+    /** Brevo refuses (e.g. an unknown server address): never "a code was sent" when nothing was sent. */
+    @Test
+    void aRefusedEmailIsSaidOpenly() throws Exception {
+        when(mail.sendResetCode(any(), any(), any())).thenReturn(false);
+        checkIn("lea@example.com");
+        askCode("1990-04-12", "AT9001234").andExpect(status().isServiceUnavailable())
+                .andExpect(status().reason(ForgotPasswordController.NOT_SENT));
     }
 }

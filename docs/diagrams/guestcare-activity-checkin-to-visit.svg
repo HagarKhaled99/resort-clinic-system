@@ -50,16 +50,16 @@
 <text x="225.0" y="239.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">+ phone + reason)</text>
 <rect x="95.0" y="309.0" width="260" height="62" rx="16" ry="16" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
 <text x="225.0" y="325.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Room login opens; give the room</text>
-<text x="225.0" y="340.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">password and a one-time PIN setup</text>
-<text x="225.0" y="354.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">code</text>
+<text x="225.0" y="340.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">password (the clinic is not</text>
+<text x="225.0" y="354.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">involved)</text>
 <rect x="435.0" y="315.0" width="240" height="50" rx="16" ry="16" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
 <text x="555.0" y="332.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Log in with room number +</text>
 <text x="555.0" y="347.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">password</text>
 <polygon points="555.0,408.0 615.0,440 555.0,472.0 495.0,440" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="555.0" y="440.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">first time?</text>
 <rect x="435.0" y="520.0" width="240" height="50" rx="16" ry="16" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
-<text x="555.0" y="537.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Set a personal PIN with the setup</text>
-<text x="555.0" y="552.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">code</text>
+<text x="555.0" y="537.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Register for care; set a PIN with</text>
+<text x="555.0" y="552.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the code sent by e-mail</text>
 <rect x="425.0" y="617.0" width="260" height="56" rx="16" ry="16" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
 <text x="555.0" y="637.7" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Choose who in the room is using the</text>
 <text x="555.0" y="652.3" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">clinic; enter the PIN</text>
@@ -85,9 +85,9 @@
 <text x="1215.0" y="1175.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">decision-support hints (the doctor</text>
 <text x="1215.0" y="1189.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">decides)</text>
 <rect x="1080.0" y="1254.0" width="270" height="72" rx="16" ry="16" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
-<text x="1215.0" y="1275.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Prescribe and save: one transaction</text>
-<text x="1215.0" y="1290.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">takes the stock out (FEFO) and plans</text>
-<text x="1215.0" y="1304.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the follow-up</text>
+<text x="1215.0" y="1275.4" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Prescribe and save (stock,</text>
+<text x="1215.0" y="1290.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">follow-up); issue the prescription</text>
+<text x="1215.0" y="1304.6" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">and send it to the portal</text>
 <polygon points="1215.0,1368.0 1275.0,1400 1215.0,1432.0 1155.0,1400" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="1215.0" y="1400.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">follow-up?</text>
 <rect x="95.0" y="1472.0" width="260" height="56" rx="16" ry="16" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>

@@ -13,10 +13,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * The ONE calculation of the clinic's monthly figures. The doctor's Statistics page (GET /api/statistics/monthly)
- * and the hotels' dashboard (GET /api/hotel/statistics) both use it, so they always show the same numbers.
+ * The calculation of the clinic's monthly figures for the doctor's Statistics page (GET /api/statistics/monthly).
  * Everything comes from the saved data (plain SQL on the tables) – nothing is typed in by hand.
- * Only counts and percentages: no names, rooms or a single guest's diagnosis.
  */
 @Service
 public class StatisticsService {
@@ -27,12 +25,10 @@ public class StatisticsService {
     public record Day(LocalDate date, long count) {
     }
 
-    /** ownHotel* are only filled for a hotel reception (its own guests' share); null/empty otherwise. */
     public record Report(String month, String title, long totalCases, long patientsSeen,
                          List<Group> byClassification, List<Group> byNationality, List<Group> byPlaceOfStay,
                          List<Group> byPatientType, List<Day> casesPerDay,
-                         long followUpsCompleted, long followUpsMissed, long emergencies, List<Group> topMedicines,
-                         String ownHotel, Long ownHotelCases, List<Group> ownHotelByClassification) {
+                         long followUpsCompleted, long followUpsMissed, long emergencies, List<Group> topMedicines) {
     }
 
     private static final String IN_MONTH = "e.visit_datetime >= ? AND e.visit_datetime < ?";
@@ -49,8 +45,7 @@ public class StatisticsService {
         return BigDecimal.valueOf(part * 100.0 / total).setScale(1, RoundingMode.HALF_UP);
     }
 
-    /** ownHotel = the hotel name of a reception account, or null (doctor, central hotel system). */
-    public Report report(YearMonth ym, String ownHotel) {
+    public Report report(YearMonth ym) {
         Date from = Date.valueOf(ym.atDay(1));
         Date to = Date.valueOf(ym.plusMonths(1).atDay(1));
 
@@ -89,31 +84,18 @@ public class StatisticsService {
 
         long units = count("""
                 SELECT COALESCE(SUM(pr.quantity), 0) FROM prescriptions pr
-                JOIN encounters e ON e.id = pr.encounter_id WHERE %s""".formatted(IN_MONTH), from, to);
+                JOIN encounters e ON e.id = pr.encounter_id
+                WHERE pr.dispensed = TRUE AND pr.removed_at IS NULL AND %s""".formatted(IN_MONTH), from, to);
         List<Group> topMedicines = groups("""
                 SELECT m.name AS label, SUM(pr.quantity) AS n FROM prescriptions pr
                 JOIN encounters e ON e.id = pr.encounter_id
                 JOIN medications m ON m.id = pr.medication_id
-                WHERE %s GROUP BY m.name ORDER BY n DESC, label LIMIT 5""".formatted(IN_MONTH), units, from, to);
-
-        Long ownCases = null;
-        List<Group> ownByClassification = List.of();
-        if (ownHotel != null) {
-            ownCases = count("""
-                    SELECT COUNT(*) FROM encounters e JOIN patients p ON p.id = e.patient_id
-                    WHERE %s AND p.place_of_stay = ?""".formatted(IN_MONTH), from, to, ownHotel);
-            ownByClassification = groups("""
-                    SELECT c.name AS label, COUNT(*) AS n FROM encounters e
-                    JOIN patients p ON p.id = e.patient_id
-                    JOIN classifications c ON c.id = e.classification_id
-                    WHERE %s AND p.place_of_stay = ? GROUP BY c.name ORDER BY n DESC, label"""
-                    .formatted(IN_MONTH), ownCases, from, to, ownHotel);
-        }
+                WHERE pr.dispensed = TRUE AND pr.removed_at IS NULL AND %s GROUP BY m.name ORDER BY n DESC, label LIMIT 5""".formatted(IN_MONTH), units, from, to);
 
         String title = ym.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + ym.getYear()
                 + " Clinic Report";
         return new Report(ym.toString(), title, total, patientsSeen, byClassification, byNationality, byPlace, byType,
-                perDay, completed, missed, emergencies, topMedicines, ownHotel, ownCases, ownByClassification);
+                perDay, completed, missed, emergencies, topMedicines);
     }
 
     private long count(String sql, Object... args) {

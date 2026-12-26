@@ -87,6 +87,19 @@ public class Patient {
     @Column(name = "portal_pin_hash")
     private String portalPinHash;
 
+    /** One-time code for a new PIN, given by the clinic (V38): BCrypt hash and end of validity. */
+    private String pinCodeHash;
+    private LocalDateTime pinCodeExpiresAt;
+    @Column(name = "pin_failed_tries", nullable = false)
+    private int pinFailedTries;
+    private LocalDateTime pinLockedUntil;
+
+    /** The patient's own e-mail, given to the clinic (V38): where a new PIN code goes. */
+    private String email;
+
+    /** Children: the parent or guardian, also a clinic patient (V38). */
+    private Long guardianPatientId;
+
     /** Set when staff confirmed this record is the same person as another one (V27, gap G1); hidden from lists. */
     @Column(name = "merged_into_id")
     private Long mergedIntoId;
@@ -139,27 +152,24 @@ public class Patient {
         this.passportNumber = normalPassport(r.passportNumber());
         this.noPassportReason = passportNumber != null || r.noPassportReason() == null || r.noPassportReason().isBlank()
                 ? null : r.noPassportReason().trim();
+        if (r.email() != null) this.email = r.email().isBlank() ? null : r.email().trim().toLowerCase();
+        if (r.guardianPatientId() != null) this.guardianPatientId = r.guardianPatientId();
+    }
+
+    /** Under 18 on that day, by the clinic's own record. */
+    public boolean isChildOn(LocalDate day) {
+        return dateOfBirth.plusYears(18).isAfter(day);
+    }
+
+    /** "SR-214" for room 214 of the Sunrise Resort. */
+    public String fullRoom() {
+        return com.resortclinic.backend.exchange.ResortPlaces.fullRoom(placeOfStay, room);
     }
 
     /** "c 0x 12-345" -> "C0X12345": the same passport always looks the same. */
     public static String normalPassport(String passport) {
         if (passport == null || passport.isBlank()) return null;
         return passport.replaceAll("[\\s-]", "").toUpperCase();
-    }
-
-    /** Like update, but the hotel's stay data (type, hotel, room, arrival, departure) is kept as it is. */
-    public void updateKeepingHotelStay(PatientRequest r) {
-        Type type = patientType;
-        String place = placeOfStay;
-        String roomNow = room;
-        LocalDate arrival = arrivalDate;
-        LocalDate departure = departureDate;
-        update(r);
-        patientType = type;
-        placeOfStay = place;
-        room = roomNow;
-        arrivalDate = arrival;
-        departureDate = departure;
     }
 
     /** Saves the allergy / chronic disease / medicine answers of an intake form into the record. */
@@ -170,36 +180,6 @@ public class Patient {
         }
         if (chronicDiseases != null) this.chronicDiseases = chronicDiseases;
         if (currentMedicines != null) this.currentMedicines = currentMedicines;
-    }
-
-    /**
-     * The hotel checked the guest in, changed the stay or registered an employee (owner: Menna):
-     * where the person stays and until when. Contact details the hotel leaves empty keep what the clinic has;
-     * the medical fields (allergies, diseases, medicines) are never touched by the hotel.
-     */
-    public void updateFromHotel(Type type, String placeOfStay, String room, LocalDate arrival, LocalDate departure,
-                                String phone, String address, String nationality, String language, String passportNumber,
-                                String noPassportReason) {
-        this.patientType = type;
-        this.placeOfStay = placeOfStay;
-        this.room = room;
-        this.arrivalDate = arrival;
-        this.departureDate = departure;
-        if (phone != null && !phone.isBlank()) this.phone = phone.trim();
-        if (address != null && !address.isBlank()) this.address = address.trim();
-        if (nationality != null && !nationality.isBlank()) this.nationality = nationality.trim();
-        if (language != null && !language.isBlank()) this.language = language;
-        if (passportNumber != null && !passportNumber.isBlank()) {
-            this.passportNumber = normalPassport(passportNumber);
-            this.noPassportReason = null;
-        } else if (this.passportNumber == null && noPassportReason != null && !noPassportReason.isBlank()) {
-            this.noPassportReason = noPassportReason.trim();
-        }
-    }
-
-    /** The hotel changed the departure day (stay extended, or the guest left early). */
-    public void changeDeparture(LocalDate departure) {
-        this.departureDate = departure;
     }
 
     /** Age is never stored (TA comment 3) – always calculated from the date of birth. */
@@ -223,6 +203,30 @@ public class Patient {
     public AllergyStatus getAllergyStatus() { return allergyStatus; }
     public String getPortalPinHash() { return portalPinHash; }
     public void setPortalPinHash(String hash) { this.portalPinHash = hash; }
+    public String getPinCodeHash() { return pinCodeHash; }
+    public LocalDateTime getPinCodeExpiresAt() { return pinCodeExpiresAt; }
+    public void setPinCode(String hash, LocalDateTime expiresAt) {
+        this.pinCodeHash = hash;
+        this.pinCodeExpiresAt = expiresAt;
+    }
+    public LocalDateTime getPinLockedUntil() { return pinLockedUntil; }
+
+    /** A wrong try: the fifth in a row locks the person for 15 minutes. */
+    public void pinFailed(LocalDateTime now, int maxTries, int lockMinutes) {
+        if (pinLockedUntil != null && now.isAfter(pinLockedUntil)) pinFailedTries = 0;
+        pinFailedTries++;
+        pinLockedUntil = pinFailedTries >= maxTries ? now.plusMinutes(lockMinutes) : null;
+    }
+
+    public void pinSucceeded() {
+        pinFailedTries = 0;
+        pinLockedUntil = null;
+    }
+
+    public String getEmail() { return email; }
+    void setEmailFrom(Patient other) { this.email = other.email; }
+    public Long getGuardianPatientId() { return guardianPatientId; }
+    public void setGuardianPatientId(Long id) { this.guardianPatientId = id; }
     public Long getMergedIntoId() { return mergedIntoId; }
     public void mergeInto(Long keptId) { this.mergedIntoId = keptId; }
     public String getLanguage() { return language; }

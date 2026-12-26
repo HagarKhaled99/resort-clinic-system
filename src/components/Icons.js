@@ -122,3 +122,6 @@ export const BellOffIcon = (p) => (
 export const ChatIcon = (p) => (
   <Svg {...p}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.3M12 16.5h.01" /></Svg>
 );
+export const BookIcon = (p) => (
+  <Svg {...p}><path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.5v14" /></Svg>
+);

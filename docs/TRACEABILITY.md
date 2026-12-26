@@ -14,7 +14,7 @@ Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not m
 |---|---|---|---|
 | FR-AUTH-1 Log in by role | Backend login + JWT #34, patient role #77 | TC-51 | `AuthControllerTests`, `Login.test.js`, `auth.test.js` |
 | FR-AUTH-2 Wrong password / wrong tab refused | #34, #77, staff lockout #97 | TC-15 | `AuthControllerTests`, `LoginLockoutTests` |
-| FR-AUTH-3 Room account per hotel room | Room login #91, hotel check-in #96 | TC-01, TC-07 | `PatientAccountTests`, `RoomGuestsTests` |
+| FR-AUTH-3 Room account per hotel room | Room login #91, hotel check-in #96 | TC-01, TC-07 | `PatientAccountTests`, `PortalRegistrationTests` |
 | FR-AUTH-6 Records belong to the patient, not the room | #91, check-out #94 | TC-05, TC-09 | `PatientAccountTests`, `StayTests` |
 | FR-AUTH-4 Pages by role | Role-based access #27, #77 | TC-51 | `App.test.js`, `Layout.test.js` |
 | FR-AUTH-5 Session ends when the browser closes | #38 | – | `auth.test.js` |
@@ -28,7 +28,7 @@ Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not m
 | FR-DASH-5 Staff password requests | #91 | TC-11 | `PasswordResetRequests.test.js` |
 | FR-PORTAL-1 Book a free slot | #91, clinic hours #100 | TC-18, TC-23 | `FollowUpControllerTests`, `ClinicHoursTests`, `PatientPortal.test.js` |
 | FR-PORTAL-2 / FR-PORTAL-4 Report an emergency | #85, #102 | TC-20 | `EmergencyControllerTests`, `Emergency.test.js` |
-| FR-PORTAL-3 Only own appointments | #91, personal PIN #97 | TC-09, TC-19 | `RoomIdentityTests`, `IdentityGate.test.js` |
+| FR-PORTAL-3 Only own appointments | #91, personal PIN #97 | TC-09, TC-19 | `PortalIdentityTests`, `IdentityGate.test.js` |
 | FR-PORTAL-5 / FR-PORTAL-6 Phone-style portal, languages | #91 | TC-48 | `PatientPortal.test.js` |
 | FR-PORTAL-7 Guest accounts belong to the hotel | Hotel front desk #96 | TC-01, TC-05 | `HotelConnectionTests`, `HotelFrontDesk.test.js` |
 
@@ -39,7 +39,7 @@ Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not m
 | FR-PAT-1 / FR-PAT-3 Register and edit patients | Edit patients #42, #87 | TC-24, TC-49 | `PatientControllerTests`, `Patients.test.js` |
 | FR-PAT-2 Age from date of birth | #87 | – | `age.test.js` |
 | FR-PAT-4 Search patients | #42 | – | `Patients.test.js` |
-| FR-PAT-5 Profile with allergies and history | #87, #90 | TC-25, TC-30 | `PatientControllerTests`, `MyVisitReports.test.js` |
+| FR-PAT-5 Profile with allergies and history | #87, #90 | TC-25, TC-30 | `PatientControllerTests`, `MyPrescriptions.test.js` |
 | FR-PAT-6 Next step after saving: intake form | #89 | TC-16 | `PatientIntakeForm.test.js` |
 | FR-ENC-1 / FR-ENC-2 Record a visit, required fields | Encounter form #40, #90 | TC-27 | `EncounterControllerTests`, `Encounter.test.js` |
 | FR-ENC-3 Only medicines in stock | Prescriptions linked to stock #90 | TC-40 | `Encounter.test.js` |
@@ -101,7 +101,7 @@ These are added to the owners' SRS sections in the documentation step (issues #7
 | Feature | Feature / PR | QA test cases | Automated tests |
 |---|---|---|---|
 | Hotel front desk: check-in/out, families, passports | #96 | TC-01 – TC-07, TC-14 | `StayTests`, `PassportTests`, `HotelFrontDesk.test.js`, `stayStore.test.js` |
-| Personal PIN in the shared room login, lockout | #97 | TC-08, TC-10, TC-12, TC-13, TC-19 | `RoomIdentityTests`, `PatientIdentityTests`, `IdentityGate.test.js` |
+| Personal PIN in the shared room login, lockout | #97 | TC-08, TC-10, TC-12, TC-13, TC-19 | `PortalIdentityTests`, `PatientIdentityTests`, `IdentityGate.test.js` |
 | Sila, the medical interpreter | #95 | TC-28 | `Interpreter.test.js`, `AiClientsTests`, `MeaningCheckTests` |
 | Nurse records vital signs before the visit | #103 | TC-25 | `NurseVitalSignsTests`, `EncounterNurse.test.js` |
 | Rule-based decision support (doctor only) | #68 (open) | TC-32 – TC-39 | `ClinicalDecisionTests`, `DssRuleTests`, `DssSubmitTests`, `DssPanel.test.js`, `DssRules.test.js` |
@@ -109,7 +109,28 @@ These are added to the owners' SRS sections in the documentation step (issues #7
 | Demo data, safe database errors and id counters | #70 (open) | TC-49, TC-50 | `DemoDataTests`, `DatabaseErrorAdviceTests`, `IdCounterRepairTests` |
 | Walk-in patients | #96 | TC-24 | `RoomWalkIn.test.js` |
 
-## 7. Non-functional requirements
+## 7. Doctor's feedback of 26 December 2026
+
+Code on the branch `feature/doctor-feedback`; no pull request yet. "Browser" = checked by hand in the running app on a
+local PostgreSQL database with made-up patients (see the [QA report](QA-REPORT.md)).
+
+| Requirement | Automated tests | Browser |
+|---|---|---|
+| FR-ENC-1, 2, 12, 14 Several complaints, diagnoses, treatments, investigations | `EncounterControllerTests`, `VisitCorrectionTests`, `Encounter.test.js` | yes |
+| FR-ENC-10 "Other" values without duplicates | `VisitCorrectionTests`, `Encounter.test.js` | yes |
+| FR-ENC-13 Correct a saved visit | `VisitCorrectionTests`, `encounterStore.test.js` | – |
+| FR-RX-1…4 Three ways to enter a medicine; stock | `EncounterControllerTests`, `VisitCorrectionTests`, `DrugCatalogOrderTests` | yes |
+| FR-RX-5…8 Prescription document, send, revisions | `IssuedPrescriptionTests`, `PrescriptionDialog.test.js` | yes, except a revision |
+| FR-PORTAL-9 My Prescriptions | `IssuedPrescriptionTests`, `MyPrescriptions.test.js` | yes |
+| FR-DSS-1…4 Medication safety for every way of entering | `MedicationSafetyTests`, `DssPanel.test.js`, `EncounterDss.test.js` | yes |
+| FR-DSS-5…7 Suggestions, approval | `SuggestionTests`, `DssRuleTests` | yes |
+| FR-UPD-1…3 Medical Updates | `MedicalUpdateTests`, `MedicalUpdates.test.js` | yes |
+| FR-SEP-1, 2, 5 Name and room only, separate storage | `ArchitectureBoundaryTests`, `PortalRegistrationTests`, `HotelConnectionTests` | yes |
+| FR-SEP-3, 4, FR-FU-9 Hotel without clinic data | `HotelConnectionTests`, `hotel.HotelStatisticsTests`, `HotelFrontDesk.test.js`, `hotelStatsStore.test.js` | yes |
+| FR-SEP-6, FR-PORTAL-8 Registration, PIN by e-mail | `PortalIdentityTests`, `ForgotPasswordTests`, `EmailSenderTests`, `IdentityGate.test.js`, `PortalRegistration.test.js` | yes, without a real e-mail |
+| FR-EM-10, 11 Position and written place | `EmergencyControllerTests`, `LocationPicker.test.js`, `Emergency.test.js` | yes |
+
+## 8. Non-functional requirements
 
 | Requirement | How it is checked | QA test cases |
 |---|---|---|

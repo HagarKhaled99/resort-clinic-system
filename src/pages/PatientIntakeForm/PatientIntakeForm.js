@@ -12,7 +12,6 @@ import {
 import './PatientIntakeForm.css';
 import IntakeReviewList from './IntakeReviewList';
 import { localISO } from '../../utils/dates';
-import { listStays } from '../../utils/stayStore';
 
 const FORM_NUMBER = 'RC-INT-02';
 
@@ -55,14 +54,8 @@ export default function PatientIntakeForm() {
   const isArabic = language === 'ar';
   const entry = mode === 'entry';
   const patient = patientId ? getPatient(patientId) : null;
-  // Guests checked in by the hotel come first: their record (name, hotel, room, dates) is already in the clinic
-  const [openStays, setOpenStays] = useState([]);
-  useEffect(() => {
-    let alive = true;
-    listStays('current').then((list) => alive && setOpenStays(Array.isArray(list) ? list : []));
-    return () => { alive = false; };
-  }, []);
-  const inHotelIds = new Set(openStays.map((st) => String(st.patientId)));
+  // Patients who are still here come first (the departure day they told the clinic)
+  const inHotelIds = new Set(getPatients().filter((p) => p.departureDate && p.departureDate >= localISO()).map((p) => String(p.id)));
   const inHotel = getPatients().filter((p) => inHotelIds.has(String(p.id)));
   const otherPatients = getPatients().filter((p) => !inHotelIds.has(String(p.id)));
   const missing = new Set(problems.map((p) => p.index));
@@ -282,7 +275,7 @@ export default function PatientIntakeForm() {
               <select value={patientId} onChange={(e) => choosePatient(e.target.value)} aria-label="Patient">
                 <option value="">{entry ? 'Choose the patient…' : 'Blank form (no patient)'}</option>
                 {inHotel.length > 0 && (
-                  <optgroup label="In the hotel now">
+                  <optgroup label="Still here">
                     {inHotel.map((p) => <option key={p.id} value={p.id}>{p.name} – {[p.placeOfStay, p.room && `Room ${p.room}`].filter(Boolean).join(', ')}</option>)}
                   </optgroup>
                 )}
@@ -360,7 +353,7 @@ export default function PatientIntakeForm() {
       {(!entry || patient) && (
         <section className="intake-card" aria-label="Patient details">
           <h2>{t.fields.fullName} &amp; {t.fields.nationality}</h2>
-          {entry && <p className="intake-hint no-print">From the patient record (hotel check-in) – change them in Patient Records.</p>}
+          {entry && <p className="intake-hint no-print">From the patient record – change them in Patient Records.</p>}
           <div className="intake-patient-grid">
             {PERSONAL_FIELDS.map((key) => (
               <div className="intake-field intake-line-field" key={key}>

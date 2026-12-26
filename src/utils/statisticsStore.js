@@ -1,14 +1,11 @@
 // =============================================================
-//  The clinic's monthly report for the doctor's Statistics page AND the hotels' dashboard.
-//  Backend on: loaded from the database – the doctor from GET /api/statistics/monthly, a hotel account from
-//  GET /api/hotel/statistics. Both are the SAME calculation (StatisticsService), so the clinic and the hotels
-//  always see the same numbers, for every month (the browser only keeps recent visits, so counting here would
+//  The clinic's monthly report (doctor only). Hotel accounts have their own occupancy figures: hotelStatsStore.js.
+//  Backend on: GET /api/statistics/monthly, calculated in the database (the browser only keeps recent visits, so counting here would
 //  miss older ones). Demo mode: calculated from the data in this browser, with the same rules.
 // =============================================================
 import { useEffect, useState } from 'react';
 import { apiFetch, isBackendEnabled } from './api';
 import useClinicData from './useClinicData';
-import { getCurrentUser } from './auth';
 import { getEncounters } from './encounterStore';
 import { getPatients } from './patientStore';
 import { getFollowUps } from './followUpStore';
@@ -17,22 +14,18 @@ import { buildMonthlyStats, reportFromApi } from '../pages/Statistics/statistics
 
 /** Promise of the report for "2026-12", or null when the database cannot be reached. */
 export async function loadMonthlyStats(month) {
-  const me = getCurrentUser();
-  const hotel = me?.role === 'hotel';
   if (!isBackendEnabled()) return demoStats(month);
   try {
-    const path = hotel ? '/api/hotel/statistics' : '/api/statistics/monthly';
-    return reportFromApi(await apiFetch(`${path}?month=${encodeURIComponent(month)}`));
+    return reportFromApi(await apiFetch(`/api/statistics/monthly?month=${encodeURIComponent(month)}`));
   } catch {
     return null;
   }
 }
 
 function demoStats(month) {
-  const me = getCurrentUser();
   return buildMonthlyStats(month, {
     encounters: getEncounters(), patients: getPatients(), followUps: getFollowUps(), emergencies: getEmergencyAlerts(),
-  }, me?.role === 'hotel' ? me?.hotelCode || null : null);
+  });
 }
 
 /**

@@ -13,7 +13,7 @@ import com.resortclinic.backend.statistics.StatisticsService.Report;
 /**
  * GET /api/statistics/monthly?month=2026-11   (doctor only)
  * GET /api/statistics/rooms?month=2026-11     (doctor only) the same month per hotel room (RoomStatistics)
- * The clinic's monthly report – the same calculation as the hotels' dashboard (StatisticsService).
+ * The clinic's monthly report (StatisticsService). Hotel accounts have their own occupancy figures (hotel.HotelStatistics).
  */
 @RestController
 public class StatisticsController {
@@ -29,14 +29,13 @@ public class StatisticsController {
     @GetMapping("/api/statistics/monthly")
     @PreAuthorize("hasRole('DOCTOR')")
     public Report monthly(@RequestParam(required = false) String month) {
-        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), null);
+        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month));
     }
 
     /** GET /api/statistics/rooms?month=2026-12 – only rooms whose guests used the clinic; no hotel guest counts. */
     @GetMapping("/api/statistics/rooms")
     @PreAuthorize("hasRole('DOCTOR')")
     public List<RoomStatistics.Room> rooms(@RequestParam(required = false) String month) {
-        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month), null).stream()
-                .filter(RoomStatistics.Room::usedClinic).map(RoomStatistics.Room::forClinic).toList();
+        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month));
     }
 }

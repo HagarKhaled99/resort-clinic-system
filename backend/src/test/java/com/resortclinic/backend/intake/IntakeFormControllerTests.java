@@ -31,7 +31,6 @@ class IntakeFormControllerTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private com.resortclinic.backend.user.UserRepository users;
 
     private Long ivan;
 
@@ -116,8 +115,7 @@ class IntakeFormControllerTests {
 
     @Test
     void thePatientFillsTheFormInTheAppAndTheClinicReviewsItBeforeTheRecordChanges() throws Exception {
-        users.save(com.resortclinic.backend.user.User.patientAccount("Ivan Petrov", "test-ivan-intake", "-", ivan));
-        String patient = tokens.bearer("test-ivan-intake", "Ivan Petrov", com.resortclinic.backend.user.Role.PATIENT);
+        String patient = tokens.employee("Ivan Petrov", "test-ivan-intake", ivan);
         String before = jdbc.queryForObject("SELECT COALESCE(allergies, '') FROM patients WHERE id = ?", String.class, ivan);
         String own = body("MALE", Map.of(15, "{\"answer\":\"YES\"}"), 0).replace(",\"signedDate\":\"2026-11-30\"", "");
 

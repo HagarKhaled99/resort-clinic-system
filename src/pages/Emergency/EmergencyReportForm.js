@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { getClinicSettings } from "../../utils/clinicSettings";
 import { EMERGENCY_TYPES, readIncidentPhoto, reportEmergency } from "../../utils/emergencyStorage";
 import { CameraIcon } from "../../components/Icons";
+import LocationPicker from "./LocationPicker";
 import "./Emergency.css";
 
 /**
@@ -12,10 +13,11 @@ import "./Emergency.css";
  *  - Login page "Report an emergency" (guest)    – Hagar's page
  *
  * Props:
- *   reporter  { name, role, patientId }  role: 'nurse' | 'doctor' | 'patient' | 'guest'
+ *   reporter  { name, role, patientId, guestRef }  role: 'nurse' | 'doctor' | 'patient' | 'guest'
  *   onSent(alert)                        called after a successful report
  *   showPhone                            ask for an optional phone number (patients / guests)
  *   submitLabel                          button text
+ *   lang                                 language of the map part (locationText.js)
  *   text                                 translated labels (patient portal languages); English by default
  *
  * Patients and guests: step 1 is CALLING the doctor (big button at the top). Step 2 – the written report – is
@@ -46,10 +48,11 @@ const ENGLISH = {
   types: {},
 };
 
-function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = false, submitLabel = "Send Alert to Doctor", text = ENGLISH }) {
+function EmergencyReportForm({ reporter, onSent, lang = "en", showPhone = false, submitLabel = "Send Alert to Doctor", text = ENGLISH }) {
   const t = { ...ENGLISH, ...text };
   const [type, setType] = useState("");
   const [location, setLocation] = useState("");
+  const [position, setPosition] = useState(null); // optional: the place on the map
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [photo, setPhoto] = useState("");
@@ -58,6 +61,7 @@ function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = f
   // key = one of the texts in `t` (shown in the language chosen NOW, also after switching); text = fixed text
   const [message, setMessage] = useState({ key: "", text: "", kind: "" });
   const messageText = message.key ? t[message.key] : message.text;
+  const [sentCount, setSentCount] = useState(0); // a new report starts with a closed map
   const [sending, setSending] = useState(false);
   const [calledNoAnswer, setCalledNoAnswer] = useState(false);
   const clinic = getClinicSettings(); // the doctor's phone (clinic settings, editable by the doctor)
@@ -80,24 +84,29 @@ function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = f
   async function handleSubmit(event) {
     event.preventDefault();
     // checked here first, so the message is in the patient's language
-    const missing = !type ? "typeMissing" : !location.trim() ? "locationMissing" : "";
+    const missing = !type ? "typeMissing" : !location.trim() && !position ? "locationMissing" : "";
     if (missing) {
       setMessage({ key: missing, kind: "error" });
       return;
     }
     setSending(true);
-    // a room guest becomes a clinic patient now; an emergency is sent even if that fails
-    const patientId = resolvePatientId ? await resolvePatientId().catch(() => null) : reporter?.patientId ?? null;
+    const notes = [
+      calledNoAnswer && "[Called the doctor – no answer]",
+      position && !position.confirmed && "[Map position not confirmed by the reporter]",
+    ].filter(Boolean);
     const result = await reportEmergency({
       type,
-      location,
+      // a report with only a place on the map is complete
+      location: location.trim() || position.address?.slice(0, 150) || `Map position ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
       // the nurse and the doctor see that the patient already tried to call (no extra field in the database)
-      description: calledNoAnswer ? `[Called the doctor – no answer] ${description}`.trim() : description,
+      description: [...notes, description].join(" ").trim().slice(0, 500),
       phone,
       photo,
       reportedBy: reporter?.name || "Guest",
       reporterRole: reporter?.role || "guest",
-      reporterPatientId: patientId,
+      reporterPatientId: reporter?.patientId ?? null,
+      guestRef: reporter?.guestRef,
+      ...(position ? { latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy, address: position.address, locationSource: position.locationSource } : {}),
     });
     setSending(false);
 
@@ -107,11 +116,13 @@ function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = f
     }
     setType("");
     setLocation("");
+    setPosition(null);
     setDescription("");
     setPhone("");
     setPhoto("");
     setPhotoOpened(false);
     setCalledNoAnswer(false);
+    setSentCount((n) => n + 1);
     setMessage(result.warning
       ? { text: result.warning, kind: "error" }
       : { key: canAddPhoto ? "sentToDoctor" : "", text: "Emergency alert sent to the doctor.", kind: "success" });
@@ -164,10 +175,12 @@ function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = f
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder={t.locationPlaceholder}
+            maxLength={150}
             aria-label="Location"
           />
         </span>
       </label>
+      <LocationPicker key={sentCount} value={position} onChange={setPosition} lang={lang} />
 
       <label className="emergency-field">
         {t.description}
@@ -175,6 +188,7 @@ function EmergencyReportForm({ reporter, resolvePatientId, onSent, showPhone = f
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t.descriptionPlaceholder}
+          maxLength={500}
           rows="4"
           aria-label="Description"
         />

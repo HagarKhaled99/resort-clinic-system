@@ -7,17 +7,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.resortclinic.backend.stay.GuestStayRepository;
 
 @Service
 public class PatientService {
 
     private final PatientRepository patients;
-    private final GuestStayRepository stays;
 
-    public PatientService(PatientRepository patients, GuestStayRepository stays) {
+    public PatientService(PatientRepository patients) {
         this.patients = patients;
-        this.stays = stays;
     }
 
     @Transactional(readOnly = true)
@@ -37,19 +34,11 @@ public class PatientService {
         return patients.save(new Patient(request));
     }
 
-    /**
-     * The clinic edits the record. While the guest is checked in, the stay belongs to the hotel (user decision, Dec 2026):
-     * patient type, hotel, room, arrival and departure stay as the hotel sent them – the hotel changes them, and
-     * HotelService writes the change into this record at once.
-     */
+    /** The clinic edits its own record; the hotel's stay is hotel data and neither read nor changed here. */
     @Transactional
     public Patient update(Long id, PatientRequest request) {
         Patient patient = get(id);
-        if (stays.existsByPatientIdAndCheckedOutAtIsNull(id)) {
-            patient.updateKeepingHotelStay(request);
-        } else {
-            patient.update(request);
-        }
+        patient.update(request);
         return patients.save(patient);
     }
 

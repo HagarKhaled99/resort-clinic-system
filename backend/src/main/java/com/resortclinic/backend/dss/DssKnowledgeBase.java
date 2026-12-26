@@ -25,6 +25,8 @@ import tools.jackson.databind.ObjectMapper;
  *  - Demo mode shows PENDING rules too, labelled "pending physician approval", but only when BOTH the setting
  *    DSS_DEMO_MODE=true and the marker of the synthetic demo data (dss_environment.DEMO_DATA, db/demo V907) exist.
  *    A real database never has the marker, so demo mode cannot bypass the approval there. Demo mode never approves.
+ *  - DSS_TRIAL_MODE=true (default off) shows them the same way, labelled, while the clinic's doctor tries the system
+ *    with made-up patients. Rejected rules stay silent. Remove the setting before real patients are treated.
  *  - Any change to a rule (wording or parameters) raises its version and makes it PENDING again.
  *  - Every creation, change, approval and rejection is kept in dss_rule_history (who, when, why, snapshot).
  */
@@ -38,12 +40,15 @@ public class DssKnowledgeBase {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final boolean demoSetting;
+    private final boolean trialSetting;
 
     public DssKnowledgeBase(JdbcTemplate jdbc, ObjectMapper json,
-                            @Value("${app.dss.demo-mode:${DSS_DEMO_MODE:false}}") boolean demoSetting) {
+                            @Value("${app.dss.demo-mode:${DSS_DEMO_MODE:false}}") boolean demoSetting,
+                            @Value("${app.dss.trial-mode:${DSS_TRIAL_MODE:false}}") boolean trialSetting) {
         this.jdbc = jdbc;
         this.json = json;
         this.demoSetting = demoSetting;
+        this.trialSetting = trialSetting;
     }
 
     /** All rules, by code (one database read per evaluation). */
@@ -60,8 +65,13 @@ public class DssKnowledgeBase {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rule " + code + " not found."));
     }
 
-    /** Pending rules are shown (labelled) only in the demo environment – see the class comment. */
+    /** Pending rules are shown (labelled) only in the demo environment or during the doctor's trial – see the class comment. */
     public boolean demoMode() {
+        return trialSetting || demoEnvironment();
+    }
+
+    /** The setting and the synthetic demo data: the rules page is then a plain list, without approve / reject. */
+    public boolean demoEnvironment() {
         if (!demoSetting) return false;
         Integer marker = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM dss_environment WHERE setting = 'DEMO_DATA' AND val = 'true'", Integer.class);

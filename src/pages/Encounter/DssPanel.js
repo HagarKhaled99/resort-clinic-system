@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isBackendEnabled } from "../../utils/api";
 import {
-  GROUPS, checkKey, clinicalAlerts, incompleteItems, incompleteMedicines, missingAlerts, news2Alert, news2Label, runDssCheck,
+  GROUPS, SAFETY_INCOMPLETE, checkKey, clinicalAlerts, incompleteItems, incompleteMedicines, missingAlerts, news2Alert, news2Label, runDssCheck,
   shortText, triggerText,
 } from "./dss";
 
@@ -14,15 +14,17 @@ export const DSS_DEBOUNCE_MS = 600;
  * response that arrives late is dropped. Saving still runs a fresh check (Encounter.js). Only rules that may be applied
  * are shown: approved ones, or – in the synthetic demo environment – pending ones, marked as demo rules.
  */
-export default function DssPanel({ visit, prescriptions, result, onResult, stale, context = "" }) {
+export default function DssPanel({ visit, prescriptions, result, onResult, onBusy, stale, context = "" }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(true);
-  const latestRequest = useRef(0);
+  const latestRequest = useRef(0); // only the newest answer may be shown
   const current = useRef({ visit, prescriptions });
   current.current = { visit, prescriptions };
 
   const enabled = isBackendEnabled() && Boolean(visit?.patientId);
+  const failed = Boolean(error);
+  useEffect(() => { onBusy?.(busy, failed); }, [busy, failed, onBusy]);
   const key = enabled ? `${checkKey(visit, prescriptions)}|${context}` : "";
 
   const check = useCallback(async () => {
@@ -87,7 +89,7 @@ export default function DssPanel({ visit, prescriptions, result, onResult, stale
       </div>
       <div id="enc-dss-body" className="enc-dss-body" hidden={!open}>
         <button type="button" className="btn btn-outline" onClick={check} disabled={busy}>Recheck</button>
-        {error && <p className="enc-message error">{error}</p>}
+        {error && <p className="enc-message error">{prescriptions.length > 0 && <strong>{SAFETY_INCOMPLETE} </strong>}{error}</p>}
         {result && <DssResults result={result} stale={stale && !busy} />}
         {/* new tab, so the unsaved visit stays open; "opener" keeps the login session (sessionStorage) in the new tab */}
         <a className="enc-dss-rules-link" href="/dss-rules" target="_blank" rel="opener">
@@ -114,8 +116,9 @@ const EVIDENCE = {
 
 const SEVERITY = { CRITICAL: "Critical", HIGH: "High", WARNING: "Warning", INFO: "Info" };
 
-const approvalText = (a, demo) => (!a.pendingApproval ? "Approved by a physician"
-  : demo ? "Demo rule – applied in the synthetic demo only, not yet approved by a physician"
+const approvalText = (a, demo) => (a.ruleCode === "ALLERGY" ? "Always on: compares the documented allergy with the medicine. The grouping of medicines still needs the review of a physician"
+  : !a.pendingApproval ? "Approved by a physician"
+  : demo ? "Demo rule – not yet approved by a physician, for made-up patients only"
     : "Pending physician approval");
 
 /** Rule, source, evidence and approval of one rule – the expandable medical reference. */
@@ -203,7 +206,8 @@ function AssessmentCard({ result }) {
         <ul className="enc-dss-medcheck">
           {medicines.map((m) => (
             <li key={m.name} className={m.allergyNote ? "has-allergy" : undefined}>
-              <strong>{m.name}{m.selected ? " (selected)" : ""}: medicine check not complete</strong>
+              <strong>{m.name}{m.selected ? " (selected)" : ""}</strong>
+              <strong>{SAFETY_INCOMPLETE}</strong>
               <span>{m.reasons.join("; ")}</span>
               {m.allergyNote && <span className="enc-dss-medcheck-allergy">{m.allergyNote}</span>}
             </li>
@@ -266,12 +270,12 @@ export function DssResults({ result, stale }) {
     <div className="enc-dss-results">
       {stale && <p className="enc-dss-stale">The form changed after this check – check again.</p>}
       {result.demoMode && (
-        <p className="enc-dss-demo">Synthetic demo environment: demo rules run before physician approval – not clinical advice.</p>
+        <p className="enc-dss-demo">Trial: demo rules are not approved by a physician yet – for made-up patients only, not clinical advice.</p>
       )}
       {warnings.length === 0 && (
         <p className="enc-note">
           {incompleteMedicines(result).length
-            ? "No clinical warnings in the checks that could be completed – see the incomplete assessment below."
+            ? `${SAFETY_INCOMPLETE} See the incomplete assessment below.`
             : !result.demoMode && result.withheld.length
               ? "No clinical warnings from the approved rules. Rules pending physician approval were not applied and cannot warn yet."
               : "No clinical warnings."}

@@ -12,15 +12,38 @@ Owner: Menna
 | FR-PAT-4 | Patients shall be searchable by name, room or nationality. | High |
 | FR-PAT-5 | The patient profile shall show details, an allergy banner, the visit history (all encounters with diagnosis and prescriptions) and the follow-ups. | High |
 | FR-PAT-6 | After a new patient is saved, the page offers the next step: **Print intake form** (filled in with the new patient's details) or **Fill in intake form** on screen. Every patient record has an "Intake form" button. | High |
-| FR-ENC-1 | The doctor shall record an encounter: vital signs (with warnings for fever, low SpO₂, abnormal BP or pulse), complaint, history, examination, classification, diagnosis (provisional / confirmed). | High |
-| FR-ENC-2 | An encounter cannot be saved without patient, complaint, classification and diagnosis. Only the doctor can save. | High |
-| FR-ENC-3 | The prescription box shall list only medicines in stock and not expired, with the quantity left. | High |
-| FR-ENC-4 | Saving the encounter shall take each prescribed quantity out of stock (earliest-expiring batch first) and record a stock movement. | High |
+| FR-ENC-1 | The doctor shall record a visit: vital signs (optional, with warnings), one or more **main complaints**, history, examination, classification, one or more **diagnoses** and **treatments**, and "Further Treatment and Instructions". There is no "Diagnosis Status" field: confirmed and suspected diagnoses have separate sections. | High |
+| FR-ENC-2 | A visit cannot be saved without patient, a main complaint, a classification and at least one confirmed or suspected diagnosis. Only the doctor can save. | High |
+| FR-ENC-3 | When a clinic medicine is chosen, the box lists only medicines in stock and not expired, with the quantity left. Other medicines: FR-RX-1. | High |
+| FR-ENC-4 | Saving takes each quantity **dispensed by the clinic** out of stock (earliest-expiring batch first) and records a stock movement. | High |
 | FR-ENC-5 | A prescription larger than the stock shall be blocked. | High |
-| FR-ENC-6 | The doctor shall be warned when prescribing a medicine the patient is allergic to (incl. groups, e.g. penicillin → amoxicillin). | High |
+| FR-ENC-6 | The doctor shall be warned about a medicine the patient is allergic to, by ingredient and medicine group, for every way of entering it (FR-DSS-1). | High |
 | FR-ENC-7 | "Follow-up: Yes" shall create one entry in the shared follow-up list, linked to the encounter. An encounter opened with "Start visit" completes its follow-up. | High |
 | FR-ENC-8 | The encounter, its prescriptions, stock changes and follow-up are saved in one transaction (all or nothing). | High |
 | FR-ENC-9 | Each encounter section can be closed and opened with an arrow next to its title ("Open all" / "Close all"); a section with an error opens again when saving fails. The prescription row never overflows (medicine and quantity on one line, dose, frequency and days on the next, the Add button below). | Medium |
+| FR-ENC-10 | A value typed under "Other" is saved for its field and offered in later visits. Capital letters and extra spaces make no duplicate; text that looks like personal data is refused. It never becomes a decision-support rule. | High |
+| FR-ENC-11 | The abdomen examination has the option "Lax abdomen with exaggerated intestinal sounds". | High |
+| FR-ENC-12 | "Suspected Diagnosis & Further Investigations": several suspected diagnoses, and requests for blood, urine and other laboratory tests, X-ray, ultrasound, CT, MRI and other imaging, with search and own entries. | High |
+| FR-ENC-13 | The doctor can correct a saved visit. The earlier version is kept; two people cannot overwrite each other. | High |
+| FR-ENC-14 | All values of a visit are shown again in the history, when correcting and in the reports. | High |
+| FR-RX-1 | A prescription line is a clinic medicine, a medicine from the external catalogue, or a typed name. | High |
+| FR-RX-2 | Fields: name, active ingredient (when known), strength, dosage, frequency, duration, route, quantity, instructions. | High |
+| FR-RX-3 | Each line is "given by the clinic" or "to be bought in a pharmacy". Only the first kind changes the stock. | High |
+| FR-RX-4 | Correcting, printing, issuing or sending never takes stock twice. | High |
+| FR-RX-5 | Before issuing, the doctor sees a preview and a fresh safety check. Open warnings and incomplete checks must be confirmed. | High |
+| FR-RX-6 | The document is an A4 page (more pages when needed) with logo, clinic, doctor, patient, date, confirmed diagnoses, medicines, approved tests, instructions, follow-up and an empty signature line. It can be printed and downloaded as PDF. | High |
+| FR-RX-7 | "Send to Patient" is a separate action of the doctor. It publishes only to this patient's portal, never by e-mail, and never twice. | High |
+| FR-RX-8 | A correction makes a new revision with a reason; older revisions stay readable for the doctor. | High |
+| FR-DSS-1 | The medication check runs for stock, catalogue and typed medicines when one is chosen, added, changed or removed. It covers every ingredient of a combination. | High |
+| FR-DSS-2 | Warnings appear beside the medicine and in the decision-support panel; critical ones are always open. | High |
+| FR-DSS-3 | If something could not be checked: "Medication safety check incomplete – doctor review required." "No clinical warnings" never appears then. | High |
+| FR-DSS-4 | An override needs the doctor's confirmation, for critical warnings also a written reason. It is recorded. | High |
+| FR-DSS-5 | The system suggests suspected diagnoses and investigations, each with the findings behind it, what is missing, its limits, the source and the approval status. | High |
+| FR-DSS-6 | The doctor accepts, edits or rejects a suggestion. Nothing is confirmed or ordered automatically. | High |
+| FR-DSS-7 | Rules without physician approval run only in the demo with synthetic data. | High |
+| FR-UPD-1 | "Medical Updates" (doctor only) shows conferences, events, research and news with title, date, source and a link to the original. | Medium |
+| FR-UPD-2 | Search by word and filters by specialty, type and date. | Medium |
+| FR-UPD-3 | When a source does not answer, the stored items stay with the time of the last update. The page never changes a rule. | Medium |
 
 ## Main scenario – encounter with prescription
 
@@ -28,4 +51,6 @@ Owner: Menna
 2. Doctor enters vital signs, complaint, examination, classification and diagnosis.
 3. Doctor adds Paracetamol × 10 → the list shows "200 left"; no allergy warning.
 4. Doctor ticks Follow-up: Yes, 3 Dec 10:30.
-5. Save → stock 200 → 190 (batch PAR-001 first), movement DISPENSED −10, follow-up "Upcoming" in the shared list.
+5. Doctor types a medicine the clinic does not have → the check runs; if it cannot be completed, the line says so.
+6. Save → stock 200 → 190 (batch PAR-001 first), movement DISPENSED −10, follow-up "Upcoming" in the shared list.
+7. Doctor opens "Prescription" → preview and last check → Issue → Send to Patient → it appears in the patient's portal.

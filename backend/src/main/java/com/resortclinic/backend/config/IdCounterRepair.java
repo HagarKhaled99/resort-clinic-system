@@ -56,13 +56,13 @@ public class IdCounterRepair implements Callback {
         if (!connection.getMetaData().getDatabaseProductName().toLowerCase().contains("h2")) return fixed;
         List<String[]> columns = new ArrayList<>();
         try (Statement s = connection.createStatement();
-             ResultSet r = s.executeQuery("SELECT table_name, column_name, identity_base FROM information_schema.columns "
-                     + "WHERE is_identity = 'YES' AND table_schema = CURRENT_SCHEMA")) {
-            while (r.next()) columns.add(new String[] {r.getString(1), r.getString(2), r.getString(3)});
+             ResultSet r = s.executeQuery("SELECT table_schema, table_name, column_name, identity_base FROM information_schema.columns "
+                     + "WHERE is_identity = 'YES' AND table_schema IN (CURRENT_SCHEMA, 'hotel')")) {
+            while (r.next()) columns.add(new String[] {r.getString(1) + "." + r.getString(2), r.getString(3), r.getString(4)});
         }
         for (String[] c : columns) {
             String table = c[0], column = c[1];
-            if (!table.matches("[a-z_0-9]+") || !column.matches("[a-z_0-9]+")) continue;
+            if (!table.matches("[a-z_0-9]+\\.[a-z_0-9]+") || !column.matches("[a-z_0-9]+")) continue;
             long next = Long.parseLong(c[2]);
             long max;
             try (Statement s = connection.createStatement();
@@ -74,7 +74,7 @@ public class IdCounterRepair implements Callback {
                 try (Statement s = connection.createStatement()) {
                     s.execute("ALTER TABLE " + table + " ALTER COLUMN " + column + " RESTART WITH " + (max + 1));
                 }
-                fixed.add(table);
+                fixed.add(table.substring(table.indexOf('.') + 1));
             }
         }
         if (!fixed.isEmpty()) log.info("Moved the id counters of {} past their highest id (H2).", fixed);

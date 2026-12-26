@@ -33,7 +33,8 @@ The demo data loads only when asked for: `FLYWAY_LOCATIONS=classpath:db/migratio
 
 The **hotel**, not the clinic: its system signs in with the `hotel` account and calls `/api/hotel/check-in`
 (see [`docs/API.md`](../docs/API.md)). In the demo the page http://localhost:3000/hotel plays the hotel's system.
-Doctors and nurses only see the rooms; only the hotel reception approves password and PIN resets.
+The clinic sees only the name and the room number of a guest. The hotel resets room passwords; a personal PIN is set with a
+verification code sent to the person's own e-mail address (without e-mail: a code from the clinic desk).
 
 ### Wrong passwords and PINs
 

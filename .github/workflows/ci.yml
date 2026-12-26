@@ -62,3 +62,30 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B test
+
+  image:
+    name: Backend image – builds and starts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # The same image and the same memory as on Render, with an empty in-memory database (no secrets)
+      - name: Build the image
+        run: docker build -t backend backend
+
+      - name: Start it and wait for /api/health
+        run: |
+          docker run -d --name backend --memory 512m -p 8080:8080 \
+            -e DB_URL="jdbc:h2:mem:ci;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH" \
+            -e DB_USERNAME=sa -e DB_PASSWORD= -e JWT_SECRET=only-for-this-check-0123456789012345 backend
+          for i in $(seq 60); do
+            if curl -fs http://localhost:8080/api/health; then
+              docker logs backend 2>&1 | grep "Started "
+              docker exec backend ls -lh app.jsa
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs backend
+          exit 1
