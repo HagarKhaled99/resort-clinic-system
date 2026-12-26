@@ -14,23 +14,13 @@ export const OTHER = 'Other (specify)';
 export const examinationOptions = {
   chest: ['Clear, equal air entry', 'Wheeze', 'Crackles', 'Reduced air entry', OTHER],
   heart: ['S1 + S2 normal, no murmur', 'Tachycardia', 'Irregular rhythm', 'Murmur', OTHER],
-  abdomen: ['Soft, non-tender', 'Epigastric tenderness', 'Right iliac fossa tenderness', 'Generalised tenderness', 'Distended', OTHER],
+  abdomen: ['Soft, non-tender', 'Epigastric tenderness', 'Right iliac fossa tenderness', 'Generalised tenderness', 'Distended',
+    'Lax abdomen with exaggerated intestinal sounds', OTHER],
   neurology: ['Conscious, oriented, no focal deficit', 'Drowsy / confused', 'Focal deficit', OTHER],
   // "Local" stays free text (wound site, sting site, etc.)
 };
 
-export const investigationOptions = [
-  'None',
-  'Blood glucose (finger prick)',
-  'ECG',
-  'Urine dipstick',
-  'Pregnancy test',
-  'Referred for X-ray',
-  'Referred for blood tests',
-  OTHER,
-];
-
-// Shown after the classification is chosen: diagnoses for that group.
+// Diagnoses offered for the chosen classification (several can be chosen; the doctor adds others under "Other").
 export const diagnosesByClassification = {
   Gastrointestinal: ['Acute gastroenteritis', 'Food poisoning', 'Gastritis / dyspepsia', 'Constipation', OTHER],
   Respiratory: ['Upper respiratory tract infection', 'Pharyngitis / tonsillitis', 'Acute bronchitis', 'Asthma exacerbation', OTHER],
