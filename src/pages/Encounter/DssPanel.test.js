@@ -227,7 +227,8 @@ test('incomplete medicine check with a documented allergy: said in the panel and
   }, 'k'), selected: ['Amoxicillin 500mg'] };
   const { unmount } = render(<DssResults result={result} stale={false} />);
   expect(screen.getByText('Incomplete assessment')).toBeInTheDocument();
-  expect(screen.getByText('Amoxicillin 500mg (selected): medicine check not complete')).toBeInTheDocument();
+  expect(screen.getByText('Amoxicillin 500mg (selected)')).toBeInTheDocument();
+  expect(screen.getByText('Medication safety check incomplete – doctor review required.')).toBeInTheDocument();
   expect(screen.getByText(/Documented allergy: Penicillin \(rash\) – check it yourself/)).toBeInTheDocument();
   expect(screen.queryByText('No clinical warnings.')).not.toBeInTheDocument();
   unmount();
