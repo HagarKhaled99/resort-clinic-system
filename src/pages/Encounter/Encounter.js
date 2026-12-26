@@ -8,6 +8,7 @@ import {
 import { getAvailableMedications, getUsableStock, settleVisitStock, syncMedications } from "../../utils/medicationStore";
 import { apiFetch, isBackendEnabled } from "../../utils/api";
 import useClinicData from "../../utils/useClinicData";
+import { useSlow } from "../../utils/serverWake";
 import { addFollowUp, completeFollowUp, getFollowUp, isSlotTaken, syncFollowUps } from "../../utils/followUpStore";
 import SlotSelect from "../../components/SlotSelect";
 import { allergyWarning, hasAllergy, uniqueAllergies } from "../../utils/allergyCheck";
@@ -162,6 +163,7 @@ function Encounter() {
   const [, setSavedCount] = useState(0); // re-read today's list after a save
   const [message, setMessage] = useState({ text: "", type: "" });
   const [saving, setSaving] = useState(false);
+  const slowSaving = useSlow(saving);
   const submitting = useRef(false); // one save at a time: no double visit, prescription or stock deduction
   const formId = useRef(newFormId());
   const correcting = useRef(false); // a saved visit is open: a new nurse measurement is not mixed into it
@@ -934,6 +936,7 @@ function Encounter() {
               Save and open prescription
             </button>
           </div>
+          {slowSaving && <small className="enc-hint" role="status">Still saving – the server is slow or just starting. Please keep this page open; nothing you typed is lost.</small>}
           {!isBackendEnabled() && <small className="enc-hint">Prescription documents and the patient's portal copy need the clinic's server.</small>}
           {message.text && (
             <p className={`enc-message ${message.type}`}>
