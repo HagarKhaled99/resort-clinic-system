@@ -299,6 +299,24 @@
 .login-submit { width: 100%; min-height: 56px; font-size: 17px; border-radius: 12px; }
 .login-submit:disabled { opacity: 0.8; cursor: wait; }
 
+.login-waking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--lagoon-soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.login-waking .spinner {
+  flex: none;
+  border-color: rgba(0, 0, 0, 0.15);
+  border-top-color: var(--lagoon);
+}
+
 .spinner {
   width: 20px;
   height: 20px;

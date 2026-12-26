@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { login, getCurrentUser, homePathFor, requestPasswordReset, DEMO_LOGINS } from '../../utils/auth';
+import { isBackendEnabled } from '../../utils/api';
+import { useSlow, wakeServer } from '../../utils/serverWake';
 import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
 import {
@@ -100,6 +102,15 @@ function Login() {
   const [showEmergency, setShowEmergency] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [night, setNight] = useState(() => isNightTime());
+  const [waking, setWaking] = useState(isBackendEnabled); // the free server sleeps when nobody uses it: wake it now, not at sign-in
+  const slow = useSlow(waking || loading);
+
+  useEffect(() => {
+    if (!isBackendEnabled()) return undefined;
+    let open = true;
+    wakeServer().then(() => { if (open) setWaking(false); });
+    return () => { open = false; };
+  }, []);
 
   const t = LOGIN_TEXT[lang];
   const rtl = lang === 'ar';
@@ -131,6 +142,11 @@ function Login() {
     }
 
     setLoading(true);
+    if (!(await wakeServer())) {
+      setLoading(false);
+      setError(t.serverSilent);
+      return;
+    }
     const result = await login(username, password, role, remember);
     setLoading(false);
     if (result.ok) navigate(result.user.mustChangePassword ? '/change-password' : homePathFor(result.user.role), { replace: true });
@@ -273,6 +289,7 @@ function Login() {
             <button type="button" className="login-forgot" onClick={() => setShowForgot(true)}>{t.forgot}</button>
 
             {error && <div className="login-error" role="alert">{error}</div>}
+            {slow && <p className="login-waking" role="status"><span className="spinner" /> {loading ? t.wakingSignIn : t.waking}</p>}
 
             <button className="btn btn-primary login-submit" type="submit" disabled={loading}>
               {loading ? <span className="spinner" /> : t.signInAs(t.roles[role])}
