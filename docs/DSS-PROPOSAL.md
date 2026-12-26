@@ -1,6 +1,6 @@
 # GuestCare – Rule-Based Decision Support System (DSS): proposal for review
 
-**Status:** proposal only. No DSS code has been written. Every clinical rule below is **pending physician approval**.
+**Status (26 December 2026):** built and tested; see sections 10–12. Sections 1–9 are the original proposal of 15 December. Every clinical rule is still **pending physician approval**.
 **Prepared:** 15 Dec 2026 (all sources accessed on this date).
 **Review needed from:** the team (architecture, database changes) and the clinic doctor (every rule marked *Pending*).
 
@@ -14,6 +14,9 @@ Contents
 7. Patient management review (no logic changed)
 8. Implementation and testing plan
 9. Limitations and decisions we need from you
+10. Implementation status (16 December)
+11. Update of 16 December
+12. Update of 26 December: all medicines, suggestions
 
 ---
 
@@ -522,3 +525,116 @@ suites / 308 tests passed; production build compiled successfully. Existing feat
   with Twilio it goes privately to the guest.
 - Any person in the room can still start a clinic record for someone in the room (needed so an emergency is never
   blocked); it only copies the hotel's check-in details and shows nothing.
+
+## 12. Update of 26 December 2026 (doctor's feedback)
+
+**12.1 Medication safety for every way of entering a medicine**
+- Checked: clinic stock, catalogue and typed names; chosen, added, changed and removed medicines. All ingredients of a combination are checked.
+- A name is recognised in this order: clinic stock, stored RxNav answers (V42), a live RxNav request, the active ingredient the doctor typed. If none works, the line is NOT_IDENTIFIED or UNAVAILABLE and shows "Medication safety check incomplete – doctor review required."
+- Allergies are compared by ingredient and by medicine group. Example: allergy "penicillin", typed "Amoxicillin 500 mg" → RxNav gives ATC J01CA → group J01C → critical warning.
+- The groups are prefixes of WHO ATC codes in `AllergyClasses`: penicillins J01C, beta-lactams J01C + J01D, cephalosporins J01DB–DE, sulfonamides, macrolides, quinolones, tetracyclines, NSAIDs / salicylates, opioids. **The grouping is not approved by a physician yet.**
+- Medicines outside the stock always stay "incomplete". Since the second update (section 13.5) their openFDA label is searched as well.
+- No AI model is used for any of this.
+
+**12.2 Suggestion rules (V43)** – all 13 are **PENDING**. Each suggestion names the findings, what is missing, its limits and the source.
+
+| Rule | When | To consider | Source |
+|---|---|---|---|
+| SUG-01 | Ankle injury with bone tenderness or unable to bear weight | Ankle fracture; X-ray ankle | Ottawa ankle rules |
+| SUG-02 | Foot injury, same signs | Foot fracture; X-ray foot | Ottawa foot rules |
+| SUG-03 | Knee injury with one of five criteria | Knee fracture; X-ray knee | Ottawa knee rule |
+| SUG-04 | Other injury with signs of a fracture | Fracture; X-ray of the part | MedlinePlus |
+| SUG-05 | Minor head injury in adults, high-risk criteria | Intracranial injury; CT head | Canadian CT Head Rule |
+| SUG-06 | Sore throat with fever or tonsil signs | Streptococcal pharyngitis; rapid test, culture | MedlinePlus |
+| SUG-07 | Pain in the right lower abdomen | Appendicitis; CBC, CRP, urinalysis, ultrasound | WSES Jerusalem guidelines 2020 |
+| SUG-08 | Cough or short breath with crackles or reduced air entry | Pneumonia; chest X-ray, CBC | MedlinePlus |
+| SUG-09 | Diarrhoea with blood, or persistent | Bacterial gastroenteritis; stool culture | MedlinePlus |
+| SUG-10 | Chest pain | Acute coronary syndrome; ECG, troponin | NHLBI, MedlinePlus |
+| SUG-11 | Pain or burning when urinating | Urinary tract infection; urinalysis | MedlinePlus |
+| SUG-12 | Above 40 °C with altered consciousness | Heat stroke | MedlinePlus |
+| SUG-13 | Skin signs with breathing or circulation signs | Anaphylaxis | World Allergy Organization 2020 |
+
+Title, section, address and access date of every source are stored with the rule and shown on `/dss-rules`.
+
+**12.3 What the doctor decides** – accept, edit or reject. The decision is stored with rule, version and doctor in `dss_suggestion_decisions`. Only an accepted entry becomes part of the visit.
+
+**12.4 Limits**
+- The rules look for words in the visit. A finding written in other words is not recognised, and "no suggestion" does not mean "no illness".
+- No interaction database is connected: RxNav ended that service.
+- Before use with real patients a physician must approve the 42 earlier rules, the 13 suggestion rules and the allergy groups.
+
+**12.5 Changed since section 11** – the PIN no longer comes from the reception (11.2) and "visit reports" (11.3) were replaced by "My Prescriptions". See [CLINICAL-FEEDBACK-2026-12-26.md](CLINICAL-FEEDBACK-2026-12-26.md).
+
+---
+
+## 13. More diagnosis help, tests and medicine checks (26 December 2026, second update)
+
+Everything below is **rule-based, PENDING and local**. No AI reads the doctor's text, and nothing here is clinically validated.
+
+**13.1 Sources read for this update**
+
+| Source | Used for | Licence | Note |
+|---|---|---|---|
+| WHO AWaRe antibiotic book, 2022 (https://iris.who.int/handle/10665/365237) | infections: signs, and which tests are or are not needed | CC BY-NC-SA 3.0 IGO: name the source, non-commercial use, adaptations under the same licence | The PDF was downloaded and the named pages were read. WHO is updating the book. WHO does not endorse this system. |
+| MedlinePlus Medical Encyclopedia (U.S. National Library of Medicine) | illnesses that are not infections | linked and named; rules are in our own words | Patient information, not a clinical guideline: it names tests that *may* be done. |
+| openFDA drug label API (https://open.fda.gov/apis/drug/label/) | medicines outside the stock | public domain (CC0) | openFDA: "Do not rely on openFDA to make decisions regarding medical care." |
+
+Looked at and **not used**: MSF Clinical Guidelines (all rights reserved, written permission needed) and DDInter 2 (licence of the current version not confirmed).
+
+**13.2 The 29 new rules (V45)**
+
+| Rule | When | To consider | Source |
+|---|---|---|---|
+| SUG-14 | Sore throat AND at least three of: temperature above 38 °C or fever, no cough, tender lymph nodes of the neck, tonsillar exudate. | Streptococcal pharyngitis; Rapid strep A test; Throat culture (if the rapid test is negative). | WHO: Chapter 6 Pharyngitis, Centor score (p. 47, 53) |
+| SUG-15 | Cough AND no crackles, reduced air entry or shortness of breath. | Acute bronchitis; no routine test. | WHO: Chapter 4 Bronchitis (p. 30-33) |
+| SUG-16 | Ear pain AND (temperature 38 °C or more, fever, ear discharge OR bulging or red eardrum). | Acute otitis media; Otoscopy. | WHO: Chapter 5 Acute otitis media (p. 37-41) |
+| SUG-17 | Ear pain AND (swimming or diving, itching ear, OR pain when the outer ear is pulled). | Otitis externa; Otoscopy. | MedlinePlus: Swimmer's ear (000622) – Symptoms; exams and tests |
+| SUG-18 | Facial pain or pressure AND blocked nose or purulent nasal discharge. | Acute sinusitis; no routine test. | WHO: Chapter 7 Acute sinusitis (p. 66-68) |
+| SUG-19 | Toothache AND (swelling, tender tooth OR fever). | Dental abscess; no routine test. | WHO: Chapter 8 Oral and dental infections (p. 75-79) |
+| SUG-20 | Red eye AND (discharge, itching OR a feeling of sand in the eye), without eye pain or poor vision. | Conjunctivitis; no routine test. | WHO: Chapter 10 Conjunctivitis (p. 107, 120-121) |
+| SUG-21 **(emergency)** | (Eye pain OR red eye) AND (decreased vision, sensitivity to light OR contact lenses). | Keratitis or another sight-threatening eye disease; Specialist eye examination (slit lamp). | WHO: Chapter 10 Keratitis, endophthalmitis, uveitis (p. 112-139) |
+| SUG-22 | Redness of the skin AND warmth or hardening AND (swelling, pain OR tenderness). | Cellulitis / erysipelas; no routine test. | WHO: Chapter 16 Skin and soft tissue infections (p. 195-196) |
+| SUG-23 | Crusts AND (blisters, pustules OR papules). | Impetigo; no routine test. | WHO: Chapter 16 Skin and soft tissue infections (p. 195-196) |
+| SUG-24 | An animal or human bite. | Bite wound (infection, tetanus and rabies risk); no routine test. | WHO: Chapter 18 Wound and bite-related infections (p. 217-226) |
+| SUG-25 | Diarrhoea without blood in the stool. | Acute gastroenteritis; no routine test. | WHO: Chapter 14 Acute infectious diarrhoea (p. 177-179) |
+| SUG-26 | (Diarrhoea, vomiting OR heat) AND (dehydration, dry mouth, sunken eyes, little urine, dizziness OR confusion). | Dehydration; Electrolytes; Kidney function (urea, creatinine); Urinalysis. | MedlinePlus: Dehydration (000982) – Symptoms; exams and tests |
+| SUG-27 | Fever for more than three days AND (headache, loss of appetite, nausea, diarrhoea OR abdominal pain). | Enteric fever (typhoid); Blood culture; Complete blood count (CBC); C-reactive protein (CRP). | WHO: Chapter 15 Enteric fever (p. 186-187) |
+| SUG-28 | Flank pain or tenderness AND (temperature 38 °C or more, fever, nausea, vomiting OR burning when urinating). | Pyelonephritis (kidney infection); Urinalysis; Urine culture; Complete blood count (CBC); C-reactive protein (CRP). | WHO: Chapter 34 Upper urinary tract infection (p. 481-483) |
+| SUG-29 | Flank pain AND (blood in the urine, pain spreading to the groin OR sudden severe pain). | Kidney stone; Urinalysis; Kidney function (urea, creatinine); Ultrasound kidneys. | MedlinePlus: Kidney stones (000458) – Symptoms; exams and tests |
+| SUG-30 | (Frequent or urgent urination OR blood in the urine) AND (burning when urinating OR lower abdominal pain). | Urinary tract infection; Urinalysis. | WHO: Chapter 23 Lower urinary tract infection (p. 280, 285-286) |
+| SUG-31 | (Urethral OR vaginal discharge) AND (burning when urinating OR lower abdominal pain). | Chlamydia, gonorrhoea or trichomoniasis; STI test (NAAT: chlamydia, gonorrhoea, trichomonas). | WHO: Chapters 19, 20, 22 (p. 231, 242, 272) |
+| SUG-32 **(emergency)** | (Stiff neck, confusion OR altered level of consciousness) AND (temperature 38 °C or more, fever OR headache). | Bacterial meningitis; Blood culture; Lumbar puncture (hospital). | WHO: Chapter 26 Bacterial meningitis (p. 353-355) |
+| SUG-33 | Swelling of one leg or calf AND (pain, tenderness, redness OR warmth). | Deep vein thrombosis (DVT); D-dimer; Doppler ultrasound leg. | MedlinePlus: Deep vein thrombosis (000156) – Symptoms; exams and tests |
+| SUG-34 **(emergency)** | (Chest pain OR shortness of breath) AND (swollen leg, coughing blood OR fainting). | Pulmonary embolism; D-dimer; ECG; CT angiogram of the chest. | MedlinePlus: Pulmonary embolus (000132) – Symptoms; exams and tests |
+| SUG-35 **(emergency)** | Weakness or numbness on one side, drooping face, speech problem OR sudden loss of vision. | Stroke; CT head; ECG. | MedlinePlus: Stroke (000726) – Symptoms; exams and tests |
+| SUG-36 **(emergency)** | Lower abdominal or pelvic pain AND (vaginal bleeding, missed period OR fainting). | Ectopic pregnancy; Pregnancy test (urine); Ultrasound pelvis. | MedlinePlus: Ectopic pregnancy (000895) – Symptoms; exams and tests |
+| SUG-37 | Pain or tenderness in the right upper abdomen. | Gallstones / gallbladder inflammation; Ultrasound abdomen; Liver function tests; Complete blood count (CBC); Amylase or lipase. | MedlinePlus: Gallstones (000273) – Symptoms; exams and tests |
+| SUG-38 | Wheezing AND (cough, shortness of breath OR tight chest). | Asthma exacerbation; Peak flow measurement. | MedlinePlus: Asthma (000141) – Symptoms; exams and tests |
+| SUG-39 | (Temperature 38 °C or more OR fever) AND a stay in a malaria area. | Malaria; Malaria rapid test / blood smear; Complete blood count (CBC). | MedlinePlus: Malaria (000621) – Symptoms; exams and tests |
+| SUG-40 | Fever AND at least two of: pain behind the eyes, joint pain, muscle pain, rash, mosquito bites or a stay in a dengue area. | Dengue fever; Dengue test (PCR / antibodies); Complete blood count (CBC); Liver function tests. | MedlinePlus: Dengue fever (001374) – Symptoms; exams and tests |
+| SUG-41 **(emergency)** | Diabetes (in the record or the visit) AND (shaking, sweating, hunger, confusion, drowsiness, weakness, convulsion OR palpitations). | Hypoglycaemia (low blood sugar); Blood glucose. | MedlinePlus: Low blood sugar (000386) – Symptoms; exams and tests |
+| SUG-42 **(emergency)** | (Thirst OR frequent urination) AND (vomiting, abdominal pain, deep breathing, weight loss, blurred vision OR known diabetes). | High blood sugar / diabetic ketoacidosis; Blood glucose; Ketones (urine or blood); Electrolytes; Kidney function (urea, creatinine). | MedlinePlus: Diabetic ketoacidosis (000320) – Symptoms; exams and tests |
+
+- When the source says that a test is usually **not** needed, the screen says so. This is on purpose: it avoids unnecessary tests.
+- V45 also completes the limits text of SUG-06 and SUG-08 and marks SUG-05, 10, 12 and 13 as emergencies (listed first).
+- Many guests have ordinary complaints that fit a rule loosely (cough, diarrhoea). A suggestion is a reminder, not a probability.
+
+**13.3 What a rule can use now**
+- The text of the visit, the recorded values, age and sex, and the chronic diseases and current medicines of the record.
+- "At least n of" (Centor score: 3 of 4) and "written as absent" ("no cough"). Not written never counts as absent.
+- The same test from several rules is listed once and names the other rules.
+
+**13.4 Reading the doctor's words** – `backend/src/main/resources/dss/clinical-words.json` (133 terms, about 890 other ways to write them)
+- Medical words, everyday English and Arabic (formal and Egyptian). One wrong letter in a word of six letters or more is corrected.
+- Denials stay denials: "no fever", "fever: no", "مفيش حرارة", "بدون كحة".
+- The screen shows how a word was read ("Read as: “vomitting” = vomiting"), so a wrong reading can be seen.
+- Limits: a word that is not in the list is not understood. After "no fever, cough" the cough counts as denied too, because the sentence can mean both. **A doctor who speaks Arabic must review the list.**
+
+**13.5 Medicines outside the stock (V46, rules MED-15 and MED-16)**
+- The active ingredient (never patient data) is looked up at openFDA. Contraindications, boxed warning and interactions are stored for 90 days in `drug_label_texts`.
+- MED-15: the label names another medicine of the prescription, a current medicine, or its group (for example "anticoagulants" for warfarin).
+- MED-16: the label names a recorded disease, a documented allergy, or pregnancy when the patient is pregnant.
+- Every warning quotes the sentence of the label with its date. It is a word search, so the check **stays "incomplete"** even without a hit.
+- `DRUG_LABELS_LIVE=false` switches the requests off.
+
+**13.6 To approve before use with real patients** – the 42 rules of section 11, 42 suggestion rules (SUG-01 to SUG-42), MED-15, MED-16, the allergy groups, the group names in `LabelSearch` and the word list.
