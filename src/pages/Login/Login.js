@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { login, getCurrentUser, homePathFor, requestPasswordReset, DEMO_LOGINS } from '../../utils/auth';
 import EmergencyReportForm from '../Emergency/EmergencyReportForm';
+import MyEmergencyReports from '../Emergency/MyEmergencyReports';
 import {
   UserIcon, LockIcon, EyeIcon, EyeOffIcon, ShieldIcon,
   PatientsIcon, PillIcon, AlertIcon, ChartIcon, CloseIcon, KeyIcon, MoonIcon, SunIcon,
@@ -300,7 +301,8 @@ function Login() {
               </button>
             </div>
             <p className="login-modal-note" dir={rtl ? 'rtl' : 'ltr'}>{t.emergencyNote}</p>
-            <EmergencyReportForm reporter={{ name: 'Guest (login page)', role: 'guest' }} showPhone />
+            <EmergencyReportForm reporter={{ name: 'Guest (login page)', role: 'guest' }} showPhone lang={lang} />
+            <MyEmergencyReports patientId={null} />
           </div>
         </div>
       )}
