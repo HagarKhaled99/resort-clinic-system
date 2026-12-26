@@ -22,6 +22,8 @@ Owner: Salma
 | FR-EM-4 | Active emergencies appear on the doctor's dashboard and as a banner on every page. With more than one, **each emergency has its own line, one under the other**, with what happened (type + description), the location, the time and the status. | High |
 | FR-EM-9 | **Alarm for the doctor:** a new emergency plays a siren (Web Audio, no sound file), vibrates the phone and – when the page is in the background – shows a system notification; it rings again every 20 s until the doctor acknowledges it. Browsers allow sound only after one tap on the page, so the doctor's top bar has "Turn on alarm" / "Alarm on" (off is remembered on the device). The alarm works while the site is open in a tab or installed on the phone's home screen; a closed browser would need Web Push (future work). | High |
 | FR-EM-5 | Reports cannot be deleted, only completed. A patient sees only her/his own reports. | High |
+| FR-EM-10 | **Current location:** after pressing "Use my current location" and giving permission, the reporter sees the position on a map, moves it if needed and confirms it. Only a confirmed position is saved, with accuracy and, when available, an address. The place can also be chosen on the map. | High |
+| FR-EM-11 | The written room or place stays mandatory and is enough: refused permission, missing GPS or a map that does not load never stops a report. The doctor and the nurse see the position with the report. | High |
 
 ## Main scenario – emergency
 
