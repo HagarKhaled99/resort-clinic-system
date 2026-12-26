@@ -1,7 +1,7 @@
 # Resort Clinic System
 
 A clinical information and analytics system for the small medical clinic inside a hotel/resort
-(1 doctor, 2 nurses). It replaces paper-only workflows with electronic patient records, while the
+(1 doctor, 3 nurses). It replaces paper-only workflows with electronic patient records, while the
 signed paper intake form stays part of the process.
 
 ## What it does
@@ -9,13 +9,16 @@ signed paper intake form stays part of the process.
 | Module | Description |
 |---|---|
 | Login & roles | Doctor and nurse accounts with different permissions; hotel guests sign in with their room (e.g. SR-214) |
-| Hotel connection | The hotel's system checks guests in and out: the guest's patient record and room login are made or linked automatically. Doctors and nurses cannot open or close room logins |
-| Patient portal | Guests see their next visit (e.g. the follow-up the doctor planned), book appointments and report emergencies, in six languages |
+| Hotel system | Separate from the clinic: check-in and check-out, room logins, hotel statistics. The clinic gets only the guest's name and room number; the hotel sees no clinic data |
+| Patient portal | Guests register for care with their own details and a personal PIN (verification code by e-mail), read the prescriptions the doctor sent, see their next visit (e.g. the follow-up the doctor planned), book appointments and report emergencies, in six languages |
 | Dashboard | Week/day schedule of visits and follow-ups coloured by status (Waiting, In visit, Late, Done, Requested, Missed) with a "Now" line; click a visit to see allergies, today's vitals and the last visit, then start/finish it or confirm a booking. Stat cards, active emergencies (acknowledge right there) and medication alerts |
 | Patient records | Register patients (fields marked * are mandatory, the rest optional), search, view visit history |
-| Clinical encounter | Complaint, history, examination, case classification, diagnosis, treatment |
+| Clinical encounter | Main complaints, history, examination, case classification, suspected and confirmed diagnoses, investigations, treatment |
+| Prescriptions | Clinic, catalogue or typed medicines; A4 document (PDF) that the doctor issues and sends to the patient's portal |
+| Decision support | Rule-based (NEWS2, medication safety, suggestions, cluster signals), doctor only. No rule is approved by a physician yet, so the rules run only in the demo |
+| Medical Updates | Headlines, events and publications from official sources and PubMed (doctor only) |
 | Medications | Side-panel "Add medication" (name with RxNav suggestions, type, batch, quantity), stock, batch numbers, expiry dates, *Expiring Soon* (6 months) and *Low Stock* alerts, medicine name search (RxNav API) |
-| Emergency alerts | Nurse sends an alert with type and location; the doctor receives it |
+| Emergency alerts | Guests, patients and nurses report with type, place and, if they agree, the position on a map; the doctor receives it at once |
 | Monthly statistics | Cases by classification, nationality and room, with percentages (doctor only) |
 | Patient form | Printable patient intake form in the guest's language |
 | Sila – medical interpreter (AI) | Doctor and patient speak their own language: speech-to-text, translation, back-translation and voice; **End conversation** clears everything (free tiers, optional) |
@@ -139,7 +142,7 @@ See [`backend/README.md`](backend/README.md) (Java 21+, a `backend/.env` file wi
 
 Optional AI features: add `GEMINI_API_KEY` (free, no credit card) to `backend/.env` – see [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md).
 
-Database: every table and how they connect – [`docs/DATABASE.md`](docs/DATABASE.md) and the diagram [`docs/database-diagram.drawio`](docs/database-diagram.drawio) (open it in app.diagrams.net). A check-out never deletes anything: the stay is kept in `guest_stays`.
+Database: every table and how they connect – [`docs/DATABASE.md`](docs/DATABASE.md) and the diagram [`docs/database-diagram.drawio`](docs/database-diagram.drawio) (open it in app.diagrams.net). A check-out never deletes anything: the stay is kept in `hotel.guest_stays`.
 
 ## Documentation
 
@@ -148,7 +151,8 @@ Database: every table and how they connect – [`docs/DATABASE.md`](docs/DATABAS
 | [`docs/SRS.md`](docs/SRS.md) | Requirements (functional per module, non-functional) |
 | [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) | Requirement → feature (pull request) → test case |
 | [`docs/QA-REPORT.md`](docs/QA-REPORT.md) | Test cases TC-01 – TC-52 and their results |
-| [`docs/diagrams/`](docs/diagrams/) | draw.io diagrams with PNG previews: use case, class, EER, pipeline, sequence (booking, emergency, visit with prescription), activity (check-in → visit) |
+| [`docs/diagrams/`](docs/diagrams/) | draw.io diagrams with PNG previews: use case, class, EER, pipeline, data flow and architecture, sequence (booking, emergency, visit, prescription document, patient session), activity (check-in → visit) |
+| [`docs/CLINICAL-FEEDBACK-2026-12-26.md`](docs/CLINICAL-FEEDBACK-2026-12-26.md) | Latest round of the doctor's feedback: rules, permissions, data flow, external services, open points |
 | [`docs/scrum/`](docs/scrum/) | Sprint records (`SPRINTS.md`) and Scrum meeting minutes |
 | [`docs/API.md`](docs/API.md), [`docs/DATABASE.md`](docs/DATABASE.md) | REST endpoints, tables and how they connect |
 
