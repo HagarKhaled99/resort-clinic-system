@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, isBackendEnabled } from "../../utils/api";
-import { SAFETY_INCOMPLETE } from "./dss";
+import { SAFETY_INCOMPLETE, SEVERITY_WORDS, plainWords, shortText } from "./dss";
 
 export const emptyRx = {
   source: "CLINIC", medicationId: "", name: "", activeIngredient: "", rxcui: "", strength: "", quantity: "", dose: "",
@@ -64,9 +64,12 @@ export function MedicineCheck({ check, warning, pending }) {
   return (
     <div className="enc-medcheck">
       {alerts.map((a, i) => (
-        <p key={i} className={`enc-warn enc-rx-warning${a.severity === "CRITICAL" ? " is-critical" : ""}`} role="alert">
-          ⚠ <strong>{a.severity === "CRITICAL" ? "Critical" : "Warning"}: {a.title}</strong> – {a.message}
-        </p>
+        <div key={i} className={`enc-rx-alert is-${a.severity.toLowerCase()}`} role="alert">
+          <span className={`enc-dss-sev is-${a.severity.toLowerCase()}`}>{SEVERITY_WORDS[a.severity]}</span>
+          <strong>{plainWords(a).heading}</strong>
+          <span><b>Why:</b> {shortText(a.message)}</span>
+          {plainWords(a).action && <span><b>What to do:</b> {plainWords(a).action}</span>}
+        </div>
       ))}
       {!alerts.length && warning && <p className="enc-warn enc-rx-warning is-critical" role="alert">⚠ {warning}</p>}
       {pending && !check && <p className="enc-hint">Checking this medicine…</p>}

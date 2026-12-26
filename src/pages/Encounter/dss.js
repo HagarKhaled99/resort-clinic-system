@@ -10,11 +10,8 @@ import { encounterToApi } from "../../utils/encounterStore";
 const RANK = ["INFO", "WARNING", "HIGH", "CRITICAL"];
 const rank = (severity) => RANK.indexOf(severity);
 
-export const GROUPS = [
-  { id: "critical", label: "Critical", severities: ["CRITICAL"] },
-  { id: "warning", label: "Warning", severities: ["HIGH", "WARNING"] },
-  { id: "info", label: "Information", severities: ["INFO"] },
-];
+/** The severities of the rules in everyday words – the same words in the panel, beside a medicine and before saving. */
+export const SEVERITY_WORDS = { CRITICAL: "Serious – stop and check", HIGH: "Take care", WARNING: "Please check", INFO: "Good to know" };
 
 // alert subject -> form field (to highlight it) and a readable name
 const SUBJECTS = {
@@ -216,6 +213,40 @@ export function medicineFlags(result) {
     }
   });
   return flags;
+}
+
+const OTHER_MEDICINE = "Choose another medicine, or check first that this one is safe for this patient.";
+const WITH_REASON = "Choose another medicine. If you keep this one, write your reason when you save.";
+const LOOK_AGAIN = "Look at the patient now and measure again. The full advice is in the details.";
+const allergyHeading = (s, a) => (a.match === "POSSIBLE" || a.severity === "INFO" ? `${s} may match an allergy in the record` : `The patient is allergic to ${s}`);
+const allergyGroupHeading = (s, a) => (a.match === "POSSIBLE" ? allergyHeading(s, a) : `${s} fits an allergy in the patient's record`);
+const pregnancyHeading = (s) => `${s} can harm the baby in this pregnancy`;
+// rule -> [what is wrong, what to do]. Only wording: the rule, its severity and its full text are unchanged (details).
+const PLAIN = {
+  ALLERGY: [allergyGroupHeading, WITH_REASON],
+  "MED-01": [allergyHeading, WITH_REASON],
+  "MED-02": [allergyGroupHeading, WITH_REASON],
+  "MED-03": [(s) => `${s} may not be suitable for this patient`, OTHER_MEDICINE],
+  "MED-04": [pregnancyHeading, "Check the week of pregnancy, or choose another medicine."],
+  "MED-05": [pregnancyHeading, "Check the week of pregnancy, or choose another medicine."],
+  "MED-07": [(s) => `${s}: the same active ingredient twice`, "Check if the patient needs both, and the total dose."],
+  "MED-08": [(s) => `${s}: two medicines of the same pain-relief group (NSAID)`, "Check if the patient really needs both."],
+  "MED-09": [(s) => `${s} may not go well with another medicine`, "Check the two medicines together before you prescribe."],
+  "MED-10": [(s) => `${s} should not be taken with another medicine`, WITH_REASON],
+  "MED-15": [(s) => `${s} may not go well with another medicine`, "Check the two medicines together before you prescribe."],
+  "MED-16": [(s) => `${s} may not be suitable for this patient`, OTHER_MEDICINE],
+  "CDS-02": [(s) => `${subjectLabel(s)} is far from normal`, LOOK_AGAIN],
+  "CDS-03": [() => "The vital signs together show a medium risk", LOOK_AGAIN],
+  "CDS-04": [() => "The vital signs together show a high risk", LOOK_AGAIN],
+  "CDS-09": [(s) => `${subjectLabel(s)} could not be measured`, "Look at the patient first, then try again. The full advice is in the details."],
+  "CDS-10": [(s) => `${subjectLabel(s)}: this value is not possible`, "Measure again and correct the number."],
+};
+/** { heading, action } of a warning in everyday words; a rule without its own words keeps its title. */
+export function plainWords(a) {
+  const words = a.subject && PLAIN[a.ruleCode];
+  // only a serious warning asks for a reason when the visit is saved
+  const action = words?.[1] === WITH_REASON && a.severity !== "CRITICAL" ? OTHER_MEDICINE : words?.[1];
+  return words ? { heading: words[0](a.subject, a), action } : { heading: a.title, action: "" };
 }
 
 /** First sentence of a message – the short line on a card; the full text is in the details. */

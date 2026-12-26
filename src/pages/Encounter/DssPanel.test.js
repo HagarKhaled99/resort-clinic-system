@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DssPanel, { DssResults } from './DssPanel';
 import DssConfirmDialog from './DssConfirmDialog';
-import { fieldFlags, summarize, unresolved } from './dss';
+import { fieldFlags, plainWords, summarize, unresolved } from './dss';
 import { encounterToApi } from '../../utils/encounterStore';
 import { uniqueAllergies } from '../../utils/allergyCheck';
 import * as api from '../../utils/api';
@@ -39,15 +39,18 @@ test('cards are grouped by severity with problem, triggering data and review; an
   api.apiFetch.mockResolvedValueOnce({ alerts: [aggregate, heat, history], news2, withheldRules: [], demoMode: true });
   render(<Panel visit={visit} />); // evaluated automatically – no button press
 
-  expect(await screen.findByRole('heading', { name: /Critical/ }, { timeout: 2000 })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Warning/ })).toBeInTheDocument();
-  expect(screen.getByText('Information')).toBeInTheDocument();         // collapsed group
+  // in everyday words, the most serious first
+  expect(await screen.findByRole('heading', { name: 'The vital signs together show a high risk' }, { timeout: 2000 })).toBeInTheDocument();
+  expect([...document.querySelectorAll('.enc-dss-card h4')].map((h) => h.textContent).slice(0, 2))
+    .toEqual(['The vital signs together show a high risk', 'Heat illness and anaphylaxis first aid']);
+  expect(screen.getAllByText('Good to know').length).toBeGreaterThan(0); // collapsed group
   expect(screen.getByText('Possible severe hyperthermia.')).toBeInTheDocument(); // first sentence only on the card
   expect(screen.getByText('NEWS2 total 8 (partial – some measurements missing)')).toBeInTheDocument(); // triggering data
-  expect(screen.getAllByText('Based on').length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText('CRITICAL', { selector: '.enc-dss-sev', exact: false, normalizer: (t) => t.toUpperCase() })).toBeInTheDocument();
+  expect(screen.getAllByText('Why').length).toBeGreaterThanOrEqual(2);
+  expect(screen.getByText(/Look at the patient now and measure again/)).toBeInTheDocument(); // what to do
+  expect(screen.getByText('Serious – stop and check')).toBeInTheDocument();
   // missing information is one neutral card, not a warning
-  expect(screen.getByText('Incomplete assessment')).toBeInTheDocument();
+  expect(screen.getByText('Missing information')).toBeInTheDocument();
   expect(screen.getByText('NEWS2 measurements: Consciousness')).toBeInTheDocument();
   expect(screen.getByText('at least 8')).toBeInTheDocument();
   expect(screen.getByText(/Partial score 8 – from the measurements entered only/)).toBeInTheDocument();
@@ -61,14 +64,14 @@ test('collapsing keeps the DSS running and the critical count visible; Recheck e
   api.isBackendEnabled.mockReturnValue(true);
   api.apiFetch.mockResolvedValue({ alerts: [aggregate, heat], news2, withheldRules: [], demoMode: true });
   render(<Panel visit={visit} />);
-  expect(await screen.findByText('1 critical', {}, { timeout: 2000 })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Decision support' }));
-  expect(screen.getByRole('button', { name: 'Decision support' })).toHaveAttribute('aria-expanded', 'false');
-  expect(screen.getByText('1 critical')).toBeVisible();
+  expect(await screen.findByText('1 serious', {}, { timeout: 2000 })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Safety check' }));
+  expect(screen.getByRole('button', { name: 'Safety check' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByText('1 serious')).toBeVisible();
   expect(screen.getByText('NEWS2 ≥ 8 (partial)')).toBeVisible();
-  expect(screen.getByText('1 incomplete')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Decision support' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Recheck' }));
+  expect(screen.getByText('1 missing')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Safety check' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
   await waitFor(() => expect(api.apiFetch).toHaveBeenCalledTimes(2));
 });
 
@@ -135,6 +138,15 @@ test('same rule and subject is one card with every detail; only warnings need ac
     expect.objectContaining({ consciousness: 'missing', temperature: 'warning' }));
 });
 
+test('plain words: a possible match is never called certain, only a serious warning asks for a reason, unknown rules keep their title', () => {
+  const a = { ruleCode: 'MED-01', subject: 'Ibuprofen 400mg', severity: 'CRITICAL', match: 'CONFIRMED', title: 'Allergy to an active ingredient' };
+  expect(plainWords(a).heading).toBe('The patient is allergic to Ibuprofen 400mg');
+  expect(plainWords(a).action).toMatch(/write your reason/);
+  expect(plainWords({ ...a, match: 'POSSIBLE' }).heading).toBe('Ibuprofen 400mg may match an allergy in the record');
+  expect(plainWords({ ...a, severity: 'HIGH' }).action).not.toMatch(/reason/);
+  expect(plainWords({ ...a, ruleCode: 'NEW-01' })).toEqual({ heading: 'Allergy to an active ingredient', action: '' });
+});
+
 test('allergies are shown once, keeping the clinical detail', () => {
   expect(uniqueAllergies('Penicillin, penicillin (rash); Ibuprofen allergy, ibuprofen')).toBe('penicillin (rash), Ibuprofen allergy');
   expect(uniqueAllergies('Peanuts and tree nuts')).toBe('Peanuts and tree nuts');
@@ -145,21 +157,21 @@ test('confirmation: review goes back; a critical warning needs a reason before c
   const onReview = jest.fn();
   const onConfirm = jest.fn();
   render(<DssConfirmDialog result={result} onReview={onReview} onConfirm={onConfirm} />);
-  expect(screen.getByRole('dialog', { name: 'Review decision-support warnings' })).toBeInTheDocument();
-  expect(screen.getByText('2 clinical warnings', { exact: false })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Please check before you save' })).toBeInTheDocument();
+  expect(screen.getByText('2 warnings', { exact: false })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Acknowledge warnings and continue' }));
+  fireEvent.click(screen.getByRole('button', { name: 'I checked – save the visit' }));
   expect(onConfirm).not.toHaveBeenCalled();
-  expect(screen.getByText(/Give a reason/)).toBeInTheDocument();
+  expect(screen.getByText(/Write why you continue/)).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText(/Reason for continuing/), { target: { value: 'Ambulance called' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Acknowledge warnings and continue' }));
+  fireEvent.change(screen.getByLabelText(/Why do you continue/), { target: { value: 'Ambulance called' } });
+  fireEvent.click(screen.getByRole('button', { name: 'I checked – save the visit' }));
   expect(onConfirm).toHaveBeenCalledWith([
     { ruleCode: 'CDS-04', subject: 'NEWS2 aggregate', reason: 'Ambulance called' },
     { ruleCode: 'CDS-P04', subject: 'temperature', reason: 'Ambulance called' },
   ]);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Review and edit' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Go back and change' }));
   expect(onReview).toHaveBeenCalled();
 });
 
@@ -179,7 +191,7 @@ test('only missing information: no warning counts, no NEWS2 0, one incomplete-as
   api.apiFetch.mockResolvedValueOnce({ alerts: [news2Score, incomplete, pregnancy], news2: missingOnly, withheldRules: [],
     demoMode: false });
   render(<Panel visit={visit} />);
-  expect(await screen.findByText('2 incomplete', {}, { timeout: 2000 })).toBeInTheDocument();
+  expect(await screen.findByText('2 missing', {}, { timeout: 2000 })).toBeInTheDocument();
   expect(screen.getByText('NEWS2 incomplete')).toBeInTheDocument();       // not "NEWS2 0"
   expect(screen.queryByText(/NEWS2 0/)).not.toBeInTheDocument();
   expect(document.querySelector('.enc-dss-count.is-warning, .enc-dss-count.is-critical')).toBeNull();
@@ -194,8 +206,8 @@ test('confirmation with only missing information: separate list, no reason neede
     demoMode: false } }, 'k');
   const onConfirm = jest.fn();
   render(<DssConfirmDialog result={result} onReview={jest.fn()} onConfirm={onConfirm} />);
-  expect(screen.getByRole('dialog', { name: 'Save with an incomplete assessment?' })).toBeInTheDocument();
-  expect(screen.getByText('Incomplete assessment (not a clinical warning)')).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Some information is missing. Save anyway?' })).toBeInTheDocument();
+  expect(screen.getByText('Missing information (not a warning)')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Save anyway' }));
   expect(onConfirm).toHaveBeenCalledWith([
     { ruleCode: 'CDS-08', subject: 'NEWS2 incomplete', reason: null },
@@ -226,14 +238,14 @@ test('incomplete medicine check with a documented allergy: said in the panel and
     medication: { lines: [{ medicationName: 'Amoxicillin 500mg', alerts: [noLabel], incomplete: ['no label for this product'] }] },
   }, 'k'), selected: ['Amoxicillin 500mg'] };
   const { unmount } = render(<DssResults result={result} stale={false} />);
-  expect(screen.getByText('Incomplete assessment')).toBeInTheDocument();
+  expect(screen.getByText('Missing information')).toBeInTheDocument();
   expect(screen.getByText('Amoxicillin 500mg (selected)')).toBeInTheDocument();
   expect(screen.getByText('Medication safety check incomplete – doctor review required.')).toBeInTheDocument();
   expect(screen.getByText(/Documented allergy: Penicillin \(rash\) – check it yourself/)).toBeInTheDocument();
   expect(screen.queryByText('No clinical warnings.')).not.toBeInTheDocument();
   unmount();
   render(<DssConfirmDialog result={result} onReview={jest.fn()} onConfirm={jest.fn()} />);
-  expect(screen.getByRole('dialog', { name: 'Save with an incomplete assessment?' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Some information is missing. Save anyway?' })).toBeInTheDocument();
   expect(screen.getByText(/check it yourself before prescribing/)).toBeInTheDocument();
 });
 
