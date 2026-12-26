@@ -47,7 +47,6 @@ class IntakeTranslationTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private UserRepository users;
     @MockitoBean private TranslationService translation;
 
     private Long ivan;
@@ -56,8 +55,7 @@ class IntakeTranslationTests {
     @BeforeEach
     void signIn() {
         ivan = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Ivan Petrov'", Long.class);
-        users.save(User.patientAccount("Ivan Petrov", "test-ivan-translate", "-", ivan));
-        patient = tokens.bearer("test-ivan-translate", "Ivan Petrov", Role.PATIENT);
+        patient = tokens.employee("Ivan Petrov", "test-ivan-translate", ivan);
     }
 
     /** Russian form: food allergy "nuts" and a medicine, everything else NO. */
