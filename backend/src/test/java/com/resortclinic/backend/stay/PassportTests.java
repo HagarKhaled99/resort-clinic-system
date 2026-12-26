@@ -58,21 +58,6 @@ class PassportTests {
     }
 
     @Test
-    void thePassportIsSavedAndGoesToThePatientRecordWhenTheGuestUsesTheClinic() throws Exception {
-        checkIn("DR-401", person("Noura Saleh", "k 123-4567"), "").andExpect(status().isOk());
-        // the nurse registers her as a walk-in: the hotel's passport number is in the record (capitals, no spaces)
-        String guests = mockMvc.perform(get("/api/rooms/DR-401/guests").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$[0].passportNumber").value("K1234567"))
-                .andReturn().getResponse().getContentAsString();
-        Integer stayId = JsonPath.read(guests, "$[0].stayId");
-        mockMvc.perform(post("/api/rooms/DR-401/guests/" + stayId + "/clinic").header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passportNumber").value("K1234567"));
-        // the same passport cannot be checked in to a second room
-        checkIn("DR-402", person("Noura S. Saleh", "K1234567"), "").andExpect(status().isConflict());
-    }
-
-    @Test
     void namesakesWithDifferentPassportsCanStayAtTheSameTime() throws Exception {
         checkIn("DR-401", person("Noura Saleh", "K1234567"), "").andExpect(status().isOk());
         // same name and birth date, another verified passport: another person
@@ -83,24 +68,6 @@ class PassportTests {
         // without a passport to tell them apart, a namesake is not let in twice
         String noPassport = person("Noura Saleh", null).replace("}", ",\"noPassportReason\":\"Passport lost\"}");
         checkIn("DR-403", noPassport, "").andExpect(status().isConflict());
-    }
-
-    @Test
-    void aReturningGuestIsFoundByThePassportEvenWhenTheNameIsSpelledDifferently() throws Exception {
-        checkIn("DR-401", person("Noura Saleh", "K1234567"), "").andExpect(status().isOk());
-        String guests = mockMvc.perform(get("/api/rooms/DR-401/guests").header("Authorization", tokens.nurse()))
-                .andReturn().getResponse().getContentAsString();
-        Integer stayId = JsonPath.read(guests, "$[0].stayId");
-        Integer patientId = JsonPath.read(mockMvc.perform(post("/api/rooms/DR-401/guests/" + stayId + "/clinic")
-                .header("Authorization", tokens.nurse())).andReturn().getResponse().getContentAsString(), "$.id");
-        mockMvc.perform(post("/api/hotel/rooms/DR-401/check-out").header("Authorization", tokens.hotel()))
-                .andExpect(status().isOk());
-
-        // next visit: the hotel writes the name another way – the passport still finds her record
-        checkIn("DR-402", person("Nora Saleh", "K1234567"), "").andExpect(status().isOk())
-                .andExpect(jsonPath("$.knownToClinic[0]").value("Noura Saleh"));
-        mockMvc.perform(get("/api/rooms/DR-402/guests").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$[0].patientId").value(patientId));
     }
 
     @Test
@@ -138,17 +105,12 @@ class PassportTests {
                         + withoutPassport("Omar Saleh", "2020-06-01", "+966 512345678", "On the mother's passport"))
                 .andExpect(status().isOk());
 
+        // the clinic learns the name and the room only – no passport, no reason, no date of birth
         String guests = mockMvc.perform(get("/api/rooms/DR-403/guests").header("Authorization", tokens.nurse()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        net.minidev.json.JSONArray ids = JsonPath.read(guests, "$[?(@.name == 'Fahad Saleh')].stayId");
-        Integer stayId = (Integer) ids.get(0);
-        org.assertj.core.api.Assertions.assertThat(guests).contains("Baby on the mother's passport");
-        // the reason goes with him into the clinic record
-        mockMvc.perform(post("/api/rooms/DR-403/guests/" + stayId + "/clinic").header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passportNumber").doesNotExist())
-                .andExpect(jsonPath("$.noPassportReason").value("Baby on the mother's passport"));
+        org.assertj.core.api.Assertions.assertThat(guests).contains("Fahad Saleh").doesNotContain("passport")
+                .doesNotContain("K1234567").doesNotContain("2023-02-01").doesNotContain("+966");
     }
 
     @Test

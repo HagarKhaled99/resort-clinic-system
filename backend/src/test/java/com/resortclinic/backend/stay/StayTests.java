@@ -43,22 +43,8 @@ class StayTests {
                         .formatted(room, TODAY, until, LEA)));
     }
 
-    /** The hotel sees all its guests' stays; the clinic only those of its patients (see below). */
     private ResultActions stays(String query) throws Exception {
         return mockMvc.perform(get("/api/stays" + query).header("Authorization", tokens.hotel()));
-    }
-
-    @Test
-    void theClinicSeesOnlyTheStaysOfGuestsWhoUsedTheClinic() throws Exception {
-        checkIn("DR-501", TODAY.plusDays(5)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/stays?status=current").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$[?(@.room == 'DR-501')]").isEmpty());
-        Number stayId = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(get("/api/rooms/DR-501/guests")
-                .header("Authorization", tokens.nurse())).andReturn().getResponse().getContentAsString(), "$[0].stayId");
-        mockMvc.perform(post("/api/rooms/DR-501/guests/" + stayId + "/clinic").header("Authorization", tokens.nurse()))
-                .andExpect(status().isOk());
-        mockMvc.perform(get("/api/stays?status=current").header("Authorization", tokens.nurse()))
-                .andExpect(jsonPath("$[?(@.room == 'DR-501')].guestName").value("Lea Wagner"));
     }
 
     @Test
@@ -82,21 +68,6 @@ class StayTests {
     }
 
     @Test
-    void aReturningGuestIsTheSamePatientWithASecondStay() throws Exception {
-        checkIn("DR-501", TODAY.plusDays(2)).andExpect(status().isOk());
-        Number stayId = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(get("/api/rooms/DR-501/guests")
-                .header("Authorization", tokens.nurse())).andReturn().getResponse().getContentAsString(), "$[0].stayId");
-        Integer patientId = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(post("/api/rooms/DR-501/guests/" + stayId + "/clinic")
-                .header("Authorization", tokens.nurse())).andReturn().getResponse().getContentAsString(), "$.id"); // a visit
-        mockMvc.perform(post("/api/hotel/rooms/DR-501/check-out").header("Authorization", tokens.hotel())).andExpect(status().isOk());
-        checkIn("CB-230", TODAY.plusDays(3)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.knownToClinic[0]").value("Lea Wagner")); // the same patient, linked at once
-        stays("?patientId=" + patientId).andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[?(@.room == 'DR-501')].checkedOutAt").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.room == 'CB-230')].checkedOutAt").value(org.hamcrest.Matchers.contains((Object) null)));
-    }
-
-    @Test
     void theNightJobClosesTheStayAsAutomatic() throws Exception {
         checkIn("DR-501", TODAY).andExpect(status().isOk());
         job.checkOutExpired(TODAY.plusDays(1));
@@ -105,11 +76,20 @@ class StayTests {
     }
 
     @Test
-    void onlyStaffAndTheHotelSeeTheStays() throws Exception {
-        mockMvc.perform(get("/api/stays").header("Authorization", tokens.doctor())).andExpect(status().isOk());
+    void onlyTheHotelSeesTheStays() throws Exception {
+        mockMvc.perform(get("/api/stays").header("Authorization", tokens.doctor())).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/stays").header("Authorization", tokens.hotel())).andExpect(status().isOk());
         mockMvc.perform(get("/api/stays").header("Authorization", tokens.bearer("sr-214", "Anna Müller", Role.PATIENT)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/stays")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aReturningGuestHasTwoStays() throws Exception {
+        checkIn("DR-501", TODAY.plusDays(2)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/hotel/rooms/DR-501/check-out").header("Authorization", tokens.hotel())).andExpect(status().isOk());
+        checkIn("CB-230", TODAY.plusDays(3)).andExpect(status().isOk());
+        stays("?status=checked-out").andExpect(jsonPath("$[?(@.room == 'DR-501')].checkedOutAt").isNotEmpty());
+        stays("?status=current").andExpect(jsonPath("$[?(@.room == 'CB-230')].guestName").value("Lea Wagner"));
     }
 }
