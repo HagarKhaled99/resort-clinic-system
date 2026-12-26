@@ -9,9 +9,10 @@ import {
   isForDoctor,
 } from "../../utils/emergencyStorage";
 import { DATA_CHANGED, setActingPatient } from "../../utils/api";
-import { loadRoomGuests } from "../../utils/roomGuests";
+import { loadRoomGuests, roomGuestsNow } from "../../utils/roomGuests";
 import EmergencyReportForm from "./EmergencyReportForm";
 import MyEmergencyReports from "./MyEmergencyReports";
+import LocationMap from "./LocationMap";
 import "./Emergency.css";
 
 const formatTime = (iso) =>
@@ -25,6 +26,31 @@ function IncidentPhoto({ src }) {
             aria-label={large ? "Make the photo smaller" : "Show the photo larger"}>
       <img src={src} alt="The incident" />
     </button>
+  );
+}
+
+const SOURCE_TEXT = { DEVICE: "from the reporter's phone", MAP: "chosen on the map" };
+
+/** The position the reporter sent (clinic staff only). The map opens on a click: it loads pictures from OpenStreetMap. */
+function ReportPosition({ alert }) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (alert.latitude == null || alert.longitude == null) return null;
+  const { latitude, longitude, accuracy, address, locationSource } = alert;
+  return (
+    <div className="emergency-position">
+      <p>
+        Map position: <strong>{latitude.toFixed(5)}, {longitude.toFixed(5)}</strong> ({SOURCE_TEXT[locationSource] || "map"}
+        {accuracy ? `, accurate to about ${Math.round(accuracy)} m` : ""}){address && <><br />{address}</>}
+      </p>
+      <div className="emergency-location-actions">
+        <button type="button" className="btn btn-outline btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide the map" : "Show on the map"}</button>
+        <a className="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer"
+           href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=18/${latitude}/${longitude}`}>Open in OpenStreetMap</a>
+      </div>
+      {open && !failed && <LocationMap latitude={latitude} longitude={longitude} onError={() => setFailed(true)} label="Position of the emergency" />}
+      {open && failed && <p role="alert">The map could not be loaded. Use the coordinates above.</p>}
+    </div>
   );
 }
 
@@ -73,12 +99,20 @@ function DoctorAnswer({ alert, doctor, onDone }) {
 }
 
 function Emergency() {
-  // a room login is shared by everybody in the room: their reports are shown, and a report from this page goes to
-  // the doctor under the room (the portal's "Who is this for?" chooses one person)
-  const [roomPatientIds, setRoomPatientIds] = useState([]);
   const user = getCurrentUser();
   const doctor = isDoctor();
   const patient = isPatient();
+  // A room login is shared: with one person the report is theirs, otherwise it goes to the doctor under the room
+  // (the portal's "Who is this for?" chooses one person)
+  const [people, setPeople] = useState(roomGuestsNow);
+  const onlyOne = people.length === 1 ? people[0] : null;
+  useEffect(() => {
+    if (!patient) return undefined;
+    let alive = true;
+    setActingPatient(null); // nobody is chosen here
+    loadRoomGuests().then((list) => alive && Array.isArray(list) && setPeople(list)).catch(() => {});
+    return () => { alive = false; };
+  }, [patient]);
   const [alerts, setAlerts] = useState(() => getEmergencyAlerts());
   const [moveError, setMoveError] = useState("");
   const refresh = () => setAlerts(getEmergencyAlerts());
@@ -108,7 +142,6 @@ function Emergency() {
 
   return (
     <section className="emergency-page">
-      <RoomReportsLoader user={user} onIds={setRoomPatientIds} />
       <div className="emergency-page-heading">
         <h2>{doctor ? "Emergency Cases" : "Report an Emergency"}</h2>
       </div>
@@ -118,7 +151,7 @@ function Emergency() {
       {!doctor && (
         <>
           <EmergencyReportForm
-            reporter={{ name: user?.name, role: user?.role, patientId: user?.patientId }}
+            reporter={{ name: user?.name, role: user?.role, patientId: onlyOne?.patientId ?? null, guestRef: onlyOne?.ref }}
             showPhone={patient}
             onSent={refresh}
           />
@@ -134,7 +167,7 @@ function Emergency() {
         </>
       )}
 
-      {patient && <MyEmergencyReports patientId={user?.roomId ? roomPatientIds : user?.patientId} />}
+      {patient && <MyEmergencyReports patientId={people.map((p) => p.patientId).filter((id) => id != null)} />}
 
       {!patient && (
         <section className="emergency-recent-alerts">
@@ -161,6 +194,7 @@ function Emergency() {
                   </div>
 
                   <p className="emergency-alert-detail">Location: {alert.location}</p>
+                  <ReportPosition alert={alert} />
                   {(alert.description || alert.details) && (
                     <p className="emergency-alert-detail">{alert.description || alert.details}</p>
                   )}
@@ -206,20 +240,6 @@ function Emergency() {
       )}
     </section>
   );
-}
-
-/** Room login: the patient ids of everybody in the room who has used the clinic (their reports are listed). */
-function RoomReportsLoader({ user, onIds }) {
-  const roomId = user?.roomId;
-  useEffect(() => {
-    if (!roomId) return undefined;
-    let alive = true;
-    setActingPatient(null); // nobody chosen here: the report is the room's
-    loadRoomGuests().then((guests) => alive && onIds(guests.map((g) => g.patientId).filter((id) => id != null)))
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [roomId, onIds]);
-  return null;
 }
 
 export default Emergency;
