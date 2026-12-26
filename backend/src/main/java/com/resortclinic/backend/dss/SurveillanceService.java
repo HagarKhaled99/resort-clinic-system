@@ -28,11 +28,12 @@ import com.resortclinic.backend.dss.DssEvaluation.DssAlert;
  * says so. The result is only ever "possible cluster – needs investigation", never an outbreak or a cause.
  *
  *  - Episodes, not visits: the same patient and classification within 14 days = one episode (SUR-01).
- *  - Place from guest_stays, the authoritative stay record (SUR-02). One room = one household.
+ *  - Place from patient_stays, the authoritative stay record (SUR-02). One room = one household.
  *  - Household cases are counted in the hotel totals; but cases from ONE household are a household cluster (SUR-08),
  *    not a hotel cluster: SUR-05 needs cases from at least two households (this resolves SUR-05 vs test T29).
- *  - When occupancy is known for both periods, the comparison uses rates per 1,000 guest-nights only, so a fuller hotel
- *    alone does not raise a signal (resolves SUR-05 "or" vs test T31). Without occupancy, counts – marked "not adjusted".
+ *  - Counts are compared, marked "not adjusted for occupancy": the number of hotel guests is hotel data and does not
+ *    reach the clinic (hotel / clinic separation, Dec 2026). A fuller hotel can therefore raise the ratio by itself.
+ *  - The place of a case is the room the patient registered with at the clinic (patient_stays).
  *  - Zero baseline: the ratio cannot be calculated; >= 3 cases with none expected is reported as such.
  *  - Fewer than 4 complete baseline weeks of data: no baseline comparison (SUR-07); SUR-06 and SUR-08 still run.
  *  - A signal is not raised again within 14 days unless the number of cases rose (SUR-09).
@@ -58,7 +59,6 @@ public class SurveillanceService {
     }
 
     public record Row(String classification, String hotel, int currentEpisodes, int households, double baselineWeeklyMean,
-                      Long currentGuestNights, Long baselineGuestNights, Double currentRate, Double baselineRate,
                       Double ratio, String comparison, String note) {
     }
 
@@ -138,28 +138,18 @@ public class SurveillanceService {
             Set<String> households = current.stream().map(Episode::household).collect(Collectors.toCollection(LinkedHashSet::new));
             double mean = baseline.size() / (double) baselineWeeks;
             boolean realHotel = !hotel.equals("Outside hotels") && !hotel.equals("Staff housing");
-            Long gnNow = realHotel ? guestNights(stays, hotel, windowStart, asOf) : null;
-            Long gnBase = realHotel ? guestNights(stays, hotel, baselineStart, baselineEnd) : null;
-            boolean occupancyKnown = gnNow != null && gnBase != null && gnNow > 0 && gnBase > 0;
-            Double rateNow = occupancyKnown ? current.size() * 1000.0 / gnNow : null;
-            // each rate is per 1,000 guest-nights of its own period, so the two compare directly
-            Double rateBase = occupancyKnown ? baseline.size() * 1000.0 / gnBase : null;
             boolean zeroBaseline = baseline.isEmpty();
             Double ratio;
             String comparison;
             if (!enoughHistory) {
                 ratio = null;
                 comparison = "none (insufficient history)";
-            } else if (occupancyKnown) {
-                ratio = zeroBaseline ? null : rateNow / rateBase;
-                comparison = "rate per 1,000 guest-nights";
             } else {
                 ratio = zeroBaseline ? null : current.size() / (mean * windowDays / 7.0);
                 comparison = "count (not adjusted for occupancy)";
             }
             String note = zeroBaseline && enoughHistory ? "No cases in the baseline weeks – ratio cannot be calculated." : "";
-            rows.add(new Row(classification, hotel, current.size(), households.size(), round(mean), gnNow, gnBase,
-                    rateNow == null ? null : round(rateNow), rateBase == null ? null : round(rateBase),
+            rows.add(new Row(classification, hotel, current.size(), households.size(), round(mean),
                     ratio == null ? null : round(ratio), comparison, note));
 
             // SUR-08 household clusters (any place except "outside": one person = one household there)
@@ -261,10 +251,10 @@ public class SurveillanceService {
 
     private Map<Long, List<Stay>> stays(LocalDate from, LocalDate to) {
         return jdbc.query("""
-                SELECT patient_id, hotel, room, arrival_date, planned_departure, checked_out_at FROM guest_stays
-                WHERE arrival_date <= ? AND (checked_out_at IS NULL OR checked_out_at >= ?)""", (rs, n) -> {
-            LocalDate end = rs.getTimestamp("checked_out_at") != null ? rs.getTimestamp("checked_out_at").toLocalDateTime().toLocalDate()
-                    : rs.getDate("planned_departure").toLocalDate();
+                SELECT patient_id, hotel, room, arrival_date, planned_departure, ended_at FROM patient_stays
+                WHERE arrival_date <= ? AND (ended_at IS NULL OR ended_at >= ?)""", (rs, n) -> {
+            LocalDate end = rs.getTimestamp("ended_at") != null ? rs.getTimestamp("ended_at").toLocalDateTime().toLocalDate()
+                    : rs.getDate("planned_departure") != null ? rs.getDate("planned_departure").toLocalDate() : LocalDate.now();
             return new Stay(rs.getLong("patient_id"), rs.getString("hotel"), rs.getString("room"),
                     rs.getDate("arrival_date").toLocalDate(), end);
         }, to, from.atStartOfDay()).stream().collect(Collectors.groupingBy(Stay::patientId));
@@ -298,20 +288,6 @@ public class SurveillanceService {
             out.add(new Episode(v.patientId(), v.at(), v.classification(), hotel, household));
         }
         return out;
-    }
-
-    /** Guest-nights of a hotel between two days (both included): every night a guest of the hotel was in a room. */
-    static long guestNights(Map<Long, List<Stay>> stays, String hotel, LocalDate from, LocalDate to) {
-        long nights = 0;
-        for (List<Stay> list : stays.values()) {
-            for (Stay s : list) {
-                if (!hotel.equals(s.hotel())) continue;
-                LocalDate start = s.from().isAfter(from) ? s.from() : from;
-                LocalDate endExclusive = s.to().isBefore(to.plusDays(1)) ? s.to() : to.plusDays(1);
-                if (endExclusive.isAfter(start)) nights += ChronoUnit.DAYS.between(start, endExclusive);
-            }
-        }
-        return nights;
     }
 
     private static boolean between(LocalDate d, LocalDate from, LocalDate to) {

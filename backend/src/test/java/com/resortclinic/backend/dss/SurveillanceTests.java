@@ -55,8 +55,8 @@ class SurveillanceTests {
             return ps;
         }, key);
         long id = key.getKey().longValue();
-        jdbc.update("INSERT INTO guest_stays (patient_id, room, hotel, arrival_date, planned_departure) VALUES (?, ?, ?, ?, ?)",
-                id, room, HOTEL, from, to);
+        jdbc.update("INSERT INTO patient_stays (guest_ref, patient_id, room, hotel, arrival_date, planned_departure) VALUES (?, ?, ?, ?, ?, ?)",
+                java.util.UUID.randomUUID().toString(), id, room, HOTEL, from, to);
         return id;
     }
 
@@ -165,10 +165,11 @@ class SurveillanceTests {
         assertThat(episodes.get(0).hotel()).isEqualTo("Outside hotels");
     }
 
+    /** The hotel's occupancy does not reach the clinic (Dec 2026): the comparison says that it is not adjusted for it. */
     @Test
-    void guestNightsCountEveryNightInTheHotel() {
-        var stays = Map.of(1L, List.of(new SurveillanceService.Stay(1L, HOTEL, "CB-1", TODAY.minusDays(3), TODAY.plusDays(2))),
-                2L, List.of(new SurveillanceService.Stay(2L, "Other Hotel", "OH-1", TODAY.minusDays(3), TODAY.plusDays(2))));
-        assertThat(SurveillanceService.guestNights(stays, HOTEL, TODAY.minusDays(6), TODAY)).isEqualTo(4);
+    void theComparisonSaysThatOccupancyIsNotKnown() {
+        gastroInRooms("CB-101", "CB-102", "CB-103");
+        assertThat(surveillance.evaluate(TODAY).rows()).isNotEmpty()
+                .allMatch(row -> row.comparison().equals("count (not adjusted for occupancy)"));
     }
 }

@@ -88,10 +88,27 @@ public class DssAlertLog {
                     INSERT INTO dss_alert_log (patient_id, encounter_id, rule_code, rule_version, rule_status, severity,
                                                subject, score, message, user_id, acknowledged, override_reason)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    patientId, encounterId, a.ruleCode(), a.ruleVersion(), a.pendingApproval() ? "PENDING" : "APPROVED",
-                    a.severity(), a.subject(), a.score(), truncate(a.message(), 1000), userId, acknowledged,
+                    patientId, encounterId, a.ruleCode(), a.ruleVersion(), a.pendingApproval() ? "PENDING" : MedicationSafetyService.ALLERGY.equals(a.ruleCode()) ? "BUILT-IN" : "APPROVED",
+                    a.severity(), truncate(a.subject(), 100), a.score(), truncate(a.message(), 1000), userId, acknowledged,
                     reason == null || reason.isBlank() ? null : truncate(reason.trim(), 500));
         }
+    }
+
+    public record Acknowledged(String ruleCode, String subject, String message, String reason) {
+    }
+
+    /** What the doctor already acknowledged for a saved visit – not asked again while the finding is the same. */
+    @Transactional(readOnly = true)
+    public List<Acknowledged> acknowledgedFor(Long encounterId) {
+        return jdbc.query("SELECT rule_code, subject, message, override_reason FROM dss_alert_log WHERE encounter_id = ? AND acknowledged = TRUE ORDER BY id",
+                (rs, n) -> new Acknowledged(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)), encounterId);
+    }
+
+    /** The finding (same rule, same medicine, same text) was acknowledged for this visit before. */
+    public static boolean isAcknowledged(List<Acknowledged> before, DssAlert a) {
+        return before.stream().anyMatch(b -> b.ruleCode().equals(a.ruleCode())
+                && java.util.Objects.equals(b.subject(), truncate(a.subject(), 100)) && b.message().equals(truncate(a.message(), 1000))
+                && (!"CRITICAL".equals(a.severity()) || b.reason() != null));
     }
 
     public record LogEntry(Long id, Long encounterId, String ruleCode, int ruleVersion, String ruleStatus, String severity,
