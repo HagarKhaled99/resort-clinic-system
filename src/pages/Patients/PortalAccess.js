@@ -1,57 +1,104 @@
-import { useEffect, useState } from "react";
-import { listRoomAccounts } from "../../utils/auth";
+import { useCallback, useEffect, useState } from "react";
+import { findRoomGuests, linkRoomGuest, newPinCode, portalAccess } from "../../utils/roomGuests";
 
 /**
- * Portal access on the patient record (owner: Menna, uses Hagar's room accounts) – READ ONLY.
- * The HOTEL opens the room login when the guest checks in and closes it at check-out; resort employees get a
- * phone-number account from the hotel too. The clinic only sees it here; forgotten passwords are reset by the hotel.
+ * Can this patient open the portal? (owner: Menna) The hotel (or, for employees, the resort) opens the LOGIN; what it shows
+ * belongs to the clinic: the staff connect the record with the person in the room and hand out the one-time PIN code –
+ * both only after seeing the passport / ID. A record is never connected by name and room alone.
  */
 function PortalAccess({ patient }) {
-  const [rooms, setRooms] = useState(null);
+  const [access, setAccess] = useState(undefined); // undefined = loading, null = not available
+  const [room, setRoom] = useState("");
+  const [found, setFound] = useState(null);
+  const [message, setMessage] = useState({ text: "", error: false });
+  const [code, setCode] = useState("");
+  const reload = useCallback(() => portalAccess(patient.id).then(setAccess), [patient.id]);
 
   useEffect(() => {
     let active = true;
-    listRoomAccounts().then((list) => active && setRooms(list));
-    return () => {
-      active = false;
-    };
+    setRoom(""); setFound(null); setMessage({ text: "", error: false }); setCode("");
+    portalAccess(patient.id).then((a) => active && setAccess(a));
+    return () => { active = false; };
   }, [patient.id]);
 
   if (patient.patientType === "Non-guest") {
     return (
       <section className="pt-access">
         <h4 className="pt-sub">Portal access (staying nearby)</h4>
-        <p className="pt-access-note">No hotel room account: the clinic reaches this patient by phone
+        <p className="pt-access-note">No portal login: the clinic reaches this patient by phone
           {patient.phone ? <> (<code>{patient.phone}</code>)</> : null}.</p>
       </section>
     );
   }
-  if (patient.patientType === "Staff") {
-    return (
-      <section className="pt-access">
-        <h4 className="pt-sub">Portal access (resort employee)</h4>
-        <p className="pt-access-note">The hotel registers employees: they sign in with their phone number
-          {patient.phone ? <> (<code>{patient.phone.replace(/\s+/g, "")}</code>)</> : null}.</p>
-      </section>
-    );
-  }
 
-  const myRoom = rooms?.find((r) => r.occupied && (r.patientIds || []).map(String).includes(String(patient.id)));
+  const look = async (e) => {
+    e.preventDefault();
+    setMessage({ text: "", error: false });
+    setFound(await findRoomGuests(room));
+  };
+  const connect = async (guest) => {
+    if (!window.confirm(`Connect the record of ${patient.name} with ${guest.name} in room ${guest.room}? Check the passport / ID first.`)) return;
+    try {
+      await linkRoomGuest(patient.id, guest.ref);
+      setFound(null);
+      setMessage({ text: "Connected. Give the patient a PIN code so that only they can open their information.", error: false });
+      reload();
+    } catch (error) {
+      setMessage({ text: error.message, error: true });
+    }
+  };
+  const giveCode = async () => {
+    if (!window.confirm(`Check the passport / ID of ${patient.name} first. Give a new one-time PIN code? An old PIN stops working.`)) return;
+    const result = await newPinCode(patient.id);
+    setCode(result.ok ? result.code : "");
+    setMessage(result.ok ? { text: "", error: false } : { text: result.message, error: true });
+    if (result.ok) reload();
+  };
+
   return (
-    <section className="pt-access">
-      <h4 className="pt-sub">Portal access (hotel room)</h4>
-      {rooms === null ? null : myRoom ? (
+    <section className="pt-access" aria-label="Portal access">
+      <h4 className="pt-sub">Portal access</h4>
+      {access === null && <p className="pt-access-note">The portal access could not be loaded.</p>}
+      {access?.active && (
         <p className="pt-access-note">
-          Room login <strong>{myRoom.roomId}</strong> until {myRoom.checkOutDate} – opened by the hotel at check-in
-          {myRoom.guestCount > 1 ? ` and shared by the ${myRoom.guestCount} guests in the room` : ''}.
-          Follow-ups planned for this patient show there.
-        </p>
-      ) : (
-        <p className="pt-access-note">
-          No room login. The hotel opens it when the guest checks in – a guest with the same name and date of birth is
-          linked to this record automatically.
+          Connected{access.room ? <> with room login <strong>{access.room}</strong></> : null}.{" "}
+          {access.guardianPatientId ? "A child: the parent or guardian opens this record with their own PIN."
+            : access.pinSet ? "The patient has a PIN." : "No PIN yet."}
         </p>
       )}
+      {access && !access.active && (patient.patientType === "Staff"
+        ? <p className="pt-access-note">Not connected. Employees register themselves in the portal with their phone login.</p>
+        : (
+          <>
+            <p className="pt-access-note">Not connected with a room login. A hotel guest: enter the room and choose the person who is in front of you.</p>
+            <form className="pt-access-form" onSubmit={look}>
+              <input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="SR-214" aria-label="Room to connect" />
+              <button type="submit" className="btn btn-outline btn-sm" disabled={!room.trim()}>Find</button>
+            </form>
+            {found && !found.ok && <p className="pt-access-note" role="alert">{found.message}</p>}
+            {found?.ok && (
+              <ul className="pt-access-found" aria-label={`People in room ${found.roomId}`}>
+                {found.guests.map((g) => (
+                  <li key={g.ref}>
+                    {g.name}{" "}
+                    {g.patientId == null
+                      ? <button type="button" className="btn btn-outline btn-sm" onClick={() => connect(g)} aria-label={`Connect with ${g.name}`}>Connect</button>
+                      : <span className="badge badge-muted">has a record</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ))}
+      {access?.active && !access.guardianPatientId && (
+        <button type="button" className="btn btn-outline btn-sm" onClick={giveCode}>New PIN code</button>
+      )}
+      {code && (
+        <p className="pt-access-note" role="status">
+          One-time code: <code>{code}</code> – valid for 24 hours, shown only now. In the portal: "Got a code from the clinic? Set a new PIN".
+        </p>
+      )}
+      {message.text && <p className="pt-access-note" role={message.error ? "alert" : "status"}>{message.text}</p>}
     </section>
   );
 }

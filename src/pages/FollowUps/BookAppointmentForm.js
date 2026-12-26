@@ -47,11 +47,10 @@ const REFRESH_MS = 30000; // another patient may book meanwhile
  * "Requested" and the nurse confirms or declines it on the Follow-Ups page.
  *
  * Props: patientId (required), onBooked(followUp),
- *        resolvePatientId – optional async () => patientId: a room guest becomes a clinic patient only when sending,
  *        rebook   a MISSED follow-up to book again (same reason, no reason field),
  *        text / locale   the patient's language (portal); English by default.
  */
-export default function BookAppointmentForm({ patientId, resolvePatientId, onBooked, rebook = null, text, locale = 'en-GB' }) {
+export default function BookAppointmentForm({ patientId, onBooked, rebook = null, text, locale = 'en-GB' }) {
   const t = { ...ENGLISH, ...text };
   const weekdayShort = (iso) => dateOf(iso).toLocaleDateString(locale, { weekday: 'short' });
   const weekdayLong = (iso) => dateOf(iso).toLocaleDateString(locale, { weekday: 'long' });
@@ -116,23 +115,14 @@ export default function BookAppointmentForm({ patientId, resolvePatientId, onBoo
       setMessage({ text: t.reasonMissing, kind: 'error' });
       return;
     }
-    let forPatient = patientId;
-    if (resolvePatientId) {
-      try {
-        forPatient = await resolvePatientId(); // the guest starts using the clinic now
-      } catch (error) {
-        setMessage({ text: error.message, kind: 'error' });
-        return;
-      }
-    }
     if (!backend) {
       finish(rebook ? rebookMissed(rebook.id, { date, time })
-        : requestAppointment({ patientId: forPatient, date, time, reason }));
+        : requestAppointment({ patientId, date, time, reason }));
       return;
     }
     // backend on: wait for the database – it says whether the time is still free
     setSending(true);
-    (rebook ? sendRebook(rebook.id, { date, time }) : sendAppointmentRequest({ patientId: forPatient, date, time, reason }))
+    (rebook ? sendRebook(rebook.id, { date, time }) : sendAppointmentRequest({ patientId, date, time, reason }))
       .then((result) => {
         setSending(false);
         finish(result);

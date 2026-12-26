@@ -1,7 +1,8 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import PatientIntakeForm from './PatientIntakeForm';
 import { validateAnswers, recordUpdate, suggestedClassification } from './intakeRules';
-import { getPatient, getPatients } from '../../utils/patientStore';
+import { getPatient, getPatients, savePatient } from '../../utils/patientStore';
+import { localISO } from '../../utils/dates';
 
 beforeEach(() => localStorage.clear());
 
@@ -117,14 +118,15 @@ describe('opened from Patient Records', () => {
   });
 });
 
-test('guests checked in by the hotel come first, and entering answers shows their details from the record', async () => {
-  const anna = getPatient(1); // checked in to SR-214 (demo stays)
+test('patients who are still here come first, and entering answers shows their details from the record', async () => {
+  savePatient({ ...getPatient(1), departureDate: localISO() }); // the day she told the clinic
+  const anna = getPatient(1);
   window.history.replaceState(null, '', `/patient-intake?patient=${anna.id}&mode=entry`);
   render(<PatientIntakeForm />);
   const select = screen.getByLabelText('Patient');
-  const group = await within(select).findByRole('group', { name: 'In the hotel now' });
+  const group = await within(select).findByRole('group', { name: 'Still here' });
   expect(within(group).getByRole('option', { name: /Anna Müller – Sunrise Resort, Room 214/ })).toBeInTheDocument();
   const details = screen.getByRole('region', { name: 'Patient details' });
   expect(within(details).getByText(anna.name)).toBeInTheDocument();
-  expect(details).toHaveTextContent(/From the patient record \(hotel check-in\)/);
+  expect(details).toHaveTextContent(/From the patient record/);
 });

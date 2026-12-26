@@ -82,22 +82,44 @@ test('the record shows the visit history from the encounter store', () => {
   expect(screen.getByText('Otitis externa')).toBeInTheDocument();
 });
 
-test('the record shows the room login read-only – the hotel opens and closes it, not the clinic', async () => {
+test('the record shows whether it is connected with a login; the clinic neither checks in nor sees stay dates', async () => {
   renderPage();
   fireEvent.click(screen.getByRole('button', { name: /Anna Müller/ }));
-  expect(await screen.findByText(/Room login/)).toHaveTextContent(/SR-214 until .* opened by the hotel at check-in/);
+  const access = await screen.findByRole('region', { name: 'Portal access' });
+  await waitFor(() => expect(access).toHaveTextContent('Connected with room login SR-214'));
   expect(screen.queryByRole('button', { name: /check in|check out/i })).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole('button', { name: /Ivan Petrov/ }));
-  expect(await screen.findByText(/No room login/)).toHaveTextContent(/same name and date of birth is\s+linked/);
 });
 
-test('a resort employee: the hotel registers the phone account, the clinic cannot create one', async () => {
-  savePatient({ id: 3, name: 'Sara Hassan', patientType: 'Staff', phone: '+20 1001234567', nationality: 'Egyptian', room: '305' });
-  renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /Sara Hassan/ }));
-  expect(screen.getByText(/The hotel registers employees/)).toHaveTextContent('+201001234567');
-  expect(screen.queryByRole('button', { name: /create portal account/i })).not.toBeInTheDocument();
+test('a returning patient is connected with their room only by the staff, after the passport check', async () => {
+  window.confirm = jest.fn(() => true);
+  savePatient({ id: 50, name: 'Markus Müller', patientType: 'Guest', phone: '+49 15122334455', nationality: 'German', dateOfBirth: '1984-01-01' });
+  renderPage('/patients?patient=50');
+  const access = await screen.findByRole('region', { name: 'Portal access' });
+  expect(await within(access).findByText(/Not connected with a room login/)).toBeInTheDocument(); // same name + room: still not joined
+  fireEvent.change(within(access).getByLabelText('Room to connect'), { target: { value: 'SR-214' } });
+  fireEvent.click(within(access).getByRole('button', { name: 'Find' }));
+  fireEvent.click(await within(access).findByRole('button', { name: 'Connect with Markus Müller' }));
+  expect(await within(access).findByText(/Connected\. Give the patient a PIN code/)).toBeInTheDocument();
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/passport/));
+});
+
+test('a walk-in: name and room are filled in, the patient gives the rest, then the record is connected', async () => {
+  const { container } = renderPage();
+  fireEvent.change(screen.getByLabelText('Room of the walk-in'), { target: { value: 'SR-214' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Find guests' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Register Markus Müller' }));
+  const field = (name) => container.querySelector(`[name="${name}"]`);
+  expect(field('name')).toHaveValue('Markus Müller');
+  expect(field('placeOfStay')).toHaveValue('Sunrise Resort');
+  expect(field('room')).toHaveValue('214');
+  expect(field('dateOfBirth')).toHaveValue(''); // the hotel does not give it
+  expect(screen.getByLabelText('Telephone - number')).toHaveValue('');
+
+  openNewPatientForm(container, { name: 'Markus Müller', dob: '1984-01-01', phone: '1001234567' });
+  fireEvent.click(screen.getByRole('button', { name: 'Save patient' }));
+  await waitFor(() => expect(getPatients().some((p) => p.name === 'Markus Müller')).toBe(true));
+  const saved = getPatients().find((p) => p.name === 'Markus Müller');
+  await waitFor(() => expect(JSON.parse(localStorage.getItem('clinicPatientStays'))).toContainEqual(expect.objectContaining({ patientId: saved.id })));
 });
 
 test('saving a new patient goes straight to the intake form of that patient', async () => {
@@ -161,24 +183,20 @@ test('a non-guest needs a stay place name or an address, but no room', () => {
   expect(missingPatientFields({ ...base, gender: '' })).toContain('Gender');
 });
 
-test('the hotel owns the stay: checked-in guests are filtered and their stay dates cannot be edited here', async () => {
-  const { container } = renderPage('/patients?patient=1'); // Anna Müller is checked in to SR-214 (demo stays)
+test('still here / left comes from the departure day the patient told the clinic, and the clinic edits its own record', async () => {
+  savePatient({ ...getPatients().find((p) => p.id === 1), departureDate: localISO() });
+  savePatient({ ...getPatients().find((p) => p.id === 2), departureDate: '2020-01-01' });
+  const { container } = renderPage('/patients?patient=1');
   const list = container.querySelector('.pt-list');
-  fireEvent.click(screen.getByRole('button', { name: 'In the hotel' }));
-  expect(await within(list).findByText('Anna Müller')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Checked out' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Still here' }));
+  expect(within(list).getByText('Anna Müller')).toBeInTheDocument();
+  expect(within(list).queryByText('Ivan Petrov')).not.toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Left' })[0]);
+  expect(within(list).getByText('Ivan Petrov')).toBeInTheDocument();
   expect(within(list).queryByText('Anna Müller')).not.toBeInTheDocument();
+
   fireEvent.click(screen.getByRole('button', { name: 'All' }));
-
-  // her stays (this one and last year's, checked out) are shown on the record
-  const stays = screen.getByRole('region', { name: 'Hotel stays' });
-  expect(within(stays).getByText('In the hotel now')).toBeInTheDocument();
-  expect(within(stays).getByText(/Checked out .* left early/)).toBeInTheDocument();
-
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-  expect(screen.getByRole('note')).toHaveTextContent(/come from the reception/);
-  expect(container.querySelector('input[name="departureDate"]')).toHaveAttribute('readonly');
-  expect(container.querySelector('input[name="room"]')).toHaveAttribute('readonly');
-  expect(container.querySelector('select[name="patientType"]')).toBeDisabled();
-  expect(container.querySelector('input[name="name"]')).not.toHaveAttribute('readonly'); // the clinic still edits the rest
+  expect(container.querySelector('input[name="departureDate"]')).not.toHaveAttribute('readonly');
+  expect(container.querySelector('input[name="email"]')).toBeInTheDocument();
 });
