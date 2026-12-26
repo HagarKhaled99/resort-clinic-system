@@ -33,7 +33,18 @@ public record PatientRequest(
         @Pattern(regexp = "^[A-Za-z0-9 -]{5,20}$", message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
         @Size(max = 200) String noPassportReason,
         @Pattern(regexp = "(?i)UNKNOWN|NO_KNOWN_ALLERGIES|DOCUMENTED",
-                message = "Allergy status must be UNKNOWN, NO_KNOWN_ALLERGIES or DOCUMENTED") String allergyStatus) {
+                message = "Allergy status must be UNKNOWN, NO_KNOWN_ALLERGIES or DOCUMENTED") String allergyStatus,
+        @jakarta.validation.constraints.Email(message = "Please check the e-mail address") @Size(max = 120) String email,
+        Long guardianPatientId) {
+
+    /** Without e-mail and guardian (V38). */
+    public PatientRequest(String fullName, LocalDate dateOfBirth, String sex, String nationality, String phone, String address,
+                          String patientType, String placeOfStay, String room, String allergies, String chronicDiseases,
+                          String currentMedicines, String language, LocalDate arrivalDate, LocalDate departureDate,
+                          String passportNumber, String noPassportReason, String allergyStatus) {
+        this(fullName, dateOfBirth, sex, nationality, phone, address, patientType, placeOfStay, room, allergies, chronicDiseases,
+                currentMedicines, language, arrivalDate, departureDate, passportNumber, noPassportReason, allergyStatus, null, null);
+    }
 
     /** Without an allergy status (derived from the allergies text). */
     public PatientRequest(String fullName, LocalDate dateOfBirth, String sex, String nationality, String phone, String address,

@@ -20,8 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
  *    phone + date of birth.
  *  - Nothing is ever merged on name + date of birth alone. A nurse or the doctor decides: at registration the clinic is
  *    shown the candidates first (409) and either opens the existing record or confirms "a different person"; records made
- *    by the room portal or the hotel's employee registration are listed for review (patient_identity_reviews).
- *  - "Same person" (staff decision) moves visits, appointments, intake forms, stays, emergency reports and the DSS log to
+ *    by the room portal are listed for review (patient_identity_reviews).
+ *  - "Same person" (staff decision) moves visits, appointments, intake forms, room links, emergency reports and the DSS log to
  *    the kept (older) record and marks the newer one merged_into_id – it stays in the database, hidden from lists.
  */
 @Service
@@ -130,17 +130,17 @@ public class PatientIdentityService {
         if (from.getMergedIntoId() != null || into.getMergedIntoId() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "One of the records was already merged.");
         }
-        Integer accounts = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE patient_id IN (?, ?)", Integer.class, newer, kept);
-        if (accounts != null && accounts > 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Both records have a portal account – ask the hotel to deactivate one first.");
-        }
-        for (String table : List.of("encounters", "follow_ups", "intake_forms", "guest_stays", "dss_alert_log", "users")) {
+        for (String table : List.of("encounters", "follow_ups", "intake_forms", "patient_stays", "dss_alert_log", "nurse_vital_signs")) {
             jdbc.update("UPDATE " + table + " SET patient_id = ? WHERE patient_id = ?", kept, newer);
         }
         jdbc.update("UPDATE emergency_alerts SET reporter_patient_id = ? WHERE reporter_patient_id = ?", kept, newer);
+        jdbc.update("UPDATE patients SET guardian_patient_id = ? WHERE guardian_patient_id = ?", kept, newer);
+        // the PIN typed for the new record must not open the older history: the clinic gives a new code
+        into.setPortalPinHash(null);
+        if (into.getEmail() == null) into.setEmailFrom(from);
         from.mergeInto(kept);
         patients.save(from);
+        patients.save(into);
     }
 
     private Candidate summary(Long id, String basis) {

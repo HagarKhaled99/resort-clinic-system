@@ -80,25 +80,32 @@ class PatientIdentityTests {
         String body = mockMvc.perform(post("/api/hotel/employees").header("Authorization", tokens.hotel())
                         .contentType(MediaType.APPLICATION_JSON).content(employee("+20 1112223334")))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        Number patientId = JsonPath.read(body, "$.patientId");
+        Number employeeId = JsonPath.read(body, "$.employeeId");
         String password = JsonPath.read(body, "$.temporaryPassword");
         String token = "Bearer " + JsonPath.read(login("+201112223334", password).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.token");
 
-        mockMvc.perform(post("/api/hotel/employees/" + patientId + "/deactivate").header("Authorization", tokens.nurse())
+        // the employee registers at the clinic themselves; the hotel does not know the clinic record
+        String guests = mockMvc.perform(get("/api/room/guests").header("Authorization", token)).andReturn().getResponse().getContentAsString();
+        long patientId = JsonPath.<Number>read(mockMvc.perform(post("/api/room/guests/" + JsonPath.read(guests, "$[0].ref") + "/register")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dateOfBirth\":\"1988-01-01\",\"sex\":\"MALE\",\"nationality\":\"Egyptian\",\"phone\":\"+20 1112223334\",\"passportNumber\":\"EG8801234\",\"pin\":\"1590\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.patientId").longValue();
+
+        mockMvc.perform(post("/api/hotel/employees/" + employeeId + "/deactivate").header("Authorization", tokens.nurse())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Left the resort\"}")).andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/hotel/employees/" + patientId + "/deactivate").header("Authorization", tokens.hotel())
+        mockMvc.perform(post("/api/hotel/employees/" + employeeId + "/deactivate").header("Authorization", tokens.hotel())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Left the resort\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
         login("+201112223334", password).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/patients/me").header("Authorization", token)).andExpect(status().isUnauthorized()); // old token
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients WHERE id = ?", Long.class, patientId.longValue())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM patients WHERE id = ?", Long.class, patientId)).isEqualTo(1);
         mockMvc.perform(get("/api/patients/" + patientId).header("Authorization", tokens.nurse()))
                 .andExpect(jsonPath("$.fullName").value("Omar Said"));
 
-        mockMvc.perform(post("/api/hotel/employees/" + patientId + "/reactivate").header("Authorization", tokens.hotel()))
+        mockMvc.perform(post("/api/hotel/employees/" + employeeId + "/reactivate").header("Authorization", tokens.hotel()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
         login("+201112223334", password).andExpect(status().isOk());
         assertThat(LocalDate.now()).isNotNull();
