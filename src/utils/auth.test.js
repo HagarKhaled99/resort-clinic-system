@@ -1,8 +1,9 @@
 import { localISO } from './dates';
 import {
-  login, logout, getCurrentUser, isPatient, homePathFor, listRoomAccounts,
+  login, logout, getCurrentUser, isPatient, homePathFor,
 } from './auth';
 import { getToken } from './api';
+import { hotelRooms } from './hotel';
 
 const ORIGINAL_ENV = process.env.REACT_APP_API_URL;
 
@@ -60,14 +61,13 @@ describe('demo mode (no backend)', () => {
   });
 
   test('a room whose departure day has passed is checked out automatically', async () => {
-    await listRoomAccounts(); // saves the demo rooms in this browser
+    await login('SR-214', '1234', 'patient'); // saves the demo rooms in this browser
     const rooms = JSON.parse(localStorage.getItem('resortClinicRoomAccounts.v2'));
     rooms.find((r) => r.roomId === 'SR-214').checkOutDate = localISO(new Date(Date.now() - 86400000)); // ended yesterday
     localStorage.setItem('resortClinicRoomAccounts.v2', JSON.stringify(rooms));
 
     expect((await login('SR-214', '1234', 'patient')).ok).toBe(false);
-    expect((await listRoomAccounts()).find((r) => r.roomId === 'SR-214'))
-      .toEqual(expect.objectContaining({ occupied: false, patientIds: [], guestCount: 0 }));
+    expect((await hotelRooms()).find((r) => r.roomId === 'SR-214')).toEqual(expect.objectContaining({ occupied: false, guestCount: 0 }));
   });
 });
 

@@ -88,6 +88,21 @@ export async function apiFetch(path, { method = 'GET', body, auth = true } = {})
   return data;
 }
 
+/** A document from the backend, with the same login headers: as = "text" (HTML) or "blob" (PDF). */
+export async function fetchFile(path, as) {
+  const headers = { Authorization: `Bearer ${getToken()}` };
+  if (actingPatientId) headers['X-Patient-Id'] = actingPatientId;
+  if (identityToken) headers['X-Identity-Token'] = identityToken;
+  let response;
+  try {
+    response = await fetch(`${getApiUrl()}${path}`, { headers });
+  } catch {
+    throw new ApiError('Cannot reach the server. Is the backend running?', 0);
+  }
+  if (!response.ok) throw new ApiError(parseJson(await response.text())?.message || `Request failed (${response.status}).`, response.status);
+  return response[as]();
+}
+
 // ---------- Shared by the stores that load their data from the database ----------
 export const DATA_CHANGED = 'clinic-data-changed';
 export const SYNC_ERROR = 'clinic-sync-error';

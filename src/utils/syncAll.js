@@ -10,6 +10,7 @@ import { syncEncounters } from './encounterStore';
 import { syncMedications } from './medicationStore';
 import { syncFollowUps } from './followUpStore';
 import { syncEmergencies } from './emergencyStorage';
+import { syncOptions } from './clinicalOptions';
 
 export const SYNC_EVERY_MS = 10000;
 
@@ -18,7 +19,7 @@ export async function syncAll(role) {
   if (!isBackendEnabled() || !['doctor', 'nurse', 'patient'].includes(role)) return false; // not for the hotel account
   const jobs = role === 'patient'
     ? [syncPatients('patient'), syncFollowUps('patient'), syncEmergencies('patient')]
-    : [syncPatients(role), syncEncounters(), syncMedications(), syncFollowUps('staff'), syncEmergencies(role)];
+    : [syncPatients(role), syncEncounters(), syncMedications(), syncFollowUps('staff'), syncEmergencies(role), ...(role === 'doctor' ? [syncOptions()] : [])];
   const results = await Promise.allSettled(jobs);
   const failed = results.find((r) => r.status === 'rejected');
   if (failed) notifySyncError(failed.reason);

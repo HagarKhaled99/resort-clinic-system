@@ -1,158 +1,166 @@
 // =============================================================
-//  roomGuests – the people in a hotel room (owner: Hagar; same rules as RoomGuestService, Flyway V20).
+//  roomGuests – the people behind a portal login, and how they become clinic patients (owner: Hagar; V38 + backend/portal).
 //
-//  One room login is shared by everybody in the room (a mother with her children, two parents and a child…).
-//  The hotel registers all of them at check-in, but the CLINIC does not see them: a hotel guest becomes a clinic
-//  patient only when they use the clinic –
-//    - in the room portal: booking an appointment, sending the intake form, reporting an emergency (startClinicFor)
-//    - at the clinic: the nurse looks up the room of a walk-in and registers that person (registerRoomGuest)
-//  A guest the clinic already knew (same name + date of birth) keeps their record and history.
+//  The hotel only tells the clinic the NAME and the ROOM of a guest. Everything else (date of birth, phone, passport …) the
+//  patient tells the clinic when they register for care – in the portal, or with the nurse. Registering always makes a NEW
+//  record: name + room never open or join an existing one; the staff compare look-alikes themselves.
+//  The PIN belongs to the clinic: the hotel can open a room login, but never a medical record.
 //
-//  Guest: { stayId, name, dateOfBirth, gender, nationality, language, child, guardianStayId, guardianName, mainGuest,
-//           patientId (null = not a clinic patient yet), room, hotel, arrivalDate, departureDate }
+//  Person: { ref, name, room, hotel, patientId (null = not registered), registered, child, guardianPatientId, pinSet }
+//  Demo mode (no server): the same rules in this browser, without the PIN (the data never leaves this browser).
 // =============================================================
-import { apiFetch, isBackendEnabled, notifyDataChanged, setActingPatient, setIdentityToken } from './api';
+import { apiFetch, isBackendEnabled, notifyDataChanged, setIdentityToken } from './api';
 import { getCurrentUser, normalRoom } from './auth';
-import { getPatients, rememberPatientFromApi, savePatient } from './patientStore';
-import { guestsInRoom, isChildOn, linkStayPatient } from './stayStore';
+import { ageFromDob } from './age';
+import { localISOInDays } from './dates';
+import { getPatient, savePatient } from './patientStore';
+import { isPresent, peopleInRoom, peopleOfMyLogin } from './guestDirectory';
 
-const sameName = (a, b) => String(a).trim().replace(/\s+/g, ' ').toLowerCase() === String(b).trim().replace(/\s+/g, ' ').toLowerCase();
+const LINKS_KEY = 'clinicPatientStays'; // the clinic's own note: which patient is behind which reference (patient_stays)
+const HOTEL_OF = { SR: 'Sunrise Resort', CB: 'Coral Bay Hotel', DR: 'Desert Rose Hotel' }; // resort places, public knowledge
 
-export const guestFromApi = (d) => ({
-  stayId: d.stayId, name: d.name, dateOfBirth: d.dateOfBirth, gender: d.sex === 'MALE' ? 'Male' : 'Female',
-  nationality: d.nationality, language: d.language || '', child: Boolean(d.child), guardianStayId: d.guardianStayId ?? null,
-  guardianName: d.guardianName || null, mainGuest: Boolean(d.mainGuest), patientId: d.patientId ?? null,
-  room: d.room, hotel: d.hotel, arrivalDate: d.arrivalDate, departureDate: d.departureDate, passport: d.passportNumber || '',
-  noPassportReason: d.noPassportReason || '',
-});
+const demoLinks = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LINKS_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {
+    // fall back to the demo link
+  }
+  return [{ ref: 'STAY-2', patientId: 1, room: 'SR-214', since: localISOInDays(-4) }]; // Anna Müller registered on arrival
+};
+const saveLinks = (links) => localStorage.setItem(LINKS_KEY, JSON.stringify(links));
 
-/** Demo mode: a stay as the backend's RoomGuestDto. */
-function guestFromStay(stay, inRoom) {
-  const guardian = inRoom.find((s) => s.id === stay.guardianStayId);
+/** Demo mode: the clinic's own list of patients with a room login (for the clinic's room statistics). */
+export const clinicStays = () => demoLinks();
+
+const withRecord = ({ ref, name, room }) => {
+  const patient = getPatient(demoLinks().find((l) => l.ref === ref)?.patientId);
   return {
-    stayId: stay.id, name: stay.guestName, dateOfBirth: stay.dateOfBirth, gender: stay.gender, nationality: stay.nationality,
-    language: stay.language || '', child: isChildOn(stay.dateOfBirth, stay.arrivalDate), guardianStayId: stay.guardianStayId ?? null,
-    guardianName: guardian?.guestName || null, mainGuest: Boolean(stay.mainGuest), patientId: stay.patientId ?? null,
-    room: stay.room, hotel: stay.hotel, arrivalDate: stay.arrivalDate, departureDate: stay.plannedDeparture,
-    passport: stay.passport || '', noPassportReason: stay.noPassportReason || '',
+    ref, name, room, hotel: HOTEL_OF[String(room).split('-')[0]] || '', patientId: patient?.id ?? null, registered: Boolean(patient),
+    child: Boolean(patient?.dateOfBirth) && ageFromDob(patient.dateOfBirth) < 18, guardianPatientId: patient?.guardianPatientId ?? null, pinSet: false,
   };
-}
-
-const demoGuests = (roomId) => {
-  const inRoom = guestsInRoom(roomId);
-  return inRoom.map((s) => guestFromStay(s, inRoom));
 };
 
-/** Demo mode: the patient record from the hotel's details – or the one the clinic already had. Returns the patient id. */
-function demoUseClinic(roomId, guest) {
-  const inRoom = guestsInRoom(roomId);
-  const stay = inRoom.find((s) => String(s.id) === String(guest.stayId));
-  if (!stay) throw new Error(`This person is not checked in to room ${normalRoom(roomId)}.`);
-  if (stay.patientId != null) return stay.patientId;
-  // a child (or a companion without a phone) is reached through the guardian, else the main guest
-  const phone = stay.phone || inRoom.find((s) => s.id === stay.guardianStayId)?.phone || inRoom.find((s) => s.mainGuest)?.phone || '';
-  const known = getPatients().find((p) => p.patientType === 'Guest' && stay.passport && p.passport === stay.passport)
-    || getPatients().find((p) => p.patientType === 'Guest' && p.dateOfBirth === stay.dateOfBirth && sameName(p.name, stay.guestName));
-  const saved = savePatient({
-    ...(known || { allergies: '', chronicDiseases: '', currentMedicines: '' }),
-    name: known ? known.name : stay.guestName, dateOfBirth: stay.dateOfBirth, gender: stay.gender, nationality: stay.nationality,
-    phone: phone || known?.phone || '', address: stay.address || known?.address || '', language: stay.language || known?.language || '',
-    patientType: 'Guest', placeOfStay: stay.hotel, room: stay.room.split('-')[1], arrivalDate: stay.arrivalDate,
-    departureDate: stay.plannedDeparture, passport: stay.passport || known?.passport || '',
-    noPassportReason: stay.passport || known?.passport ? '' : stay.noPassportReason || '',
-  });
-  linkStayPatient(stay.id, saved.id);
-  notifyDataChanged();
-  return saved.id;
-}
+// ---------- Portal (room login, or one resort employee) ----------
 
-// ---------- Room portal (the room login) ----------
+/** Demo mode: everybody behind my login right away (the first screen is drawn with them); backend on: [] until loaded. */
+export const roomGuestsNow = () => (isBackendEnabled() ? [] : peopleOfMyLogin().map(withRecord));
 
-/** Demo mode: everybody in my room right away (the first screen is drawn with them); backend on: [] until loaded. */
-export function roomGuestsNow() {
-  const roomId = getCurrentUser()?.roomId;
-  return !isBackendEnabled() && roomId ? demoGuests(roomId) : [];
-}
-
-/** Everybody in my room (main guest first). */
+/** Everybody behind my login. */
 export async function loadRoomGuests() {
-  if (isBackendEnabled()) return (await apiFetch('/api/room/guests')).map(guestFromApi);
-  const roomId = getCurrentUser()?.roomId;
-  return roomId ? demoGuests(roomId) : [];
+  return isBackendEnabled() ? apiFetch('/api/room/guests') : roomGuestsNow();
 }
-
-/**
- * This person uses the clinic now (books, sends the intake form, reports an emergency): their patient record is made,
- * or the known one linked. Every change after this is made for them (X-Patient-Id). Returns the patient id.
- */
-export async function startClinicFor(guest) {
-  let patientId = guest.patientId;
-  if (patientId == null) {
-    if (isBackendEnabled()) {
-      patientId = rememberPatientFromApi(await apiFetch(`/api/room/guests/${guest.stayId}/clinic`, { method: 'POST' })).id;
-    } else {
-      patientId = demoUseClinic(getCurrentUser()?.roomId, guest);
-    }
-  }
-  setActingPatient(patientId);
-  return patientId;
-}
-
-// ---------- G2: who is reading? (personal PIN inside the shared room login) ----------
-
-/** Only a room login on the backend needs the PIN (demo mode keeps its data in this browser). */
-export const needsIdentity = () => isBackendEnabled() && Boolean(getCurrentUser()?.roomId);
 
 const verified = (res) => {
   setIdentityToken(res.token);
-  return { stayId: null, patientId: res.patientId, readable: res.readablePatientIds || [], expiresInMinutes: res.expiresInMinutes };
+  return { patientId: res.patientId, readable: res.readablePatientIds || [], expiresInMinutes: res.expiresInMinutes };
 };
 
+/**
+ * This person registers for care. details = { dateOfBirth, gender, nationality, phone, email, language, passport,
+ * noPassportReason, departureDate, pin }. Returns { patientId, identity } – identity is null for a child (the guardian's
+ * PIN opens the child's records), in demo mode, and when a verification code was sent by e-mail (codeSent).
+ */
+export async function registerForCare(person, details) {
+  if (isBackendEnabled()) {
+    const res = await apiFetch(`/api/room/guests/${encodeURIComponent(person.ref)}/register`, { method: 'POST', body: {
+      dateOfBirth: details.dateOfBirth, sex: String(details.gender).toUpperCase(), nationality: details.nationality,
+      phone: details.phone || null, email: details.email || null, language: details.language || null,
+      passportNumber: details.passport || null, noPassportReason: details.passport ? null : details.noPassportReason || null,
+      departureDate: details.departureDate || null, pin: details.pin || null,
+    } });
+    return { patientId: res.patientId, identity: res.identity ? verified(res.identity) : null, codeSent: Boolean(res.codeSent) };
+  }
+  const people = roomGuestsNow();
+  const me = people.find((p) => p.ref === person.ref);
+  if (!me) throw new Error('This person does not belong to your login.');
+  if (me.registered) throw new Error(`${me.name} is already registered at the clinic.`);
+  const guardian = ageFromDob(details.dateOfBirth) < 18 ? people.find((p) => p.registered && !p.child) : null;
+  if (ageFromDob(details.dateOfBirth) < 18 && !guardian) throw new Error('A child is registered by a parent or guardian: register yourself first.');
+  const employee = !getCurrentUser()?.roomId;
+  const { pin: _notKept, ...record } = details;
+  const saved = savePatient({
+    allergies: '', chronicDiseases: '', currentMedicines: '', ...record, name: me.name, patientType: employee ? 'Staff' : 'Guest',
+    placeOfStay: employee ? 'Staff housing' : me.hotel, room: String(me.room).split('-').pop(), guardianPatientId: guardian?.patientId ?? null,
+  });
+  saveLinks([...demoLinks(), { ref: me.ref, patientId: saved.id, room: me.room, since: localISOInDays(0) }]);
+  notifyDataChanged();
+  return { patientId: saved.id, identity: null };
+}
+
+// ---------- Who is reading? (the personal PIN of the clinic) ----------
+
+/** The portal asks for the PIN whenever there is a server (demo mode keeps its data in this browser). */
+export const needsIdentity = () => isBackendEnabled();
+
+const identityUrl = (ref) => `/api/room/guests/${encodeURIComponent(ref)}/identity`;
+
 /** The person enters their PIN. Throws ApiError (401 wrong PIN, 409 no PIN yet, 429 locked for 15 minutes). */
-export async function verifyPin(stayId, pin) {
-  return { ...verified(await apiFetch(`/api/room/guests/${stayId}/identity`, { method: 'POST', body: { pin } })), stayId };
-}
+export const verifyPin = async (ref, pin) => verified(await apiFetch(identityUrl(ref), { method: 'POST', body: { pin } }));
 
-/** First time: the reception's one-time setup code, date of birth + passport / ID number (or phone), and the new PIN. */
-export async function setUpPin(stayId, { setupCode, dateOfBirth, document, pin }) {
-  return {
-    ...verified(await apiFetch(`/api/room/guests/${stayId}/identity/setup`, { method: 'POST', body: { setupCode, dateOfBirth, document, pin } })),
-    stayId,
-  };
-}
+/** A new PIN: the clinic's one-time code and the date of birth on the clinic's record. */
+export const setUpPin = async (ref, { code, dateOfBirth, pin }) =>
+  verified(await apiFetch(`${identityUrl(ref)}/setup`, { method: 'POST', body: { code, dateOfBirth, pin } }));
 
-/** Forgot the PIN: a PERSONAL_PIN_RESET request to the hotel reception (date of birth + passport / ID or phone). */
-export async function forgotPin(stayId, { dateOfBirth, document }) {
-  return apiFetch(`/api/room/guests/${stayId}/identity/forgot`, { method: 'POST', body: { dateOfBirth, document } });
-}
+/** Forgot the PIN: a one-time code to the e-mail address the clinic has. Returns { message }. */
+export const forgotPin = (ref, { dateOfBirth }) => apiFetch(`${identityUrl(ref)}/forgot`, { method: 'POST', body: { dateOfBirth } });
 
 export const forgetIdentity = () => setIdentityToken(null);
 
-// ---------- Clinic: a walk-in from a hotel room ----------
+// ---------- Clinic desk ----------
 
-/** Who is in this room (the nurse registers the right person). Returns { ok, guests } or { ok: false, message }. */
+/** A walk-in: who is in this room – name and room, nothing else. Returns { ok, roomId, guests } or { ok: false, message }. */
 export async function findRoomGuests(roomId) {
   const id = normalRoom(roomId).replace(/^([A-Z]+)[\s-]*(\d+)$/, '$1-$2');
   if (isBackendEnabled()) {
     try {
-      return { ok: true, roomId: id, guests: (await apiFetch(`/api/rooms/${encodeURIComponent(id)}/guests`)).map(guestFromApi) };
+      return { ok: true, roomId: id, guests: await apiFetch(`/api/rooms/${encodeURIComponent(id)}/guests`) };
     } catch (error) {
       return { ok: false, message: error.message };
     }
   }
-  const guests = demoGuests(id);
+  const guests = peopleInRoom(id).map(withRecord).map(({ ref, name, room, patientId }) => ({ ref, name, room, patientId }));
   return guests.length ? { ok: true, roomId: id, guests } : { ok: false, message: `Nobody is checked in to room ${id}.` };
 }
 
-/** Register a room guest at the clinic (patient record from the hotel's details). Returns { ok, patientId }. */
-export async function registerRoomGuest(roomId, guest) {
-  try {
-    if (isBackendEnabled()) {
-      const patient = rememberPatientFromApi(await apiFetch(
-        `/api/rooms/${encodeURIComponent(roomId)}/guests/${guest.stayId}/clinic`, { method: 'POST' }));
-      return { ok: true, patientId: patient.id };
+/** The staff have this person in front of them: their record is opened by that room login (with the person's PIN). */
+export async function linkRoomGuest(patientId, ref) {
+  if (isBackendEnabled()) {
+    await apiFetch(`/api/patients/${patientId}/room-link`, { method: 'POST', body: { ref } });
+    return;
+  }
+  if (!isPresent(ref)) throw new Error('This guest is not staying in the hotel any more.');
+  const links = demoLinks();
+  const taken = links.find((l) => l.ref === ref);
+  if (taken && String(taken.patientId) !== String(patientId)) throw new Error('This guest is already registered as another patient.');
+  if (!taken) saveLinks([...links, { ref, patientId, room: ref.startsWith('STAY-') ? roomOf(patientId) : '', since: localISOInDays(0) }]);
+}
+
+const CODE_OF = Object.fromEntries(Object.entries(HOTEL_OF).map(([code, name]) => [name, code]));
+/** "SR-214" from the clinic's own record. */
+const roomOf = (patientId) => {
+  const p = getPatient(patientId);
+  return p?.room && CODE_OF[p.placeOfStay] ? `${CODE_OF[p.placeOfStay]}-${p.room}` : p?.room || '';
+};
+
+/** Can this patient open the portal now? { active, room, pinSet, guardianPatientId } or null when it cannot be loaded. */
+export async function portalAccess(patientId) {
+  if (isBackendEnabled()) {
+    try {
+      return await apiFetch(`/api/patients/${patientId}/portal-access`);
+    } catch {
+      return null;
     }
-    return { ok: true, patientId: demoUseClinic(roomId, guest) };
+  }
+  const link = demoLinks().find((l) => String(l.patientId) === String(patientId) && isPresent(l.ref));
+  return { active: Boolean(link), room: link?.room || null, pinSet: false, guardianPatientId: getPatient(patientId)?.guardianPatientId ?? null };
+}
+
+/** After checking the passport / ID: a one-time code for a new PIN, shown once. Returns { ok, code } or { ok: false, message }. */
+export async function newPinCode(patientId) {
+  if (!isBackendEnabled()) return { ok: false, message: 'PIN codes need the clinic server.' };
+  try {
+    return { ok: true, ...(await apiFetch(`/api/patients/${patientId}/pin-code`, { method: 'POST' })) };
   } catch (error) {
     return { ok: false, message: error.message };
   }

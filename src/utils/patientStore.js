@@ -76,7 +76,7 @@ export const patientFromApi = (d) => ({
   room: d.room || '', allergies: d.allergies || '', chronicDiseases: d.chronicDiseases || '',
   currentMedicines: d.currentMedicines || '', language: d.language || '', arrivalDate: d.arrivalDate || '',
   departureDate: d.departureDate || '', passport: d.passportNumber || '',
-  noPassportReason: d.noPassportReason || '',
+  noPassportReason: d.noPassportReason || '', email: d.email || '', guardianPatientId: d.guardianPatientId ?? null,
 });
 
 const empty = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : v);
@@ -90,6 +90,8 @@ export const patientToApi = (p) => ({
   language: empty(p.language), arrivalDate: empty(p.arrivalDate), departureDate: empty(p.departureDate),
   passportNumber: empty(p.passport),
   noPassportReason: p.passport ? null : empty(p.noPassportReason),
+  email: p.email === undefined ? null : String(p.email || '').trim(), // '' removes it, null keeps it
+  guardianPatientId: p.guardianPatientId ? Number(p.guardianPatientId) : null,
 });
 
 function upsert(patient) {
@@ -101,14 +103,7 @@ function upsert(patient) {
   return patient;
 }
 
-/** A patient record the backend just sent (e.g. a room guest who started using the clinic): kept in this browser. */
-export function rememberPatientFromApi(data) {
-  const patient = upsert(patientFromApi(data));
-  notifyDataChanged();
-  return patient;
-}
-
-/** Loads the patients from the database (staff: all; a room login: everybody in the room who has used the clinic). */
+/** Loads the patients from the database (staff: all; the portal: the person who entered their PIN and their children). */
 export async function syncPatients(role) {
   if (!isBackendEnabled()) return false;
   if (role === 'patient') {
