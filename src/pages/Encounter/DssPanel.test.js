@@ -53,7 +53,7 @@ test('cards are grouped by severity with problem, triggering data and review; an
   expect(screen.getByText(/Partial score 8 – from the measurements entered only/)).toBeInTheDocument();
   // demo rules are told apart from approved ones
   expect(screen.getByText('demo rule')).toBeInTheDocument();
-  expect(screen.getByText(/applied in the synthetic demo only/)).toBeInTheDocument();
+  expect(screen.getByText(/not yet approved by a physician, for made-up/)).toBeInTheDocument();
   expect(screen.getAllByText('Approved by a physician', { selector: 'dd' }).length).toBeGreaterThan(0);
 });
 

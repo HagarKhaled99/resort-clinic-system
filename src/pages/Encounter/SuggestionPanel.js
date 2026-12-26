@@ -48,7 +48,7 @@ export default function SuggestionPanel({ patientId, findings, vitalSigns, decis
         <span className="enc-dss-tag">not a diagnosis, not a request – the doctor decides</span>
       </div>
       {error && <p className="enc-message error">Suggestions are not available now: {error}</p>}
-      {result?.demoMode && all.length > 0 && <p className="enc-dss-demo">Synthetic demo: these rules are not approved by a physician yet.</p>}
+      {result?.demoMode && all.length > 0 && <p className="enc-dss-demo">Trial: these rules are not approved by a physician yet – for made-up patients only.</p>}
       {result?.understood?.length > 0 && (
         <p className="enc-hint">Read as: {result.understood.map((u) => `“${u.written}” = ${u.meant}`).join(" · ")}</p>
       )}

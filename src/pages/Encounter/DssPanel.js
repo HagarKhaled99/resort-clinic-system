@@ -118,7 +118,7 @@ const SEVERITY = { CRITICAL: "Critical", HIGH: "High", WARNING: "Warning", INFO:
 
 const approvalText = (a, demo) => (a.ruleCode === "ALLERGY" ? "Always on: compares the documented allergy with the medicine. The grouping of medicines still needs the review of a physician"
   : !a.pendingApproval ? "Approved by a physician"
-  : demo ? "Demo rule – applied in the synthetic demo only, not yet approved by a physician"
+  : demo ? "Demo rule – not yet approved by a physician, for made-up patients only"
     : "Pending physician approval");
 
 /** Rule, source, evidence and approval of one rule – the expandable medical reference. */
@@ -270,7 +270,7 @@ export function DssResults({ result, stale }) {
     <div className="enc-dss-results">
       {stale && <p className="enc-dss-stale">The form changed after this check – check again.</p>}
       {result.demoMode && (
-        <p className="enc-dss-demo">Synthetic demo environment: demo rules run before physician approval – not clinical advice.</p>
+        <p className="enc-dss-demo">Trial: demo rules are not approved by a physician yet – for made-up patients only, not clinical advice.</p>
       )}
       {warnings.length === 0 && (
         <p className="enc-note">
