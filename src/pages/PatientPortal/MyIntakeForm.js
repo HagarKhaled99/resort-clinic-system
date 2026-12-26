@@ -6,20 +6,19 @@ import { submitOwnIntake } from '../../utils/intakeSelfStore';
 
 // Short texts of this screen (the questions themselves come from the multilingual intake form)
 const TEXT = {
-  en: { details: 'Your details from the hotel check-in. Wrong? Tell the clinic or the reception.', intro: 'Fill this in before your visit – it saves time at the clinic. The nurse or the doctor goes through it with you, and you sign the paper form at the clinic.', send: 'Send to the clinic', sent: 'Thank you – the clinic has your answers and will check them with you.', missing: 'Please answer the marked questions.' },
-  ar: { details: 'بياناتك من تسجيل الوصول في الفندق. هل هناك خطأ؟ أخبر العيادة أو الاستقبال.', intro: 'املأ هذه الاستمارة قبل زيارتك لتوفير الوقت. ستراجعها الممرضة أو الطبيب معك، وتوقّع النسخة الورقية في العيادة.', send: 'إرسال إلى العيادة', sent: 'شكرًا – وصلت إجاباتك إلى العيادة وسيتم مراجعتها معك.', missing: 'يرجى الإجابة عن الأسئلة المحددة.' },
-  de: { details: 'Ihre Daten vom Hotel-Check-in. Etwas falsch? Sagen Sie es der Klinik oder der Rezeption.', intro: 'Füllen Sie dies vor Ihrem Besuch aus – das spart Zeit. Die Pflegekraft oder der Arzt geht es mit Ihnen durch; das Papierformular unterschreiben Sie in der Klinik.', send: 'An die Klinik senden', sent: 'Danke – die Klinik hat Ihre Antworten und bespricht sie mit Ihnen.', missing: 'Bitte beantworten Sie die markierten Fragen.' },
-  it: { details: 'I suoi dati dal check-in dell’hotel. Qualcosa non va? Lo dica alla clinica o alla reception.', intro: 'Compili il modulo prima della visita – fa risparmiare tempo. L’infermiere o il medico lo controlla con lei; il modulo cartaceo si firma in clinica.', send: 'Invia alla clinica', sent: 'Grazie – la clinica ha le sue risposte e le controllerà con lei.', missing: 'Risponda alle domande segnate.' },
-  ru: { details: 'Ваши данные с заселения в отеле. Есть ошибка? Сообщите клинике или на ресепшен.', intro: 'Заполните анкету до визита – это экономит время. Медсестра или врач проверит её вместе с вами; бумажную форму вы подпишете в клинике.', send: 'Отправить в клинику', sent: 'Спасибо – клиника получила ваши ответы и проверит их вместе с вами.', missing: 'Пожалуйста, ответьте на отмеченные вопросы.' },
-  pl: { details: 'Twoje dane z zameldowania w hotelu. Coś się nie zgadza? Powiedz klinice lub recepcji.', intro: 'Wypełnij przed wizytą – to oszczędza czas. Pielęgniarka lub lekarz sprawdzi to z Tobą; papierowy formularz podpiszesz w klinice.', send: 'Wyślij do kliniki', sent: 'Dziękujemy – klinika ma Twoje odpowiedzi i sprawdzi je z Tobą.', missing: 'Odpowiedz na zaznaczone pytania.' },
+  en: { details: 'Your details at the clinic. Something wrong? Tell the clinic.', intro: 'Fill this in before your visit – it saves time at the clinic. The nurse or the doctor goes through it with you, and you sign the paper form at the clinic.', send: 'Send to the clinic', sent: 'Thank you – the clinic has your answers and will check them with you.', missing: 'Please answer the marked questions.' },
+  ar: { details: 'بياناتك في العيادة. هل هناك خطأ؟ أخبر العيادة.', intro: 'املأ هذه الاستمارة قبل زيارتك لتوفير الوقت. ستراجعها الممرضة أو الطبيب معك، وتوقّع النسخة الورقية في العيادة.', send: 'إرسال إلى العيادة', sent: 'شكرًا – وصلت إجاباتك إلى العيادة وسيتم مراجعتها معك.', missing: 'يرجى الإجابة عن الأسئلة المحددة.' },
+  de: { details: 'Ihre Daten in der Klinik. Etwas falsch? Sagen Sie es der Klinik.', intro: 'Füllen Sie dies vor Ihrem Besuch aus – das spart Zeit. Die Pflegekraft oder der Arzt geht es mit Ihnen durch; das Papierformular unterschreiben Sie in der Klinik.', send: 'An die Klinik senden', sent: 'Danke – die Klinik hat Ihre Antworten und bespricht sie mit Ihnen.', missing: 'Bitte beantworten Sie die markierten Fragen.' },
+  it: { details: 'I suoi dati in clinica. Qualcosa non va? Lo dica alla clinica.', intro: 'Compili il modulo prima della visita – fa risparmiare tempo. L’infermiere o il medico lo controlla con lei; il modulo cartaceo si firma in clinica.', send: 'Invia alla clinica', sent: 'Grazie – la clinica ha le sue risposte e le controllerà con lei.', missing: 'Risponda alle domande segnate.' },
+  ru: { details: 'Ваши данные в клинике. Есть ошибка? Сообщите клинике.', intro: 'Заполните анкету до визита – это экономит время. Медсестра или врач проверит её вместе с вами; бумажную форму вы подпишете в клинике.', send: 'Отправить в клинику', sent: 'Спасибо – клиника получила ваши ответы и проверит их вместе с вами.', missing: 'Пожалуйста, ответьте на отмеченные вопросы.' },
+  pl: { details: 'Twoje dane w klinice. Coś się nie zgadza? Powiedz klinice.', intro: 'Wypełnij przed wizytą – to oszczędza czas. Pielęgniarka lub lekarz sprawdzi to z Tobą; papierowy formularz podpiszesz w klinice.', send: 'Wyślij do kliniki', sent: 'Dziękujemy – klinika ma Twoje odpowiedzi i sprawdzi je z Tobą.', missing: 'Odpowiedz na zaznaczone pytania.' },
 };
 
 /**
- * The intake form for the patient, in the language chosen in the portal. guest = the person in the room it is for (their
- * details from the hotel are shown); resolvePatientId = async () => patientId – the guest becomes a clinic patient only
- * when the form is sent. note = e.g. "Filled in by Anna for Lena" (a parent for a child).
+ * The intake form for the patient, in the language chosen in the portal (the person is registered at the clinic already).
+ * note = e.g. "Filled in by Anna for Lena" (a parent for a child).
  */
-function MyIntakeForm({ patientId, guest = null, resolvePatientId, note = '', lang, defaultSex = '' }) {
+function MyIntakeForm({ patientId, note = '', lang, defaultSex = '' }) {
   const f = intakeTranslations[lang] || intakeTranslations.en;
   const t = TEXT[lang] || TEXT.en;
   const [sex, setSex] = useState(defaultSex);
@@ -29,25 +28,12 @@ function MyIntakeForm({ patientId, guest = null, resolvePatientId, note = '', la
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const wrong = new Set(problems.map((p) => p.index));
-  // the clinic's record, or – before the first use of the clinic – the details the hotel gave at check-in
-  const me = getPatient(patientId) || (guest && {
-    name: guest.name, dateOfBirth: guest.dateOfBirth, nationality: guest.nationality, placeOfStay: guest.hotel,
-    room: String(guest.room || '').split('-')[1], arrivalDate: guest.arrivalDate, departureDate: guest.departureDate,
-  });
+  const me = getPatient(patientId); // the clinic's own record
   const myDetails = me ? PERSONAL_FIELDS.map((key) => [key, RECORD_VALUE[key](me)]).filter(([, value]) => value) : [];
 
   const send = async (e) => {
     e.preventDefault();
-    let forPatient = patientId;
-    if (resolvePatientId) {
-      try {
-        forPatient = await resolvePatientId();
-      } catch (problem) {
-        setProblems([]);
-        return setError(problem.message);
-      }
-    }
-    const result = await submitOwnIntake({ patientId: forPatient, language: lang, sex, answers, details });
+    const result = await submitOwnIntake({ patientId, language: lang, sex, answers, details });
     if (result.ok) return setSent(true);
     setProblems(result.problems || []);
     return setError(result.problems ? t.missing : result.message);
