@@ -52,7 +52,7 @@ public class DssRuleController {
     @PreAuthorize("hasRole('DOCTOR')") // clinical interpretation: doctor only (instructor feedback)
     public RulesView rules() {
         Collection<DssRule> rules = knowledgeBase.rules().values();
-        return new RulesView(knowledgeBase.demoMode(), rules.stream().filter(DssRule::approved).count(),
+        return new RulesView(knowledgeBase.demoEnvironment(), rules.stream().filter(DssRule::approved).count(),
                 rules.stream().filter(r -> !r.approved() && !r.rejected()).count(),
                 rules.stream().filter(DssRule::rejected).count(), rules);
     }

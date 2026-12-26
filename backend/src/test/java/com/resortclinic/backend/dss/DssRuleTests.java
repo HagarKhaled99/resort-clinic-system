@@ -181,5 +181,17 @@ class DssRuleTests {
     void theDemoModeNeedsTheSettingAndTheDemoDataMarker() {
         // tests run without the demo migrations: even if the setting were on, there is no DEMO_DATA marker
         assertThat(knowledgeBase.demoMode()).isFalse();
+        assertThat(new DssKnowledgeBase(jdbc, null, true, false).demoMode()).isFalse();
+    }
+
+    @Test
+    void theTrialShowsPendingRulesButNeverApprovesThemAndKeepsRejectedOnesSilent() {
+        DssKnowledgeBase trial = new DssKnowledgeBase(jdbc, new tools.jackson.databind.ObjectMapper(), false, true);
+        assertThat(trial.demoMode()).isTrue();
+        assertThat(trial.demoEnvironment()).isFalse(); // the rules page keeps Approve / Reject
+        assertThat(trial.rule("SUG-01").approved()).isFalse();
+        assertThat(trial.evaluation().usable("SUG-01")).isTrue();
+        trial.reject("SUG-01", trial.rule("SUG-01").version(), null, "wrong");
+        assertThat(trial.evaluation().usable("SUG-01")).isFalse();
     }
 }
