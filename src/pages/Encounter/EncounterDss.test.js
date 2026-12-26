@@ -97,7 +97,7 @@ test('choosing a medicine checks it at once – before "Add medicine" – and re
   api.apiFetch.mockImplementation(async (url, options) => {
     if (url === '/api/dss/medication') {
       medicationRequests.push(options.body);
-      return { lines: [{ medicationName: 'Amoxicillin 500mg', alerts: [allergy], incomplete: [] }], withheldRules: [], demoMode: true };
+      return { lines: options.body.medicines.map((m) => ({ key: m.key, medicationName: 'Amoxicillin 500mg', alerts: [allergy], incomplete: [] })), withheldRules: [], demoMode: true };
     }
     return base(url, options);
   });
@@ -108,8 +108,8 @@ test('choosing a medicine checks it at once – before "Add medicine" – and re
   fireEvent.change(screen.getByLabelText('Medicine'), { target: { value: '3' } }); // Amoxicillin 500mg, not added
   await act(async () => { jest.advanceTimersByTime(700); });
   await waitFor(() => expect(medicationRequests).toHaveLength(1));
-  expect(medicationRequests[0].medicationIds).toEqual([3]);
-  expect(await screen.findByText(/Decision support: Allergy to a class named in the label/)).toBeInTheDocument();
+  expect(medicationRequests[0].medicines).toEqual([expect.objectContaining({ medicationId: 3 })]);
+  expect(await screen.findByText(/Critical: Allergy to a class named in the label/)).toBeInTheDocument();
   expect(screen.getByText('1 critical')).toBeInTheDocument();
   expect(screen.getByText('Selected (not added yet): Amoxicillin 500mg', { exact: false })).toBeInTheDocument();
   // chosen is not prescribed: the form says so, and saving stops instead of dropping the medicine silently
@@ -121,7 +121,7 @@ test('choosing a medicine checks it at once – before "Add medicine" – and re
   fireEvent.change(screen.getByLabelText('Medicine'), { target: { value: '' } }); // choice removed
   await act(async () => { jest.advanceTimersByTime(700); });
   await waitFor(() => expect(screen.queryByText('1 critical')).not.toBeInTheDocument());
-  expect(screen.queryByText(/Decision support: Allergy/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Critical: Allergy/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Not prescribed yet/)).not.toBeInTheDocument();
 });
 
@@ -136,12 +136,11 @@ test('backend on: an added medicine is sent with the visit – also after "Save 
     }
     return base(url, options);
   });
-  const { container } = render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
   await act(async () => { jest.advanceTimersByTime(700); });
   fireEvent.click(screen.getByRole('button', { name: 'Fever' }));
-  const diagnosis = container.querySelector('select[name="diagnosis"]');
-  fireEvent.change(diagnosis, { target: { value: diagnosis.options[1].value } });
-  const select = container.querySelector('.enc-rx select');
+  fireEvent.click(screen.getByRole('button', { name: 'Constipation' }));
+  const select = screen.getByLabelText('Medicine');
   const option = [...select.options].find((o) => o.textContent.startsWith('Paracetamol'));
   fireEvent.change(select, { target: { value: option.value } });
   fireEvent.change(screen.getByLabelText('Quantity (units)'), { target: { value: '3' } });
@@ -154,4 +153,91 @@ test('backend on: an added medicine is sent with the visit – also after "Save 
   fireEvent.click(within(dialog).getAllByRole('button').find((b) => /save/i.test(b.textContent)));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0].prescriptions).toEqual([expect.objectContaining({ medicationId: Number(option.value), quantity: 3 })]);
+});
+
+test('an older answer of the server never replaces the check of the medicine written now', async () => {
+  const waiting = [];
+  const base = api.apiFetch.getMockImplementation();
+  api.apiFetch.mockImplementation((url, options) => (url === '/api/dss/medication'
+    ? new Promise((resolve) => waiting.push({ body: options.body, resolve })) : base(url, options)));
+  render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
+  fireEvent.click(screen.getByLabelText('Type by hand'));
+  const name = screen.getByLabelText('Medicine name');
+  const answer = async (request, title) => act(async () => request.resolve({ withheldRules: [], demoMode: true, lines: request.body.medicines.map((m) => ({
+    key: m.key, medicationName: m.name, incomplete: [], alerts: [{ ruleCode: 'ALLERGY', severity: 'CRITICAL', title, message: m.name, subject: m.name }] })) }));
+
+  fireEvent.change(name, { target: { value: 'Old medicine' } });
+  await act(async () => { jest.advanceTimersByTime(700); });
+  fireEvent.change(name, { target: { value: 'New medicine' } });
+  await act(async () => { jest.advanceTimersByTime(700); });
+  expect(waiting.map((w) => w.body.medicines[0].name)).toEqual(['Old medicine', 'New medicine']);
+  await answer(waiting[1], 'Newer answer');
+  expect(await screen.findByText(/Critical: Newer answer/)).toBeInTheDocument();
+  await answer(waiting[0], 'Older answer');
+  expect(screen.queryByText(/Older answer/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Critical: Newer answer/)).toBeInTheDocument();
+});
+
+test('a medicine the check cannot identify never gets "No clinical warnings"', async () => {
+  const base = api.apiFetch.getMockImplementation();
+  api.apiFetch.mockImplementation(async (url, options) => {
+    if (url === '/api/dss/clinical') return { alerts: [], withheldRules: [], demoMode: true, news2: null };
+    if (url === '/api/dss/medication') {
+      return { withheldRules: [], demoMode: true, lines: options.body.medicines.map((m) => ({ key: m.key, medicationName: m.name, alerts: [],
+        incomplete: ['Not identified'], safetyNotice: 'Medication safety check incomplete – doctor review required.' })) };
+    }
+    return base(url, options);
+  });
+  render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
+  await act(async () => { jest.advanceTimersByTime(700); });
+  expect(await screen.findByText('No clinical warnings')).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('Type by hand'));
+  fireEvent.change(screen.getByLabelText('Medicine name'), { target: { value: 'Zyxomol' } });
+  await act(async () => { jest.advanceTimersByTime(700); });
+  await waitFor(() => expect(screen.queryByText('No clinical warnings')).not.toBeInTheDocument());
+  expect(screen.getAllByText('Medication safety check incomplete – doctor review required.').length).toBeGreaterThan(1); // beside it and in the panel
+});
+
+test('suggestions stay suggestions until the doctor accepts, changes or rejects them; the decisions go with the visit', async () => {
+  const suggestion = (kind, label, category) => ({ ruleCode: 'SUG-01', ruleVersion: 1, kind, label, category, findings: ['ankle injury'], missing: ['Weight bearing'],
+    urgent: kind === 'DIAGNOSIS', context: ['Diabetes is recorded.'], alsoFor: ['SUG-04 Injury'], limitations: 'Adults only.', source: 'Ottawa ankle rules', sourceUrl: 'https://example.org', approvalStatus: 'PENDING' });
+  const posted = [];
+  const base = api.apiFetch.getMockImplementation();
+  api.apiFetch.mockImplementation(async (url, options) => {
+    if (url === '/api/dss/suggestions') {
+      return { demoMode: true, withheldRules: [], understood: [{ written: 'ankel', meant: 'ankle' }], suggestions: [suggestion('DIAGNOSIS', 'Ankle fracture'), suggestion('INVESTIGATION', 'Ankle X-ray', 'XRAY'), suggestion('INVESTIGATION', 'CT ankle', 'CT')] };
+    }
+    if (url === '/api/encounters' && options?.method === 'POST') {
+      posted.push(options.body);
+      return { id: 99, patientId: 2, date: '2026-12-17', complaint: 'Fever', diagnosis: 'x', prescriptions: [] };
+    }
+    return base(url, options);
+  });
+  render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
+  await act(async () => { jest.advanceTimersByTime(700); });
+  const panel = within(await screen.findByRole('region', { name: 'Suggestions to consider' }));
+  expect(await panel.findAllByText(/demo rule – not approved/)).toHaveLength(3);
+  expect(screen.getByText('Nothing requested.')).toBeInTheDocument(); // a suggestion is not a request
+  expect(panel.getByText('Read as: “ankel” = ankle')).toBeInTheDocument();
+  expect(panel.getAllByText('Emergency – act first')).toHaveLength(1);
+  expect(panel.getAllByText(/Diabetes is recorded/)).toHaveLength(3);
+
+  fireEvent.click(panel.getByRole('button', { name: 'Accept Ankle fracture' }));
+  fireEvent.click(panel.getByRole('button', { name: 'Edit Ankle X-ray' }));
+  fireEvent.change(panel.getByLabelText('Change Ankle X-ray'), { target: { value: 'Ankle X-ray, 2 views' } });
+  fireEvent.click(panel.getByRole('button', { name: 'Add' }));
+  fireEvent.click(panel.getByRole('button', { name: 'Reject CT ankle' }));
+  expect(within(screen.getByRole('list', { name: 'Requested investigations' })).getAllByRole('listitem')).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fever' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Constipation' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+  await act(async () => { jest.advanceTimersByTime(700); });
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getAllByRole('button').find((b) => /save/i.test(b.textContent)));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0].diagnoses).toEqual(['Constipation']);
+  expect(posted[0].suspectedDiagnoses).toEqual(['Ankle fracture']);
+  expect(posted[0].investigations).toEqual([{ label: 'Ankle X-ray, 2 views', category: 'XRAY' }]);
+  expect(posted[0].suggestionDecisions.map((d) => d.decision)).toEqual(['ACCEPTED', 'EDITED', 'REJECTED']);
 });

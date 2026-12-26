@@ -1,5 +1,5 @@
 import { localISO } from '../../utils/dates';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Encounter from './Encounter';
 import { login } from '../../utils/auth';
@@ -21,15 +21,19 @@ function renderAt(url) {
   );
 }
 
-/** Fills the mandatory parts: a symptom and a diagnosis. */
-function fillMinimum(container) {
-  fireEvent.click(screen.getByRole('button', { name: 'Fever' }));
-  const diagnosis = container.querySelector('select[name="diagnosis"]');
-  fireEvent.change(diagnosis, { target: { value: diagnosis.options[1].value } });
+const group = (name) => within(screen.getByRole('group', { name }));
+/** Chooses values in one of the lists of the form. */
+const choose = (list, ...values) => values.forEach((v) => fireEvent.click(group(list).getByRole('button', { name: v })));
+const DIAGNOSIS = 'Diagnosis (confirmed by the doctor)';
+
+/** Fills the mandatory parts: a complaint and a diagnosis. */
+function fillMinimum() {
+  choose('Main Complaints', 'Fever');
+  choose(DIAGNOSIS, 'Gastritis / dyspepsia');
 }
 
 function prescribe(container, medicineName, quantity) {
-  const select = container.querySelector('.enc-rx select');
+  const select = screen.getByLabelText('Medicine');
   const option = [...select.options].find((o) => o.textContent.startsWith(medicineName));
   fireEvent.change(select, { target: { value: option.value } });
   fireEvent.change(screen.getByLabelText('Quantity (units)'), { target: { value: String(quantity) } });
@@ -105,14 +109,14 @@ test('a nurse cannot save a visit (instructor feedback: visits are the doctor\'s
 test('each part of the form opens and closes with the arrow next to its title', async () => {
   await login('doctor', '1234', 'doctor');
   renderAt('/encounter');
-  const toggle = screen.getByRole('button', { name: 'Treatment & instructions' });
+  const toggle = screen.getByRole('button', { name: 'Prescription' });
   expect(toggle).toHaveAttribute('aria-expanded', 'true');
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('button', { name: 'Add medicine' })).not.toBeInTheDocument(); // hidden part
 
   fireEvent.click(screen.getByRole('button', { name: 'Close all' }));
-  expect(screen.getByRole('button', { name: 'Chief complaint' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: 'Main Complaints' })).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(screen.getByRole('button', { name: 'Open all' }));
   expect(screen.getByRole('button', { name: 'Add medicine' })).toBeInTheDocument();
 });
@@ -120,20 +124,105 @@ test('each part of the form opens and closes with the arrow next to its title', 
 test('the nurse sees no complaint, examination, diagnosis, treatment or prescription fields', async () => {
   await login('nurse', '1234', 'nurse');
   const { container } = renderAt('/encounter?patient=1');
-  expect(container.querySelector('select[name="diagnosis"]')).toBeNull();
-  expect(container.querySelector('select[name="investigation"]')).toBeNull();
+  expect(screen.queryByRole('group', { name: DIAGNOSIS })).not.toBeInTheDocument();
+  expect(screen.queryByText('Investigations requested by the doctor')).not.toBeInTheDocument();
   expect(container.querySelector('select[name="classification"]')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Chief complaint' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Main Complaints' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add medicine' })).not.toBeInTheDocument();
   // without the clinic server there is nowhere to keep the measurement for the doctor
   expect(screen.getByText(/needs the clinic server/)).toBeInTheDocument();
 });
 
-test('"Other" in investigations and management lets the doctor write the detail', async () => {
-  await login('doctor', '1234', 'doctor');
+test('several complaints, diagnoses and treatments are saved, and suspected stays apart from confirmed', async () => {
+  const { container } = renderAt('/encounter?patient=2');
+  expect(screen.queryByText('Diagnosis status')).not.toBeInTheDocument();
+  expect(screen.queryByText(/chief complaint/i)).not.toBeInTheDocument();
+  choose('Main Complaints', 'Fever', 'Cough');
+  choose(DIAGNOSIS, 'Gastritis / dyspepsia', 'Constipation');
+  add('Suspected diagnoses – suspected diagnosis', 'Pneumonia');
+  choose('Treatment', 'Nebulization', 'Oxygen');
+  choose('Further Treatment and Instructions', 'Rest');
+  choose('Blood tests', 'Troponin');
+  fireEvent.change(container.querySelector('select[name="abdomen"]'), { target: { value: 'Lax abdomen with exaggerated intestinal sounds' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+
+  expect(getEncountersForPatient(2)[0]).toEqual(expect.objectContaining({
+    mainComplaints: ['Fever', 'Cough'], diagnoses: ['Gastritis / dyspepsia', 'Constipation'], suspectedDiagnoses: ['Pneumonia'],
+    diagnosis: 'Gastritis / dyspepsia; Constipation', diagnosisStatus: 'Confirmed', treatments: ['Nebulization', 'Oxygen'],
+    furtherInstructions: ['Rest'], investigations: [{ label: 'Troponin', category: 'LAB_BLOOD' }],
+    examination: 'Abdomen: Lax abdomen with exaggerated intestinal sounds',
+  }));
+});
+
+const add = (label, text) => {
+  const input = screen.getByLabelText(label);
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+};
+
+test('a value typed under "Other" is offered again, once, and patient details are not kept', async () => {
+  const { unmount } = renderAt('/encounter?patient=2');
+  add('Main Complaints – other complaint', 'Ear  ache');
+  add('Main Complaints – other complaint', 'EAR ACHE');
+  add('Main Complaints – other complaint', 'Pain since 12.12.2026 in room 14');
+  expect(await screen.findByText(/used for this visit only/i)).toBeInTheDocument();
+  expect(group('Main Complaints').getAllByRole('button', { name: /ear ache/i })).toHaveLength(1);
+  unmount();
+  renderAt('/encounter?patient=1');
+  expect(group('Main Complaints').getByRole('button', { name: 'Ear ache' })).toHaveAttribute('aria-pressed', 'false');
+  expect(group('Main Complaints').queryByRole('button', { name: /room 14/ })).not.toBeInTheDocument();
+});
+
+test('a typed penicillin warns at once, must be justified, and an unknown medicine is never called safe', () => {
+  renderAt('/encounter?patient=1'); // Anna: allergic to penicillin
+  fillMinimum();
+  fireEvent.click(screen.getByLabelText('Type by hand'));
+  fireEvent.change(screen.getByLabelText('Medicine name'), { target: { value: 'Zyxomol' } });
+  expect(screen.getByText('Medication safety check incomplete – doctor review required.')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Medicine name'), { target: { value: 'Augmentin 625 mg' } });
+  expect(screen.getByRole('alert')).toHaveTextContent(/penicillin/i);
+  fireEvent.click(screen.getByRole('button', { name: 'Add medicine' }));
+  expect(screen.getByText('External pharmacy')).toBeInTheDocument();
+
+  const before = getEncountersForPatient(1).length;
+  const moves = getStockMovements().length;
+  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+  const dialog = within(screen.getByRole('dialog'));
+  fireEvent.click(dialog.getByRole('button', { name: /acknowledge/i }));
+  expect(dialog.getByText(/give a reason/i)).toBeInTheDocument();
+  expect(getEncountersForPatient(1)).toHaveLength(before);
+  fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Tolerated last year' } });
+  fireEvent.click(dialog.getByRole('button', { name: /acknowledge/i }));
+  expect(getEncountersForPatient(1)).toHaveLength(before + 1);
+  expect(getStockMovements()).toHaveLength(moves); // bought outside: the stock does not change
+});
+
+test('correcting a visit keeps every field and moves only the difference in the stock', async () => {
+  const { container } = renderAt('/encounter?patient=2');
+  fillMinimum();
+  fireEvent.change(container.querySelector('select[name="chest"]'), { target: { value: 'Wheeze' } });
+  fireEvent.change(container.querySelector('select[name="onset"]'), { target: { value: 'Sudden' } });
+  const before = getTotalStock(1);
+  prescribe(container, 'Paracetamol', 10);
+  fireEvent.click(screen.getByRole('button', { name: 'Add medicine' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Correct' })[0]);
+  expect(await screen.findByRole('button', { name: 'Save correction' })).toBeInTheDocument();
+  expect(container.querySelector('select[name="chest"]')).toHaveValue('Wheeze');
+  expect(container.querySelector('select[name="onset"]')).toHaveValue('Sudden');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Paracetamol 500mg' }));
+  fireEvent.change(screen.getByLabelText('Quantity (units)'), { target: { value: '4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save medicine' }));
+  const visits = getEncountersForPatient(2).length;
+  fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
+  expect(screen.getByText(/visit corrected/i)).toBeInTheDocument();
+  expect(getEncountersForPatient(2)).toHaveLength(visits);
+  expect(getTotalStock(1)).toBe(before - 4);
+});
+
+test('"Other" in management lets the doctor write the detail', async () => {
   const { container } = renderAt('/encounter?patient=1');
-  fireEvent.change(container.querySelector('select[name="investigation"]'), { target: { value: 'Other (specify)' } });
   fireEvent.change(container.querySelector('select[name="disposition"]'), { target: { value: 'Other (specify)' } });
-  expect(screen.getByLabelText('Investigations - other')).toBeInTheDocument();
   expect(screen.getByLabelText('Management - other')).toBeInTheDocument();
 });

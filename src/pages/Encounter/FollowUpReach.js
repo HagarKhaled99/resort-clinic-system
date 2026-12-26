@@ -1,44 +1,35 @@
 import { useEffect, useState } from "react";
-import { listRoomAccounts } from "../../utils/auth";
+import { portalAccess } from "../../utils/roomGuests";
 
 /**
- * Where will the patient see this follow-up? (owner: Menna) A follow-up planned at a visit is saved for the
- * patient record, so it shows in the guest's room login ("Your next visit") – the hotel opened that login at
- * check-in. Warns when the follow-up is after the guest's departure (the login closes then).
+ * Where will the patient see this follow-up? (owner: Menna) It is saved for the patient record, so it shows in the portal when
+ * the record is connected with a login. Warns when it is after the departure day the patient told the clinic.
  */
-export function followUpReach(patient, rooms, date) {
+export function followUpReach(patient, access, date) {
   if (!patient) return null;
   const first = (patient.name || "").split(" ")[0];
   if (patient.patientType === "Non-guest") {
-    return { kind: "info", text: `${first} stays nearby and has no app account – tell ${first} the follow-up in person or by phone.` };
+    return { kind: "info", text: `${first} stays nearby and has no portal login – tell ${first} the follow-up in person or by phone.` };
   }
-  if (patient.patientType === "Staff") {
-    return { kind: "info", text: `${first} sees it in the employee portal (phone-number login), if the hotel registered one.` };
+  if (!access?.active) {
+    return { kind: "info", text: `${first}'s record is not connected with a portal login – tell ${first} the follow-up, or connect it in Patient Records.` };
   }
-  const room = rooms.find((r) => r.occupied && (r.patientIds || []).map(String).includes(String(patient.id)));
-  if (!room) {
-    return { kind: "info", text: `${first} has no room login yet – the follow-up shows there as soon as the hotel checks ${first} in.` };
+  if (date && patient.departureDate && date > patient.departureDate) {
+    return { kind: "warning", text: `${first} leaves on ${patient.departureDate}, so this follow-up would not be seen. Choose an earlier day or tell the guest in person.` };
   }
-  if (date && room.checkOutDate && date > room.checkOutDate) {
-    return {
-      kind: "warning",
-      text: `${first} leaves on ${room.checkOutDate} – room login ${room.roomId} closes then, so this follow-up would not be seen. `
-        + "Choose an earlier day or tell the guest in person.",
-    };
-  }
-  return { kind: "success", text: `${first} sees this follow-up in room login ${room.roomId} as "Your next visit".` };
+  return { kind: "success", text: `${first} sees this follow-up in the portal${access.room ? ` (room login ${access.room})` : ""} as "Your next visit".` };
 }
 
 function FollowUpReach({ patient, date }) {
-  const [rooms, setRooms] = useState(null);
+  const [access, setAccess] = useState(undefined);
+  const id = patient?.id;
   useEffect(() => {
     let active = true;
-    listRoomAccounts().then((list) => active && setRooms(list));
-    return () => {
-      active = false;
-    };
-  }, [patient?.id]);
-  const reach = rooms && followUpReach(patient, rooms, date);
+    setAccess(undefined);
+    if (id != null) portalAccess(id).then((a) => active && setAccess(a));
+    return () => { active = false; };
+  }, [id]);
+  const reach = access !== undefined && followUpReach(patient, access, date);
   if (!reach) return null;
   return <p className={`enc-reach is-${reach.kind}`} role="note">{reach.text}</p>;
 }
