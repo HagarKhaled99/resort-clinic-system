@@ -93,7 +93,7 @@ class SuggestionTests {
         for (DssRule rule : knowledgeBase.rules().values()) {
             if (!rule.code().startsWith("SUG-")) continue;
             var p = rule.parameters();
-            List<tools.jackson.databind.JsonNode> groups = new java.util.ArrayList<>(List.of(p.path("none")));
+            List<tools.jackson.databind.JsonNode> groups = new java.util.ArrayList<>(List.of(p.path("none"), p.path("supports")));
             p.path("all").forEach(groups::add);
             p.path("atLeast").path("groups").forEach(groups::add);
             for (var g : groups) {
@@ -153,6 +153,19 @@ class SuggestionTests {
         List<Suggestion> cbc = s.stream().filter(x -> x.label().startsWith("Complete blood count")).toList();
         assertThat(cbc).hasSize(1);
         assertThat(cbc.get(0).alsoFor()).isNotEmpty();
+    }
+
+    @Test
+    void moreSignsOfTheSameProblemAreShownAsReasonsButNeverNeeded() {
+        approveAll();
+        assertThat(ask(null, "Chest pain").suggestions().get(0).findings()).containsExactly("chest pain");
+        Suggestion heart = ask(null, "Chest pain", "no nausea", "sweating, pain spreading to the left arm").suggestions().get(0);
+        assertThat(heart.label()).isEqualTo("Acute coronary syndrome");
+        assertThat(heart.findings()).containsExactly("chest pain", "sweating", "spreading to");
+        assertThat(labels(null, "sweating", "Nausea")).doesNotContain("Acute coronary syndrome");
+        // two rules for the same problem: the reasons of both
+        Suggestion urine = ask(null, "Burning when urinating", "frequent urination").suggestions().get(0);
+        assertThat(urine.findings()).contains("burning when urinating", "frequent urination");
     }
 
     @Test
