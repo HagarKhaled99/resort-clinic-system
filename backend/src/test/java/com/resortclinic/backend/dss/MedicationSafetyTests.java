@@ -122,7 +122,122 @@ class MedicationSafetyTests {
         allergies("DOCUMENTED", "ibuprofen");
         var result = safety.evaluate(new MedicationRequest(patient, List.of(ibuprofen), PregnancyStatus.PREGNANT, 31));
         assertThat(result.demoMode()).isFalse();
-        assertThat(result.lines().get(0).alerts()).isEmpty();
+        // only the allergy warning the clinic always had; no rule waiting for approval speaks
+        assertThat(codes(result.lines().get(0))).containsExactly(MedicationSafetyService.ALLERGY);
         assertThat(result.withheldRules()).contains("MED-01", "MED-04");
+    }
+
+    // ---------- medicines outside the stock ----------
+
+    private MedicationLine typed(String name, String activeIngredient) {
+        return safety.evaluate(new MedicationRequest(patient, null, PregnancyStatus.NOT_PREGNANT, null, List.of(
+                new DssDtos.MedicineInput("row-1", null, name, activeIngredient, null, null)))).lines().get(0);
+    }
+
+    @Test
+    void penicillinAllergyWarnsAboutEveryTypedPenicillinWithoutAnyApprovedRule() {
+        allergies("DOCUMENTED", "Penicillin");
+        for (String name : List.of("Augmentin 625 mg tablets", "penicillin V", "AMOXICILLIN 500mg", "Dicloxacillin", "amoxicillin + clavulanic acid")) {
+            MedicationLine line = typed(name, null);
+            assertThat(codes(line)).as(name).contains(MedicationSafetyService.ALLERGY);
+            assertThat(line.alerts().get(0).severity()).isEqualTo("CRITICAL");
+            assertThat(line.result()).isEqualTo("ISSUES_FOUND");
+            assertThat(line.key()).isEqualTo("row-1");
+        }
+        assertThat(codes(typed("Azithromycin 500 mg", null))).doesNotContain(MedicationSafetyService.ALLERGY);
+    }
+
+    @Test
+    void anAllergyToOneMedicineWarnsAboutItsClassAndSulfaIsNotTrimethoprim() {
+        allergies("DOCUMENTED", "Augmentin");
+        assertThat(codes(typed("ampicillin", null))).contains(MedicationSafetyService.ALLERGY);
+        allergies("DOCUMENTED", "sulfa drugs");
+        assertThat(codes(typed("Bactrim", null))).contains(MedicationSafetyService.ALLERGY);
+        assertThat(codes(typed("trimethoprim", null))).doesNotContain(MedicationSafetyService.ALLERGY);
+        allergies("DOCUMENTED", "aspirin");
+        assertThat(codes(typed("Voltaren", null))).contains(MedicationSafetyService.ALLERGY);
+    }
+
+    @Test
+    void anUnknownMedicineIsNeverShownAsSafe() {
+        allergies("DOCUMENTED", "Penicillin");
+        MedicationLine line = typed("Zyxomol forte", null);
+        assertThat(line.result()).isEqualTo("CHECK_INCOMPLETE");
+        assertThat(line.safetyNotice()).isEqualTo("Medication safety check incomplete – doctor review required.");
+        assertThat(line.identification().status()).isIn("NOT_IDENTIFIED", "UNAVAILABLE");
+        assertThat(line.ingredients()).isEmpty();
+
+        // the doctor names the active ingredient: checked with it, still marked as not verified
+        MedicationLine helped = typed("Zyxomol forte", "amoxicillin");
+        assertThat(helped.identification().status()).isEqualTo("DOCTOR_ENTERED");
+        assertThat(codes(helped)).contains(MedicationSafetyService.ALLERGY);
+        assertThat(helped.safetyNotice()).isNotNull();
+    }
+
+    @Test
+    void aWrongActiveIngredientIsReportedAndBothAreChecked() {
+        allergies("DOCUMENTED", "Penicillin");
+        MedicationLine line = typed("Augmentin", "paracetamol");
+        assertThat(line.incomplete()).anyMatch(i -> i.contains("does not match the catalogue"));
+        assertThat(codes(line)).contains(MedicationSafetyService.ALLERGY);
+    }
+
+    @Test
+    void aTypedMedicineIsComparedWithTheMedicinesAlreadyOnThePrescription() {
+        approve("MED-07", "MED-08");
+        var result = safety.evaluate(new MedicationRequest(patient, null, PregnancyStatus.NOT_PREGNANT, null, List.of(
+                new DssDtos.MedicineInput("a", ibuprofen, null, null, null, null),
+                new DssDtos.MedicineInput("b", null, "Advil", null, null, null),
+                new DssDtos.MedicineInput("c", null, "naproxen", null, null, null))));
+        assertThat(codes(result.lines().get(1))).contains("MED-07", "MED-08");
+        assertThat(codes(result.lines().get(2))).contains("MED-08").doesNotContain("MED-07");
+    }
+
+    // ---------- product labels of medicines outside the stock (openFDA, V46) ----------
+
+    /** Short sentences of the real label structure; no test calls openFDA. */
+    private void label(String ingredient, String contraindications, String interactions) {
+        jdbc.update("INSERT INTO drug_label_texts (label_key, status, title, setid, label_date, contraindications, boxed_warning, interactions, retrieved_on) "
+                + "VALUES (?, 'FOUND', ?, 'test-label', '2026-12-01', ?, '', ?, ?)", ingredient + "|ANY", ingredient.toUpperCase() + " (oral)",
+                contraindications, interactions, LocalDate.now());
+    }
+
+    private static DssAlert first(MedicationLine line, String code) {
+        return line.alerts().stream().filter(a -> a.ruleCode().equals(code)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theLabelOfAnOutsideMedicineIsSearchedForTheOtherMedicineAndItsGroup() {
+        approve("MED-15");
+        label("naproxen", "4 CONTRAINDICATIONS Known hypersensitivity.", "7 DRUG INTERACTIONS Anticoagulants: Naproxen and anticoagulants have a synergistic effect on bleeding. Antacids: No significant interaction.");
+        jdbc.update("UPDATE patients SET current_medicines = 'warfarin 5 mg daily' WHERE id = ?", patient);
+        entityManager.clear();
+        MedicationLine line = typed("naproxen", null);
+        DssAlert alert = first(line, "MED-15");
+        assertThat(alert.severity()).isEqualTo("WARNING");
+        assertThat(alert.match()).isEqualTo("POSSIBLE");
+        assertThat(alert.message()).contains("synergistic effect on bleeding", "Drug interactions", "2026-12-01");
+        assertThat(line.labelMatch()).isEqualTo("LABEL_TEXT");
+        assertThat(line.safetyNotice()).isNotNull();   // a word search never makes a medicine "checked"
+    }
+
+    @Test
+    void theContraindicationsAreComparedWithTheRecordAndPregnancy() {
+        approve("MED-16");
+        label("naproxen", "4 CONTRAINDICATIONS Naproxen is contraindicated in patients with a history of asthma after aspirin. It must not be used in pregnancy.", "");
+        assertThat(codes(typed("naproxen", null))).doesNotContain("MED-16");
+        jdbc.update("UPDATE patients SET chronic_diseases = 'Mild asthma' WHERE id = ?", patient);
+        entityManager.clear();
+        assertThat(first(typed("naproxen", null), "MED-16").message()).contains("mild asthma", "history of asthma after aspirin");
+    }
+
+    @Test
+    void labelRulesWaitForApprovalAndNoLabelIsSaidOpenly() {
+        label("naproxen", "4 CONTRAINDICATIONS Asthma.", "");
+        jdbc.update("UPDATE patients SET chronic_diseases = 'Asthma' WHERE id = ?", patient);
+        entityManager.clear();
+        assertThat(codes(typed("naproxen", null))).doesNotContain("MED-16");
+        assertThat(typed("naproxen", null).result()).isEqualTo("CHECK_INCOMPLETE");
+        assertThat(typed("Dicloxacillin", null).labelMatch()).isEqualTo("NO_LABEL");
     }
 }
