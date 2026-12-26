@@ -1,5 +1,7 @@
 # Clinical feedback (December 2026) – analysis, plan and what was changed
 
+> **Later changes:** the second feedback round is in [CLINICAL-FEEDBACK-2026-12-26.md](CLINICAL-FEEDBACK-2026-12-26.md). Where the two differ, the newer document is right.
+
 This document answers the feedback session point by point: what the system already did, what was missing, what was changed, and what is still open.
 The numbering follows the feedback document (there is no point 5).
 
