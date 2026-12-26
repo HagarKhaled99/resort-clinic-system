@@ -24,6 +24,7 @@ import Medications from './pages/Medications/Medications';
 import Emergency from './pages/Emergency/Emergency';
 
 // ---- Marvey ----
+import MedicalUpdates from './pages/MedicalUpdates/MedicalUpdates';
 import Statistics from './pages/Statistics/Statistics';
 import PatientIntakeForm from './pages/PatientIntakeForm/PatientIntakeForm';
 
@@ -81,6 +82,7 @@ function App() {
           <Route path="/emergency" element={<Emergency />} />
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/statistics" element={only(['doctor'], <Statistics />)} />
+          <Route path="/medical-updates" element={only(['doctor'], <MedicalUpdates />)} />
           <Route path="/dss-rules" element={only(['doctor'], <DssRules />)} />
           <Route path="/patient-intake" element={only(STAFF, <PatientIntakeForm />)} />
           <Route path="/sila" element={only(STAFF, <Interpreter />)} />
