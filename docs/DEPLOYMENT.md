@@ -71,6 +71,7 @@ docker run -p 8080:8080 --env-file backend/.env resort-clinic-backend
 | `APP_URL` | The sign-in link written in the e-mails (default the Vercel address). |
 | `DRUG_CATALOG_LIVE` | `false` turns off the live medicine search in RxNav (default `true`). |
 | `DRUG_LABELS_LIVE` | `false` turns off the live product labels from openFDA (default `true`; free, no key, only the active ingredient is sent). |
+| `DSS_TRIAL_MODE` | `true` shows the decision-support rules that no physician has approved yet, labelled, for a trial with made-up patients (default `false`). Remove it before real patients. |
 | `APP_MEDICAL_UPDATES_LIVE` | `false` stops loading new headlines (default `true`). |
 
 ## Brevo: allow the server to send e-mails (one time)
@@ -102,3 +103,14 @@ The migrations V38–V44, V950 and V952 move the hotel's data into the schema `h
 4. Compare the number of patients, visits, prescriptions and stays with the numbers from before.
 
 This was rehearsed on a local PostgreSQL 17 copy built from `main` with demo data; the counts were identical.
+
+## The first sign-in is slow: the free server sleeps
+
+Render's free server stops when nobody has used it for a while and starts again at the next visit. On 2026-12-26 that first
+answer took more than a minute; afterwards answers took 0.3–0.4 seconds.
+
+- The sign-in page wakes the server as soon as it opens, says that it is starting, and signs in by itself when it is ready.
+- No request waits longer than two minutes; then the button opens again with a message.
+- The image starts faster (unpacked jar, light compiler, class archive): 17.4 s before, 8.6 s after on a developer's laptop
+  limited to one processor. Render's free processor is slower, so expect more there.
+- Before a demonstration, open the sign-in page two or three minutes early. Only a paid server never sleeps.
