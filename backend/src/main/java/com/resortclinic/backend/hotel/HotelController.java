@@ -1,5 +1,6 @@
 package com.resortclinic.backend.hotel;
 
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -9,10 +10,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.resortclinic.backend.auth.RoomAccountController.RoomDto;
 import com.resortclinic.backend.hotel.HotelDtos.CheckInRequest;
 import com.resortclinic.backend.user.CurrentUserService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,6 +22,7 @@ import com.resortclinic.backend.hotel.HotelDtos.CheckInResult;
 import com.resortclinic.backend.hotel.HotelDtos.DepartureRequest;
 import com.resortclinic.backend.hotel.HotelDtos.EmployeeRequest;
 import com.resortclinic.backend.hotel.HotelDtos.EmployeeResult;
+import com.resortclinic.backend.hotel.HotelDtos.RoomDto;
 
 import jakarta.validation.Valid;
 
@@ -29,13 +31,15 @@ import jakarta.validation.Valid;
  * signs in once (POST /api/auth/login, username "hotel") and sends its token with every call:
  *
  *   GET  /api/hotel/rooms                          every room, who is in it, until when
- *   POST /api/hotel/check-in                       guest + room + stay → patient record linked to the room login
+ *   GET  /api/hotel/statistics?month=2026-12       guests, arrivals, departures, nights per room
+ *   POST /api/hotel/check-in                       guest + room + stay → the room login is opened (hotel data only)
  *   POST /api/hotel/rooms/{roomId}/check-out       room login off, room free
  *   POST /api/hotel/rooms/{roomId}/departure       {"departureDate":"2026-12-20"} stay extended / shortened
  *   POST /api/hotel/rooms/{roomId}/password        new temporary room password (shown once)
  *   POST /api/hotel/employees                      resort employee → portal account (username = phone)
  *
- * Doctors and nurses only see the rooms (GET /api/auth/room-accounts) and reset forgotten passwords.
+ * Hotel data only: no answer contains clinical data or says who uses the clinic. The clinic gets a guest's name and room
+ * number through exchange.HotelGuestDirectory, and nothing else. Personal PINs are the clinic's business.
  */
 @RestController
 @RequestMapping("/api/hotel")
@@ -43,10 +47,12 @@ import jakarta.validation.Valid;
 public class HotelController {
 
     private final HotelService hotel;
+    private final HotelStatistics statistics;
     private final CurrentUserService currentUser;
 
-    public HotelController(HotelService hotel, CurrentUserService currentUser) {
+    public HotelController(HotelService hotel, HotelStatistics statistics, CurrentUserService currentUser) {
         this.hotel = hotel;
+        this.statistics = statistics;
         this.currentUser = currentUser;
     }
 
@@ -58,6 +64,13 @@ public class HotelController {
     @GetMapping("/rooms")
     public List<RoomDto> rooms(@AuthenticationPrincipal Jwt jwt) {
         return hotel.rooms(scope(jwt));
+    }
+
+    /** The hotel's own month: guests, arrivals, departures, nights per room. No clinic figures. */
+    @GetMapping("/statistics")
+    public HotelStatistics.Report statistics(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
+        String code = scope(jwt);
+        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), code == null ? null : Hotels.NAMES.get(code));
     }
 
     @PostMapping("/check-in")
@@ -76,15 +89,6 @@ public class HotelController {
         return hotel.changeDeparture(roomId, request.departureDate(), scope(jwt));
     }
 
-    /**
-     * A guest without e-mail forgot their PIN and stands at the desk: after checking the passport / ID, the reception
-     * gives a new single-use PIN code (shown once). The old PIN stops working; the room password is not touched.
-     */
-    @PostMapping("/guests/{stayId}/pin-code")
-    public HotelService.NewPinCode newPinCode(@AuthenticationPrincipal Jwt jwt, @PathVariable Long stayId) {
-        return hotel.newPinCode(stayId, scope(jwt));
-    }
-
     /** New guest / forgotten password at the desk: a new temporary room password, shown once. */
     @PostMapping("/rooms/{roomId}/password")
     public HotelService.NewPassword newRoomPassword(@AuthenticationPrincipal Jwt jwt, @PathVariable String roomId) {
@@ -100,15 +104,15 @@ public class HotelController {
     }
 
     /** G4: the employee left – the login stops, the record is kept. */
-    @PostMapping("/employees/{patientId}/deactivate")
-    public HotelService.EmployeeAccount deactivate(@PathVariable Long patientId, @RequestBody(required = false) Deactivation d,
+    @PostMapping("/employees/{employeeId}/deactivate")
+    public HotelService.EmployeeAccount deactivate(@PathVariable Long employeeId, @RequestBody(required = false) Deactivation d,
                                                    @AuthenticationPrincipal Jwt jwt) {
-        return hotel.setEmployeeActive(patientId, false, d == null ? null : d.reason(), currentUser.require(jwt).getId());
+        return hotel.setEmployeeActive(employeeId, false, d == null ? null : d.reason(), currentUser.require(jwt).getId());
     }
 
-    @PostMapping("/employees/{patientId}/reactivate")
-    public HotelService.EmployeeAccount reactivate(@PathVariable Long patientId, @AuthenticationPrincipal Jwt jwt) {
-        return hotel.setEmployeeActive(patientId, true, null, currentUser.require(jwt).getId());
+    @PostMapping("/employees/{employeeId}/reactivate")
+    public HotelService.EmployeeAccount reactivate(@PathVariable Long employeeId, @AuthenticationPrincipal Jwt jwt) {
+        return hotel.setEmployeeActive(employeeId, true, null, currentUser.require(jwt).getId());
     }
 
     @PostMapping("/employees")

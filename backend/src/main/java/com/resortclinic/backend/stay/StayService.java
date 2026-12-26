@@ -4,11 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-import java.security.SecureRandom;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,47 +22,18 @@ public class StayService {
 
     private final GuestStayRepository stays;
 
-    /** One guest's one-time PIN setup code – shown to the reception once, kept only as a hash. */
-    public record SetupCode(Long stayId, String name, String code) {
-    }
-
-    private static final String CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
-    private static final SecureRandom RANDOM = new SecureRandom();
-
-    private final PasswordEncoder passwordEncoder;
-
-    public StayService(GuestStayRepository stays, PasswordEncoder passwordEncoder) {
+    public StayService(GuestStayRepository stays) {
         this.stays = stays;
-        this.passwordEncoder = passwordEncoder;
-    }
-
-    /** G2: a new one-time PIN setup code for each of these guests (replaces an unused one). */
-    @Transactional
-    public List<SetupCode> issueSetupCodes(List<GuestStay> guests) {
-        List<SetupCode> codes = new ArrayList<>();
-        for (GuestStay stay : guests) {
-            StringBuilder code = new StringBuilder();
-            for (int k = 0; k < 8; k++) code.append(CODE_LETTERS.charAt(RANDOM.nextInt(CODE_LETTERS.length())));
-            stay.setPinSetupCodeHash(passwordEncoder.encode(code.toString()));
-            stays.save(stay);
-            codes.add(new SetupCode(stay.getId(), stay.getFullName(), code.toString()));
-        }
-        return codes;
-    }
-
-    /** The code as typed: upper case, without spaces or dashes. */
-    public static String normalCode(String code) {
-        return code == null ? "" : code.replaceAll("[\\s-]", "").toUpperCase(java.util.Locale.ROOT);
     }
 
     /**
      * Check-in of everybody in the room. Stays still open in the room (the guests before left without a check-out) are
-     * closed first. knownPatients: index in "people" → the clinic's patient record of a guest it already knew.
+     * closed first.
      * Children get the main guest as guardian.
      */
     @Transactional
     public List<GuestStay> open(User room, String hotel, LocalDate arrival, LocalDate departure,
-                                List<PersonDetails> people, Map<Integer, Long> knownPatients) {
+                                List<PersonDetails> people) {
         close(room, true);
         List<GuestStay> opened = new ArrayList<>();
         Long mainStayId = null;
@@ -74,12 +42,16 @@ public class StayService {
             boolean main = i == 0;
             Long guardian = !main && GuestStay.isChild(person.dateOfBirth(), arrival) ? mainStayId : null;
             GuestStay stay = new GuestStay(room.getId(), room.getUsername(), hotel, arrival, departure, person, main, guardian);
-            if (knownPatients.containsKey(i)) stay.linkPatient(knownPatients.get(i));
             stay = stays.save(stay);
             if (main) mainStayId = stay.getId();
             opened.add(stay);
         }
         return opened;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<GuestStay> byReference(String guestRef) {
+        return stays.findByGuestRef(guestRef);
     }
 
     /** The people in the room now (main guest first). */
@@ -102,5 +74,26 @@ public class StayService {
         List<GuestStay> open = inRoom(room);
         open.forEach(stay -> stay.changePlannedDeparture(departure));
         return stays.saveAll(open);
+    }
+
+    /** The same person (passport / ID number, or name + date of birth) is checked in to a room now. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<GuestStay> inAnyRoom(String fullName, LocalDate dateOfBirth, String passportNumber) {
+        String passport = GuestStay.normalDocument(passportNumber);
+        if (passport != null) {
+            var byPassport = stays.findByPassportNumberAndCheckedOutAtIsNull(passport).stream().findFirst();
+            if (byPassport.isPresent()) return byPassport;
+        }
+        // Same name + birth date counts as the same person unless both have a (different) passport:
+        // two verified documents mean two people (e.g. namesakes), so neither blocks the other.
+        String name = normalName(fullName);
+        return stays.findByDateOfBirthAndCheckedOutAtIsNull(dateOfBirth).stream()
+                .filter(s -> normalName(s.getFullName()).equals(name))
+                .filter(s -> passport == null || s.getPassportNumber() == null)
+                .findFirst();
+    }
+
+    public static String normalName(String name) {
+        return name.trim().replaceAll("\\s+", " ").toLowerCase();
     }
 }

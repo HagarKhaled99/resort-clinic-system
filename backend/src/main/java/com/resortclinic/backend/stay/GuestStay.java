@@ -16,16 +16,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * One person's hotel stay (table guest_stays, Flyway V13 + V20; owner: Menna). Opened at check-in, closed at check-out –
- * never deleted, so every stay stays in the database. A room shared by a family has one row per person (same room
- * login, same dates); children have a guardian (the adult who checked in with them).
+ * One person's hotel stay (table hotel.guest_stays, Flyway V13 + V20 + V950; owner: Menna). Opened at check-in, closed at
+ * check-out – never deleted. A room shared by a family has one row per person (same room login, same dates); children
+ * have a guardian (the adult who checked in with them).
  *
- * patientId is NULL while the person has not used the clinic: the clinic does not see hotel guests until they book,
- * send the intake form, report an emergency or come in as a walk-in (RoomGuestService.useClinic). A guest who comes
- * back is the same patient with one more stay.
+ * This is HOTEL data. The clinic never reads it: it only gets the name and the room number (exchange.HotelGuestDirectory)
+ * together with guestRef, a random key. Whether a guest uses the clinic is not stored here either.
  */
 @Entity
-@Table(name = "guest_stays")
+@Table(name = "guest_stays", schema = "hotel")
 public class GuestStay {
 
     /** HOTEL = checked out by the reception on the departure day, EARLY = before it, AUTOMATIC = by the night job. */
@@ -35,9 +34,9 @@ public class GuestStay {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** NULL until the person uses the clinic (V20). */
-    @Column(name = "patient_id")
-    private Long patientId;
+    /** Random key: the only thing the clinic keeps about this stay (V950). */
+    @Column(name = "guest_ref", nullable = false, updatable = false)
+    private String guestRef = java.util.UUID.randomUUID().toString();
 
     @Column(name = "full_name", nullable = false)
     private String fullName;
@@ -73,17 +72,6 @@ public class GuestStay {
     /** Children: the stay of the parent who checked in with them. */
     @Column(name = "guardian_stay_id")
     private Long guardianStayId;
-
-    /** G2: BCrypt hash of the one-time PIN setup code the reception gave this guest (V29); null once used. */
-    @Column(name = "pin_setup_code_hash")
-    private String pinSetupCodeHash;
-
-    /** G2: wrong PIN / setup tries in a row, and until when the person is locked (V30 – survives a restart). */
-    @Column(name = "pin_failed_tries", nullable = false)
-    private int pinFailedTries;
-
-    @Column(name = "pin_locked_until")
-    private LocalDateTime pinLockedUntil;
 
     @Column(name = "room_account_id")
     private Long roomAccountId;
@@ -134,10 +122,24 @@ public class GuestStay {
         this.phone = blankToNull(person.phone());
         this.address = blankToNull(person.address());
         this.language = blankToNull(person.language());
-        this.passportNumber = com.resortclinic.backend.patient.Patient.normalPassport(person.passportNumber());
+        this.passportNumber = normalDocument(person.passportNumber());
         this.noPassportReason = passportNumber != null ? null : blankToNull(person.noPassportReason());
         this.mainGuest = mainGuest;
         this.guardianStayId = guardianStayId;
+    }
+
+    /** "c 0x 12-345" -> "C0X12345": the same passport / ID always looks the same. */
+    public static String normalDocument(String document) {
+        return document == null || document.isBlank() ? null : document.replaceAll("[\\s-]", "").toUpperCase();
+    }
+
+    /** Hotel account recovery: date of birth + passport / ID as the hotel saved them (no passport: the phone number). */
+    public boolean detailsMatch(LocalDate birth, String document) {
+        boolean dobOk = birth != null && birth.equals(dateOfBirth);
+        boolean documentOk = passportNumber != null ? normalDocument(passportNumber).equals(normalDocument(document))
+                : phone != null && document != null && !document.replaceAll("\\D", "").isEmpty()
+                        && phone.replaceAll("\\D", "").equals(document.replaceAll("\\D", ""));
+        return dobOk && documentOk;
     }
 
     private static String blankToNull(String s) {
@@ -153,29 +155,6 @@ public class GuestStay {
         return isChild(dateOfBirth, arrivalDate);
     }
 
-    public String getPinSetupCodeHash() { return pinSetupCodeHash; }
-
-    public void setPinSetupCodeHash(String hash) { this.pinSetupCodeHash = hash; }
-
-    public LocalDateTime getPinLockedUntil() { return pinLockedUntil; }
-
-    /** A wrong try: the fifth in a row locks the person for 15 minutes. */
-    public void pinFailed(LocalDateTime now, int maxTries, int lockMinutes) {
-        if (pinLockedUntil != null && now.isAfter(pinLockedUntil)) pinFailedTries = 0;
-        pinFailedTries++;
-        pinLockedUntil = pinFailedTries >= maxTries ? now.plusMinutes(lockMinutes) : null;
-    }
-
-    public void pinSucceeded() {
-        pinFailedTries = 0;
-        pinLockedUntil = null;
-    }
-
-    /** The person now has a clinic patient record (first booking, intake form, emergency or walk-in). */
-    public void linkPatient(Long patientId) {
-        this.patientId = patientId;
-    }
-
     /** The guest leaves. The type follows from the day: before the planned departure = EARLY. */
     public void checkOut(LocalDateTime when, boolean automatic) {
         this.checkedOutAt = when;
@@ -189,7 +168,7 @@ public class GuestStay {
 
     public boolean isOpen() { return checkedOutAt == null; }
     public Long getId() { return id; }
-    public Long getPatientId() { return patientId; }
+    public String getGuestRef() { return guestRef; }
     public String getFullName() { return fullName; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }
     public String getSex() { return sex; }
