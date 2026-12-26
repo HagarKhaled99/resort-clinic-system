@@ -20,7 +20,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /** One visit that has happened – a medical record (table "encounters", Flyway V8). */
 @Entity
@@ -87,6 +89,21 @@ public class Encounter {
     @OneToMany(mappedBy = "encounter", cascade = CascadeType.ALL)
     private List<Prescription> prescriptions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "encounter", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position")
+    private List<EncounterItem> items = new ArrayList<>();
+
+    /** Goes up with every change: a form opened before another change cannot overwrite it. */
+    @Version
+    @Column(nullable = false)
+    private int revision = 1;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @Column(name = "updated_by")
+    private Long updatedBy;
+
     protected Encounter() {
         // for JPA
     }
@@ -106,6 +123,33 @@ public class Encounter {
         this.instructions = instructions;
         this.notes = notes;
     }
+
+    /** The doctor corrects a saved visit (the version before is kept in encounter_history). */
+    public void correct(Classification classification, String complaint, String history, String examination, String diagnosis,
+                        DiagnosisStatus diagnosisStatus, String treatment, String instructions, String notes, Long doctorId) {
+        this.classification = classification;
+        this.complaint = complaint;
+        this.history = history;
+        this.examination = examination;
+        this.diagnosis = diagnosis;
+        this.diagnosisStatus = diagnosisStatus;
+        this.treatment = treatment;
+        this.instructions = instructions;
+        this.notes = notes;
+        this.updatedAt = LocalDateTime.now();
+        this.updatedBy = doctorId;
+    }
+
+    public void addItem(EncounterItem.Kind kind, String label, EncounterItem.Category category) {
+        items.add(new EncounterItem(this, kind, label, category, items.size()));
+    }
+
+    public List<EncounterItem> getItems() { return items; }
+    public List<String> labels(EncounterItem.Kind kind) {
+        return items.stream().filter(i -> i.getKind() == kind).map(EncounterItem::getLabel).toList();
+    }
+    public int getRevision() { return revision; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     public void setVitalSigns(VitalSigns vitalSigns) { this.vitalSigns = vitalSigns; }
     public void setSubmissionId(String submissionId) { this.submissionId = submissionId; }
@@ -134,5 +178,8 @@ public class Encounter {
     public String getInstructions() { return instructions; }
     public String getNotes() { return notes; }
     public VitalSigns getVitalSigns() { return vitalSigns; }
-    public List<Prescription> getPrescriptions() { return prescriptions; }
+    /** Every line ever saved, also the removed ones (their stock movements point at them). */
+    public List<Prescription> getAllPrescriptions() { return prescriptions; }
+    /** The prescription as it is now. */
+    public List<Prescription> getPrescriptions() { return prescriptions.stream().filter(p -> !p.isRemoved()).toList(); }
 }

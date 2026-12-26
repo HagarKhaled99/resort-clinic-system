@@ -30,7 +30,7 @@ import jakarta.validation.Valid;
  *   GET  /api/encounters/{id}
  *   PUT  /api/encounters/{id}/vital-signs     doctor + nurse: record / correct vital signs
  *   GET  /api/patients/{id}/encounters        visit history of one patient
- *   GET  /api/patients/me/visit-reports       patient (room login: needs the person's PIN): their completed visits
+ *   PUT  /api/encounters/{id}                 doctor: correct a saved visit (stock settled by the difference)
  *   GET  /api/classifications                 the classification dropdown
  */
 @RestController
@@ -38,30 +38,10 @@ public class EncounterController {
 
     private final EncounterService service;
     private final CurrentUserService currentUser;
-    private final com.resortclinic.backend.followup.FollowUpService followUps;
 
-    public EncounterController(EncounterService service, CurrentUserService currentUser,
-                               com.resortclinic.backend.followup.FollowUpService followUps) {
+    public EncounterController(EncounterService service, CurrentUserService currentUser) {
         this.service = service;
         this.currentUser = currentUser;
-        this.followUps = followUps;
-    }
-
-    /** The chosen person's own visit reports – only readable with their identity (G2), like their appointments. */
-    @GetMapping("/api/patients/me/visit-reports")
-    @PreAuthorize("hasRole('PATIENT')")
-    public List<EncounterDtos.VisitReport> myVisitReports(@AuthenticationPrincipal Jwt jwt) {
-        Long patientId = currentUser.viewingPatientId(jwt);
-        var planned = followUps.forPatient(patientId);
-        return service.forPatient(patientId).stream().map(e -> {
-            // the follow-up planned in this visit, not the appointment the visit was started from (also linked to it)
-            var f = planned.stream().filter(x -> e.id().equals(x.getEncounterId()) && x.getSource() == com.resortclinic.backend.followup.FollowUp.Source.ENCOUNTER)
-                    .findFirst().orElse(null);
-            boolean confirmed = "CONFIRMED".equals(e.diagnosisStatus());
-            return new EncounterDtos.VisitReport(e.id(), e.visitDateTime(), confirmed ? e.diagnosis() : null, confirmed,
-                    e.treatment(), e.instructions(), e.prescriptions(), f == null ? null : f.getDate(),
-                    f == null || f.getTime() == null ? null : f.getTime().toString(), f == null ? null : f.getReason());
-        }).toList();
     }
 
     @PostMapping("/api/encounters")
@@ -69,6 +49,12 @@ public class EncounterController {
     @PreAuthorize("hasRole('DOCTOR')")
     public EncounterDto create(@Valid @RequestBody CreateRequest request, @AuthenticationPrincipal Jwt jwt) {
         return service.create(request, currentUser.require(jwt).getId());
+    }
+
+    @PutMapping("/api/encounters/{id}")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public EncounterDto update(@PathVariable Long id, @Valid @RequestBody CreateRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return service.update(id, request, currentUser.require(jwt).getId());
     }
 
     @GetMapping("/api/encounters")

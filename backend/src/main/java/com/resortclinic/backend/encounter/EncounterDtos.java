@@ -39,10 +39,28 @@ public final class EncounterDtos {
         }
     }
 
-    /** One line of the prescription box (TA comments 7 and 9). */
-    public record PrescriptionRequest(@NotNull Long medicationId, @NotNull @Min(1) Integer quantity,
-                                      @Size(max = 60) String dose, @Size(max = 60) String frequency,
-                                      @Min(1) Integer durationDays) {
+    /**
+     * One line of the prescription. A medicine of the stock has medicationId; any other has its name, with the active
+     * ingredient when it is known and rxcui when it was chosen in the catalogue. id: a saved line that is being corrected.
+     * dispensed: handed out by the clinic (default for a stock medicine) – only then units leave the stock.
+     */
+    public record PrescriptionRequest(Long id, Long medicationId, @Size(max = 100) String name,
+                                      @Size(max = 300) String activeIngredient, @Size(max = 60) String strength,
+                                      @Min(1) Integer quantity, @Size(max = 100) String dose, @Size(max = 100) String frequency,
+                                      @Min(1) @Max(365) Integer durationDays, @Size(max = 40) String route,
+                                      @Size(max = 500) String instructions, Boolean dispensed, @Size(max = 20) String rxcui) {
+    }
+
+    /** A laboratory test or imaging the doctor decided to request. */
+    public record InvestigationRequest(@NotBlank @Size(max = 300) String label, @NotNull EncounterItem.Category category) {
+    }
+
+    /** What the doctor did with one suggestion of the decision support (kept in dss_suggestion_decisions). */
+    public record SuggestionDecision(@NotBlank @Size(max = 20) String ruleCode, int ruleVersion,
+                                     @NotBlank @Pattern(regexp = "DIAGNOSIS|INVESTIGATION") String kind,
+                                     @NotBlank @Size(max = 300) String suggestion,
+                                     @NotBlank @Pattern(regexp = "ACCEPTED|EDITED|REJECTED") String decision,
+                                     @Size(max = 300) String finalLabel, @Size(max = 300) String reason) {
     }
 
     /** "Follow-up: Yes" in the encounter form. Saved once, in the shared follow-up list. */
@@ -51,29 +69,40 @@ public final class EncounterDtos {
     }
 
     /**
-     * POST /api/encounters. Patient, complaint, classification and diagnosis are mandatory.
+     * POST /api/encounters and PUT /api/encounters/{id}. Patient, main complaint, classification and at least one diagnosis
+     * (confirmed or suspected) are mandatory. complaint / diagnosis / treatment / instructions as one text are still
+     * accepted from older callers; the lists win when both are sent.
+     * revision (PUT): the visit as it was when the form was opened.
      * fromFollowUpId is set when the visit was opened with "Start visit" on the Follow-Ups page.
      */
     public record CreateRequest(
             @NotNull Long patientId,
-            @NotBlank @Size(max = 500) String complaint,
-            @Size(max = 1000) String history,
-            @Size(max = 1000) String examination,
+            @Size(max = 2000) String complaint,
+            @Size(max = 2000) String history,
+            @Size(max = 4000) String examination,
             @NotBlank String classification,
-            @NotBlank @Size(max = 200) String diagnosis,
+            @Size(max = 2000) String diagnosis,
             Encounter.DiagnosisStatus diagnosisStatus,
-            @Size(max = 1000) String treatment,
-            @Size(max = 1000) String instructions,
+            @Size(max = 4000) String treatment,
+            @Size(max = 4000) String instructions,
             @Size(max = 1000) String notes,
             @Valid VitalSignsDto vitalSigns,
-            @Valid List<PrescriptionRequest> prescriptions,
+            @Valid @Size(max = 30) List<PrescriptionRequest> prescriptions,
             @Valid FollowUpRequest followUp,
             Long fromFollowUpId,
             Encounter.PregnancyStatus pregnancyStatus,
             @Min(1) @Max(45) Integer gestationWeeks,
             @Valid List<AlertAcknowledgement> acknowledgedAlerts,
             @Size(max = 64) String submissionId,
-            Long nurseVitalSignsId) {   // the nurse's pre-visit measurement the doctor reviewed in this form (V34)
+            Long nurseVitalSignsId,     // the nurse's pre-visit measurement the doctor reviewed in this form (V34)
+            @Size(max = 30) List<@NotBlank @Size(max = 300) String> mainComplaints,
+            @Size(max = 30) List<@NotBlank @Size(max = 300) String> diagnoses,
+            @Size(max = 30) List<@NotBlank @Size(max = 300) String> suspectedDiagnoses,
+            @Size(max = 30) List<@NotBlank @Size(max = 300) String> treatments,
+            @Size(max = 40) List<@NotBlank @Size(max = 300) String> furtherInstructions,
+            @Valid @Size(max = 40) List<InvestigationRequest> investigations,
+            @Valid @Size(max = 60) List<SuggestionDecision> suggestionDecisions,
+            Integer revision) {
     }
 
     /** A critical DSS alert the doctor confirmed before saving, with the optional reason (kept in dss_alert_log). */
@@ -81,8 +110,9 @@ public final class EncounterDtos {
                                        @Size(max = 500) String reason) {
     }
 
-    public record PrescriptionDto(Long id, Long medicationId, String medicationName, int quantity, String dose,
-                                  String frequency, Integer durationDays) {
+    public record PrescriptionDto(Long id, Long medicationId, String medicationName, Integer quantity, String dose,
+                                  String frequency, Integer durationDays, String source, boolean dispensed,
+                                  String activeIngredient, String strength, String route, String instructions, String rxcui) {
     }
 
     public record EncounterDto(
@@ -91,16 +121,8 @@ public final class EncounterDtos {
             String treatment, String instructions, String notes, VitalSignsDto vitalSigns,
             List<String> vitalSignWarnings, List<PrescriptionDto> prescriptions,
             Long fromFollowUpId, Long plannedFollowUpId, List<String> warnings,
-            String pregnancyStatus, Integer gestationWeeks) {
-    }
-
-    /**
-     * The guest portal's report of a completed visit (GET /api/patients/me/visit-reports). Only what the patient needs:
-     * the diagnosis once the doctor confirmed it, the prescribed medicines, the doctor's instructions and the follow-up.
-     * History, examination, vital signs and internal notes are not shown.
-     */
-    public record VisitReport(Long id, LocalDateTime visitDateTime, String diagnosis, boolean diagnosisFinal, String treatment,
-                              String instructions, List<PrescriptionDto> prescriptions, LocalDate followUpDate,
-                              String followUpTime, String followUpReason) {
+            String pregnancyStatus, Integer gestationWeeks, List<String> mainComplaints, List<String> diagnoses,
+            List<String> suspectedDiagnoses, List<String> treatments, List<String> furtherInstructions,
+            List<InvestigationRequest> investigations, int revision, LocalDateTime updatedAt) {
     }
 }
