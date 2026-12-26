@@ -10,13 +10,13 @@ COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 COPY src src
 RUN ./mvnw -B -q package -DskipTests
+# Unpacked (app.jar + lib/), the app starts faster than from one big jar
+RUN cp target/*.jar app.jar && java -Djarmode=tools -jar app.jar extract --destination unpacked
 
 # ---- 2) small runtime image ----
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar full.jar
-# Unpacked, the app starts faster than from one big jar
-RUN java -Djarmode=tools -jar full.jar extract --destination . --force && mv full.jar app.jar
+COPY --from=build /app/unpacked/ ./
 # Render tells the app which port to use in $PORT
 ENV PORT=8080
 # The resort's clock (the app also sets it itself; APP_TIME_ZONE overrides it)
