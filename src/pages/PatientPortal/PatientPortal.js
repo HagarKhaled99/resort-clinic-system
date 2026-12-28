@@ -8,7 +8,7 @@ import { HEALTH_CHAT_TEXT } from './healthChatText';
 import { intakeTranslations } from '../../data/intakeTranslations';
 import { getCurrentUser } from '../../utils/auth';
 import { setActingPatient } from '../../utils/api';
-import { forgetIdentity, loadRoomGuests, needsIdentity, roomGuestsNow } from '../../utils/roomGuests';
+import { forgetIdentity, identityStillValid, loadRoomGuests, needsIdentity, rememberedIdentity, roomGuestsNow } from '../../utils/roomGuests';
 import { getPatient } from '../../utils/patientStore';
 import { getFollowUpsForPatient, getMissedToRebook, displayStatus, syncFollowUps } from '../../utils/followUpStore';
 import { syncAll } from '../../utils/syncAll';
@@ -59,6 +59,7 @@ function LanguagePills({ lang, onChange, label }) {
  * A room login is shared by everybody in the room: a mother with her children, two parents and a child… The portal shows them
  * all ("In this room") and everything is done for the person chosen there. The hotel only opens the login; the person
  * registers for care themselves (PortalRegistration) and their own clinic PIN opens their information (IdentityGate).
+ * Somebody alone in the room enters it once per sign-in, people who share a room every 30 minutes.
  * An emergency report needs neither. Employees (phone login): one person, the same rules.
  */
 function PatientPortal() {
@@ -70,7 +71,7 @@ function PatientPortal() {
   useEffect(() => { reloadGuests(); }, [reloadGuests, dataVersion]);
   const selected = guests.find((g) => g.ref === chosenRef) || guests[0] || null;
   // G2: reading needs the chosen person's own PIN (the backend enforces it); a parent's PIN also opens their children
-  const [identity, setIdentity] = useState(null); // { patientId, readable, expiresInMinutes }
+  const [identity, setIdentity] = useState(rememberedIdentity); // { patientId, readable, expiresInMinutes, alone }
   const registered = selected?.patientId != null;
   const canRead = registered && (!needsIdentity() || Boolean(identity?.readable.includes(selected.patientId)));
   const onVerified = (v) => {
@@ -85,11 +86,18 @@ function PatientPortal() {
     else setIdentity((v) => v && { ...v, readable: [...v.readable, id] }); // a child: the parent's PIN opens it
     reloadGuests().then(() => syncAll('patient'));
   };
-  useEffect(() => { // the identity token lasts 30 minutes: ask again after that
-    if (!identity) return undefined;
+  useEffect(() => { // the identity token lasts 30 minutes: ask again after that (not for somebody alone: once per sign-in)
+    if (!identity || identity.alone) return undefined;
     const timer = setTimeout(() => { forgetIdentity(); setIdentity(null); }, (identity.expiresInMinutes || 30) * 60 * 1000);
     return () => clearTimeout(timer);
   }, [identity]);
+  const people = guests.length;
+  useEffect(() => { // remembered from before, or a second person came into the room: ask the server
+    if (!identity?.alone) return undefined;
+    let live = true;
+    identityStillValid(identity).then((ok) => { if (live && !ok) { forgetIdentity(); setIdentity(null); } });
+    return () => { live = false; };
+  }, [identity, people]);
   useEffect(() => () => forgetIdentity(), []);
   const patientId = selected?.patientId ?? null;
   const patient = getPatient(patientId);
@@ -155,7 +163,7 @@ function PatientPortal() {
 
   /** What must happen before this person's information may be used: register, or enter the PIN. null = nothing. */
   const gate = !selected || canRead ? null : registered
-    ? <IdentityGate key={selected.ref} guest={selected} lang={lang} onVerified={onVerified} codeSent={codeSent?.ref === selected.ref ? codeSent : null} />
+    ? <IdentityGate key={selected.ref} guest={selected} alone={guests.length === 1} lang={lang} onVerified={onVerified} codeSent={codeSent?.ref === selected.ref ? codeSent : null} />
     : <PortalRegistration key={selected.ref} guest={selected} lang={lang} onRegistered={onRegistered}
                           canRegisterChild={needsIdentity() ? guests.some((g) => !g.child && identity?.readable.includes(g.patientId))
                             : guests.some((g) => g.registered && !g.child)} />;

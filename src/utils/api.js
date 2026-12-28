@@ -19,12 +19,16 @@ export const remembers = () => localStorage.getItem(REMEMBER_KEY) === '1';
 export const setRemember = (on) => (on ? localStorage.setItem(REMEMBER_KEY, '1') : localStorage.removeItem(REMEMBER_KEY));
 export const sessionStore = () => (remembers() ? localStorage : sessionStorage);
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
-export const setToken = (token) => sessionStore().setItem(TOKEN_KEY, token);
+export const setToken = (token) => {
+  keepIdentity(null); // a new sign-in asks for the PIN again
+  sessionStore().setItem(TOKEN_KEY, token);
+};
 export const clearToken = () => {
   sessionStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(TOKEN_KEY);
   actingPatientId = null;
   identityToken = null;
+  keepIdentity(null);
 };
 
 // A room login is shared by everybody in the room: the portal says for whom a change is made (a parent booking for a
@@ -33,7 +37,21 @@ let actingPatientId = null;
 export const setActingPatient = (patientId) => { actingPatientId = patientId == null ? null : String(patientId); };
 
 // G2: before the portal READS anybody's records, that person enters their own PIN. The backend answers with a 30-minute
-// identity token, sent as X-Identity-Token (kept only in memory: a reload asks for the PIN again).
+// identity token, sent as X-Identity-Token (kept only in memory: a reload asks for the PIN again). Somebody alone behind
+// the login enters it once per sign-in: their identity is kept as long as the login (keepIdentity).
+const IDENTITY_KEY = 'resortClinicIdentity';
+export function keepIdentity(identity) {
+  sessionStorage.removeItem(IDENTITY_KEY);
+  localStorage.removeItem(IDENTITY_KEY);
+  if (identity) sessionStore().setItem(IDENTITY_KEY, JSON.stringify(identity));
+}
+export function keptIdentity() {
+  try {
+    return JSON.parse(sessionStorage.getItem(IDENTITY_KEY) || localStorage.getItem(IDENTITY_KEY));
+  } catch {
+    return null;
+  }
+}
 let identityToken = null;
 export const setIdentityToken = (token) => { identityToken = token || null; };
 

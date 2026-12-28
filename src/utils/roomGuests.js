@@ -9,7 +9,7 @@
 //  Person: { ref, name, room, hotel, patientId (null = not registered), registered, child, guardianPatientId, pinSet }
 //  Demo mode (no server): the same rules in this browser, without the PIN (the data never leaves this browser).
 // =============================================================
-import { apiFetch, isBackendEnabled, notifyDataChanged, setIdentityToken } from './api';
+import { apiFetch, isBackendEnabled, keepIdentity, keptIdentity, notifyDataChanged, setIdentityToken } from './api';
 import { getCurrentUser, normalRoom } from './auth';
 import { ageFromDob } from './age';
 import { localISOInDays } from './dates';
@@ -53,7 +53,9 @@ export async function loadRoomGuests() {
 
 const verified = (res) => {
   setIdentityToken(res.token);
-  return { patientId: res.patientId, readable: res.readablePatientIds || [], expiresInMinutes: res.expiresInMinutes };
+  const identity = { patientId: res.patientId, readable: res.readablePatientIds || [], expiresInMinutes: res.expiresInMinutes, alone: Boolean(res.alone) };
+  keepIdentity(identity.alone ? { ...identity, token: res.token } : null);
+  return identity;
 };
 
 /**
@@ -105,7 +107,25 @@ export const setUpPin = async (ref, { code, dateOfBirth, pin }) =>
 /** Forgot the PIN: a one-time code to the e-mail address the clinic has; without e-mail the nurse gets the request. Returns { message }. */
 export const forgotPin = (ref, { dateOfBirth }) => apiFetch(`${identityUrl(ref)}/forgot`, { method: 'POST', body: { dateOfBirth } });
 
+/** Leaving the portal page: the token is no longer sent. Somebody alone behind the login is known again on return. */
 export const forgetIdentity = () => setIdentityToken(null);
+
+/** Somebody alone behind this login who entered the PIN since signing in, or null. */
+export function rememberedIdentity() {
+  const kept = isBackendEnabled() ? keptIdentity() : null;
+  if (!kept?.token) return null;
+  const { token, ...identity } = kept;
+  setIdentityToken(token);
+  return identity;
+}
+
+/** Does the server still accept it? Not after a second person checked in to the room, or after a new PIN. */
+export async function identityStillValid(identity) {
+  const mine = await apiFetch('/api/patients/mine').catch(() => null); // no connection: decide later
+  if (mine === null || mine.some((p) => p.id === identity.patientId)) return true;
+  keepIdentity(null);
+  return false;
+}
 
 // ---------- Clinic desk ----------
 
