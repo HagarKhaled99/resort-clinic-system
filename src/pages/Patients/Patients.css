@@ -300,22 +300,12 @@
   font-weight: 600;
 }
 
-.pt-form-error,
-.pt-account.error {
+.pt-form-error {
   margin: 12px 0 0;
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--danger-soft);
   color: var(--danger-ink);
-  font-size: 14px;
-}
-
-.pt-account.success {
-  margin: 12px 0 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--palm-soft);
-  color: var(--palm-ink);
   font-size: 14px;
 }
 
@@ -327,7 +317,6 @@
 }
 
 /* ---- Portal access: room check-in / check-out (doctor feedback) ---- */
-.pt-access-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .pt-access-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
 .pt-access-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .pt-access-form select, .pt-access-form input { padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; }
@@ -361,10 +350,7 @@
 /* ---- Hotel stays: filter, badge, read-only stay fields (the hotel owns the stay) ---- */
 .pt-stay-filter { margin: 0 0 10px; }
 .pt-left { margin-left: auto; font-size: 0.7rem; }
-.pt-hotel-note { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--lagoon-soft); color: var(--lagoon-ink); font-size: 0.85rem; }
 .pt-form-grid input[readonly], .pt-form-grid select:disabled { background: var(--surface-sunken); color: var(--ink-muted); cursor: not-allowed; }
-.pt-stays { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.88rem; }
-.pt-stays li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* A hotel guest walks in: look up the room (the clinic does not list the hotel's guests) */
 .pt-walkin { padding: 12px 16px; margin-bottom: 16px; display: grid; gap: 10px; }

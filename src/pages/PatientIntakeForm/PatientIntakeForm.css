@@ -188,20 +188,6 @@
   color: white;
 }
 
-.intake-preview-note {
-  color: var(--palm-ink);
-  font-size: 12px;
-}
-
-.intake-footer {
-  display: flex;
-  justify-content: center;
-  padding: 18px;
-  color: var(--muted);
-  font-size: 10px;
-  text-align: center;
-}
-
 @media (max-width: 650px) {
   .intake-page {
     padding: 16px 10px;
@@ -288,10 +274,6 @@
     background: white;
     color: black;
     border: 1px solid var(--line-strong);
-  }
-
-  .intake-footer {
-    border-top: 1px solid var(--line-strong);
   }
 }
 

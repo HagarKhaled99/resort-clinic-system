@@ -15,14 +15,6 @@
   margin-bottom: 26px;
 }
 
-.medications-eyebrow {
-  margin: 0 0 8px;
-  color: var(--lagoon-ink);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.7px;
-}
-
 .medications-hero h2 {
   margin: 0;
   font-size: clamp(23px, 3vw, 30px);
@@ -122,34 +114,6 @@
   color: var(--text-muted);
   font-size: 11px;
   line-height: 1.4;
-}
-
-.medication-expiry-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 15px 17px;
-  border: 1px solid var(--sun);
-  border-radius: 12px;
-  background: var(--sun-soft);
-  color: var(--sun-ink);
-}
-
-.medication-expiry-notice > span {
-  font-size: 20px;
-}
-
-.medication-expiry-notice strong {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 13px;
-}
-
-.medication-expiry-notice p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
 }
 
 .medications-message {

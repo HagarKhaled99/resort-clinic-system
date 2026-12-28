@@ -133,29 +133,6 @@
 
 
 
-.follow-ups-page .fu-status-select {
-  padding: 9px 12px;
-  border: 1px solid var(--lagoon-soft);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--lagoon-ink);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  min-width: 120px;
-}
-
-.follow-ups-page .fu-status-select:hover {
-  border-color: var(--lagoon);
-}
-
-.follow-ups-page .fu-status-select:focus {
-  outline: 2px solid var(--lagoon);
-  outline-offset: 2px;
-}
-
-
-
 .follow-ups-page .fu-header {
   display: flex;
   justify-content: space-between;
@@ -320,10 +297,6 @@
 
 .fu-message.success { background: var(--palm-soft); color: var(--palm-ink); }
 .fu-message.error   { background: var(--danger-soft); color: var(--danger-ink); }
-
-.fu-booking select {
-  width: 100%;
-}
 
 /* ---- Consistent look: same heading as the other pages, dates on one line ---- */
 .follow-ups-page h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
