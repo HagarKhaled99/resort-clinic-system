@@ -83,14 +83,14 @@
 
 .hero-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #3a4556; }
 
-/* The scene fills the space under the text, edge to edge. The drawing is extra wide, so a short
-   panel trims only its sides (sea, sand, outer palms) – never the clinic or the palm tops. */
+/* The scene stands at the bottom, edge to edge, in its own size: it does not grow into free space above it (a taller scene
+   is a closer view: a huge clinic and no palms). The drawing is extra wide, so only its sides are trimmed. */
 .beach-scene {
   display: block;
-  flex: 1 1 0;
-  min-height: 170px;
+  flex: none;
+  height: max(243px, calc(100vh - 644px));
   width: calc(100% + 112px);
-  margin: 0 -56px;
+  margin: auto -56px 0;
 }
 
 /* ---------- Night picture (19:00–06:00, Night shift, or the moon button). Only the left side changes. ---------- */
@@ -319,7 +319,7 @@
   .hero-sun { top: 96px; width: 70px; height: 70px; }
   .hero-cloud-1 { top: 180px; }
   .hero-cloud-2 { top: 212px; }
-  .beach-scene { min-height: 150px; }
+  .beach-scene { height: max(231px, calc(100vh - 525px)); }
   .login-panel { padding: 76px 24px 24px; }
   .login-topbar { top: 24px; }
   .login-emergency { min-height: 50px; margin-bottom: 22px; }
