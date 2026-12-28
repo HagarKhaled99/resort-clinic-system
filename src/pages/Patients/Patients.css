@@ -357,7 +357,7 @@
 .pt-walkin-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .pt-walkin-form label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
 .pt-walkin-form label span { display: inline-flex; align-items: center; gap: 6px; }
-.pt-walkin-form input { width: 150px; }
+.pt-walkin-form input { width: 150px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: var(--surface); color: var(--ink); }
 .pt-walkin-form small { color: var(--ink-muted); flex-basis: 100%; }
 .pt-walkin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pt-walkin-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
