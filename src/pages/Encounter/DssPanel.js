@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isBackendEnabled } from "../../utils/api";
 import {
-  GROUPS, SAFETY_INCOMPLETE, checkKey, clinicalAlerts, incompleteItems, incompleteMedicines, missingAlerts, news2Alert, news2Label, runDssCheck,
-  shortText, triggerText,
+  SAFETY_INCOMPLETE, SEVERITY_WORDS, checkKey, clinicalAlerts, incompleteItems, incompleteMedicines, missingAlerts, news2Alert, news2Label,
+  plainWords, runDssCheck, shortText, triggerText,
 } from "./dss";
 
 export const DSS_DEBOUNCE_MS = 600;
@@ -72,13 +72,13 @@ export default function DssPanel({ visit, prescriptions, result, onResult, onBus
       <div className="enc-dss-head">
         <button type="button" className="enc-dss-toggle" aria-expanded={open} aria-controls="enc-dss-body"
                 onClick={() => setOpen(!open)}>
-          Decision support
+          Safety check
         </button>
         <span className="enc-dss-counts" aria-live="polite">
-          {critical > 0 && <span className="enc-dss-count is-critical" role="status">{critical} critical</span>}
-          {warning > 0 && <span className="enc-dss-count is-warning">{warning} warning{warning === 1 ? "" : "s"}</span>}
-          {info > 0 && <span className="enc-dss-count is-info">{info} info</span>}
-          {incomplete > 0 && <span className="enc-dss-count is-missing">{incomplete} incomplete</span>}
+          {critical > 0 && <span className="enc-dss-count is-critical" role="status">{critical} serious</span>}
+          {warning > 0 && <span className="enc-dss-count is-warning">{warning} to check</span>}
+          {info > 0 && <span className="enc-dss-count is-info">{info} note{info === 1 ? "" : "s"}</span>}
+          {incomplete > 0 && <span className="enc-dss-count is-missing">{incomplete} missing</span>}
           {notApplied > 0 && <span className="enc-dss-count is-missing">{notApplied} rule(s) not applied – pending approval</span>}
           {result && critical + warning === 0 && medicines.length === 0 && notApplied === 0 && (
             <span className="enc-dss-count">No clinical warnings</span>
@@ -88,7 +88,7 @@ export default function DssPanel({ visit, prescriptions, result, onResult, onBus
         </span>
       </div>
       <div id="enc-dss-body" className="enc-dss-body" hidden={!open}>
-        <button type="button" className="btn btn-outline" onClick={check} disabled={busy}>Recheck</button>
+        <button type="button" className="btn btn-outline" onClick={check} disabled={busy}>Check again</button>
         {error && <p className="enc-message error">{prescriptions.length > 0 && <strong>{SAFETY_INCOMPLETE} </strong>}{error}</p>}
         {result && <DssResults result={result} stale={stale && !busy} />}
         {/* new tab, so the unsaved visit stays open; "opener" keeps the login session (sessionStorage) in the new tab */}
@@ -113,8 +113,6 @@ const EVIDENCE = {
   X: "Experimental threshold chosen by the team",
   "E+X": "Source plus a team-chosen threshold",
 };
-
-const SEVERITY = { CRITICAL: "Critical", HIGH: "High", WARNING: "Warning", INFO: "Info" };
 
 const approvalText = (a, demo) => (a.ruleCode === "ALLERGY" ? "Always on: compares the documented allergy with the medicine. The grouping of medicines still needs the review of a physician"
   : !a.pendingApproval ? "Approved by a physician"
@@ -143,23 +141,28 @@ function Reference({ alert: a, demo }) {
 /** A clinical or medication-safety warning: problem, the patient data behind it, what to review, the reference. */
 function AlertCard({ alert: a, result }) {
   const demo = result.demoMode;
-  const trigger = triggerText(a, result);
+  const { heading, action } = plainWords(a);
+  const reasons = triggerText(a, result).split(" · ").filter(Boolean);
   return (
     <li className={`enc-dss-card is-${a.severity.toLowerCase()}`}>
       <div className="enc-dss-card-head">
-        <span className={`enc-dss-sev is-${a.severity.toLowerCase()}`}>{SEVERITY[a.severity] || a.severity}</span>
-        <strong>{a.title}</strong>
+        <span className={`enc-dss-sev is-${a.severity.toLowerCase()}`}>{SEVERITY_WORDS[a.severity] || a.severity}</span>
         {a.match === "POSSIBLE" && <span className="enc-dss-tag">possible match</span>}
         {a.pendingApproval && demo && <span className="enc-dss-tag is-demo">demo rule</span>}
       </div>
-      <dl className="enc-dss-facts">
-        {trigger && (<><dt>Based on</dt><dd>{trigger}</dd></>)}
-        <dt>Review</dt>
-        <dd>{shortText(a.messages[0])}</dd>
-      </dl>
+      <h4>{heading}</h4>
+      <div className="enc-problem-body">
+        <div>
+          <h5>Why</h5>
+          {reasons.length > 0 && <ul className="enc-signs">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+          <p>{shortText(a.messages[0])}</p>
+        </div>
+        {action && <div><h5>What to do</h5><p>{action}</p></div>}
+      </div>
       {a.repeatNote && <p className="enc-dss-repeat">{a.repeatNote}</p>}
       <details className="enc-dss-more">
-        <summary>Details and reference</summary>
+        <summary>Full text and medical source</summary>
+        <p><strong>{a.title}</strong></p>
         {a.messages.map((m) => <p key={m}>{m}</p>)}
         <Reference alert={a} demo={demo} />
       </details>
@@ -198,9 +201,9 @@ function AssessmentCard({ result }) {
   return (
     <div className={`enc-dss-assess${incomplete ? " has-missing" : ""}`}>
       <div className="enc-dss-card-head">
-        <span className="enc-dss-sev is-incomplete">{incomplete ? "Incomplete" : "Assessment"}</span>
-        <strong>{incomplete ? "Incomplete assessment" : "Assessment complete"}</strong>
-        {incomplete && <span className="enc-dss-tag">not a clinical warning – nothing was assumed normal</span>}
+        <span className="enc-dss-sev is-incomplete">{incomplete ? "Not a warning" : "Complete"}</span>
+        <strong>{incomplete ? "Missing information" : "Nothing is missing"}</strong>
+        {incomplete && <span className="enc-dss-tag">nothing was assumed normal</span>}
       </div>
       {medicines.length > 0 && (
         <ul className="enc-dss-medcheck">
@@ -218,8 +221,7 @@ function AssessmentCard({ result }) {
       {items.length > 0 && <ul className="enc-dss-missing">{items.map((t) => <li key={t}>{t}</li>)}</ul>}
       {incomplete && (
         <p className="enc-dss-assess-note">
-          Optional measurements can stay empty – the visit can still be saved. Individual clinical and medicine rules are still
-          checked with the values entered.
+          You can leave these empty – the visit can still be saved. The check uses the values you entered.
         </p>
       )}
       {(news2?.parts?.length > 0 || news2?.note || rules.length > 0) && (
@@ -259,10 +261,8 @@ function AssessmentCard({ result }) {
 
 export function DssResults({ result, stale }) {
   const findings = clinicalAlerts(result);
-  const groups = GROUPS.map((g) => ({ ...g, alerts: findings.filter((a) => g.severities.includes(a.severity)) }))
-    .filter((g) => g.alerts.length > 0);
-  const warnings = groups.filter((g) => g.id !== "info");
-  const info = groups.find((g) => g.id === "info");
+  const warnings = findings.filter((a) => a.severity !== "INFO"); // the most serious first (summarize)
+  const info = findings.filter((a) => a.severity === "INFO");
   const list = (alerts) => (
     <ul className="enc-dss-list">{alerts.map((a) => <AlertCard key={a.key} alert={a} result={result} />)}</ul>
   );
@@ -275,29 +275,24 @@ export function DssResults({ result, stale }) {
       {warnings.length === 0 && (
         <p className="enc-note">
           {incompleteMedicines(result).length
-            ? `${SAFETY_INCOMPLETE} See the incomplete assessment below.`
+            ? `${SAFETY_INCOMPLETE} See the missing information below.`
             : !result.demoMode && result.withheld.length
               ? "No clinical warnings from the approved rules. Rules pending physician approval were not applied and cannot warn yet."
               : "No clinical warnings."}
         </p>
       )}
-      {warnings.map((g) => (
-        <div key={g.id} className={`enc-dss-group is-${g.id}`}>
-          <h4>{g.label} <span className="badge badge-muted">{g.alerts.length}</span></h4>
-          {list(g.alerts)}
-        </div>
-      ))}
+      {warnings.length > 0 && list(warnings)}
       <AssessmentCard result={result} />
-      {info && (
+      {info.length > 0 && (
         <details className="enc-dss-group is-info">
-          <summary>{info.label} <span className="badge badge-muted">{info.alerts.length}</span></summary>
-          {list(info.alerts)}
+          <summary>Good to know <span className="badge badge-muted">{info.length}</span></summary>
+          {list(info)}
         </details>
       )}
       {!result.demoMode && result.withheld.length > 0 && (
         <p className="enc-note">{result.withheld.length} rule(s) pending physician approval were not applied.</p>
       )}
-      <p className="enc-dss-foot">Aid to clinical judgement only – the doctor decides.</p>
+      <p className="enc-dss-foot">This only helps you check – the doctor decides.</p>
     </div>
   );
 }

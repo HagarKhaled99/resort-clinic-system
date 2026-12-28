@@ -87,6 +87,7 @@ public class SuggestionService {
                 if (!rule.rejected()) withheld.add(rule.code());
                 continue;
             }
+            matches(p.path("supports"), known, findings, new LinkedHashSet<>());   // more signs for the same problem; never needed for the rule
             missing.addAll(terms(p.path("ask")));
             List<String> context = new ArrayList<>();
             for (JsonNode c : p.path("context")) {
@@ -113,7 +114,7 @@ public class SuggestionService {
                 rule.sourceUrl(), rule.sourceVersion(), rule.approved() ? "APPROVED" : "PENDING", urgent(rule),
                 rule.parameters().path("investigations").size() == 0 && !urgent(rule), context, List.of());
         out.merge(kind + "|" + label.toLowerCase(Locale.ROOT), s, (first, again) -> new Suggestion(first.ruleCode(), first.ruleVersion(),
-                kind, first.label(), first.category(), first.title(), first.findings(), first.missing(), first.limitations(), first.source(),
+                kind, first.label(), first.category(), first.title(), distinct(first.findings(), again.findings()), first.missing(), first.limitations(), first.source(),
                 first.sourceSection(), first.sourceUrl(), first.sourceVersion(), first.approvalStatus(), first.urgent(), first.noRoutineTests(),
                 distinct(first.context(), again.context()), distinct(first.alsoFor(), List.of(again.ruleCode() + " " + again.title()))));
     }
@@ -130,6 +131,7 @@ public class SuggestionService {
 
     private static List<String> allTerms(JsonNode p) {
         List<String> all = new ArrayList<>(terms(p.path("none")));
+        all.addAll(terms(p.path("supports")));
         for (JsonNode g : p.path("all")) all.addAll(terms(g));
         for (JsonNode g : p.path("atLeast").path("groups")) all.addAll(terms(g));
         return all;

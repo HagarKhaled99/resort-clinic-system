@@ -58,7 +58,7 @@ class DssRuleTests {
 
     @Test
     void everyRuleStartsPendingWithItsSource() {
-        List<String> changed = List.of("CDS-P04", "SUG-05", "SUG-06", "SUG-08", "SUG-10", "SUG-12", "SUG-13");
+        List<String> changed = List.of("CDS-P04", "SUG-05", "SUG-06", "SUG-07", "SUG-08", "SUG-10", "SUG-12", "SUG-13", "SUG-37");
         assertThat(knowledgeBase.rules()).isNotEmpty();
         knowledgeBase.rules().values().forEach(r -> {
             assertThat(r.approvalStatus()).as(r.code()).isEqualTo("PENDING");
@@ -70,8 +70,8 @@ class DssRuleTests {
                 assertThat(r.sourceStatus()).as(r.code()).isEqualTo("RETRIEVED");
             }
             if (r.evidenceType().equals("NONE")) assertThat(r.sourceStatus()).as(r.code()).isEqualTo("NOT_ACCESSIBLE");
-            // a change = version 2, still pending: CDS-P04 (IFRC 2025 PDF, V28), limits text or "emergency" (V45)
-            assertThat(r.version()).as(r.code()).isEqualTo(changed.contains(r.code()) ? 2 : 1);
+            // a change = version 2, still pending: CDS-P04 (IFRC 2025 PDF, V28), limits text or "emergency" (V45), supporting signs (V47; SUG-10 changed twice)
+            assertThat(r.version()).as(r.code()).isEqualTo(r.code().equals("SUG-10") ? 3 : changed.contains(r.code()) ? 2 : 1);
         });
     }
 

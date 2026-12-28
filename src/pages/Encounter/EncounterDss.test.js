@@ -47,7 +47,7 @@ test('pregnancy unknown, then confirmed by the doctor: the warning goes away by 
   expect(clinicalRequests).toHaveLength(0);
   await act(async () => { jest.advanceTimersByTime(700); });
   expect(await screen.findByText('Pregnancy status not recorded', { selector: '.enc-dss-missing li' })).toBeInTheDocument();
-  expect(screen.getByText('1 incomplete')).toBeInTheDocument(); // missing information, not a clinical warning
+  expect(screen.getByText('1 missing')).toBeInTheDocument(); // missing information, not a clinical warning
   expect(clinicalRequests[0].pregnancyStatus).toBeNull();
   expect(await screen.findByText(/Intake form \(2026-12-15\)/)).toBeInTheDocument(); // the patient's own answer
 
@@ -64,7 +64,7 @@ test('pregnancy unknown, then confirmed by the doctor: the warning goes away by 
   await act(async () => { jest.advanceTimersByTime(700); });
   await waitFor(() => expect(screen.queryByText('Pregnancy status not recorded', { selector: '.enc-dss-missing li' })).not.toBeInTheDocument());
   expect(clinicalRequests[clinicalRequests.length - 1].pregnancyStatus).toBe('NOT_PREGNANT');
-  expect(screen.queryByText('1 incomplete')).not.toBeInTheDocument();
+  expect(screen.queryByText('1 missing')).not.toBeInTheDocument();
   expect(screen.getByText('No clinical warnings')).toBeInTheDocument();
   expect(screen.getByLabelText('Pulse (bpm)')).toHaveValue(96); // unsaved form kept
 });
@@ -109,8 +109,9 @@ test('choosing a medicine checks it at once – before "Add medicine" – and re
   await act(async () => { jest.advanceTimersByTime(700); });
   await waitFor(() => expect(medicationRequests).toHaveLength(1));
   expect(medicationRequests[0].medicines).toEqual([expect.objectContaining({ medicationId: 3 })]);
-  expect(await screen.findByText(/Critical: Allergy to a class named in the label/)).toBeInTheDocument();
-  expect(screen.getByText('1 critical')).toBeInTheDocument();
+  // said beside the medicine and in the panel
+  expect(await screen.findAllByText("Amoxicillin 500mg fits an allergy in the patient's record")).toHaveLength(2);
+  expect(screen.getByText('1 serious')).toBeInTheDocument();
   expect(screen.getByText('Selected (not added yet): Amoxicillin 500mg', { exact: false })).toBeInTheDocument();
   // chosen is not prescribed: the form says so, and saving stops instead of dropping the medicine silently
   expect(screen.getByText(/Not prescribed yet/)).toHaveTextContent('Amoxicillin 500mg');
@@ -120,8 +121,8 @@ test('choosing a medicine checks it at once – before "Add medicine" – and re
 
   fireEvent.change(screen.getByLabelText('Medicine'), { target: { value: '' } }); // choice removed
   await act(async () => { jest.advanceTimersByTime(700); });
-  await waitFor(() => expect(screen.queryByText('1 critical')).not.toBeInTheDocument());
-  expect(screen.queryByText(/Critical: Allergy/)).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByText('1 serious')).not.toBeInTheDocument());
+  expect(screen.queryByText(/fits an allergy/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Not prescribed yet/)).not.toBeInTheDocument();
 });
 
@@ -164,7 +165,7 @@ test('an older answer of the server never replaces the check of the medicine wri
   fireEvent.click(screen.getByLabelText('Type by hand'));
   const name = screen.getByLabelText('Medicine name');
   const answer = async (request, title) => act(async () => request.resolve({ withheldRules: [], demoMode: true, lines: request.body.medicines.map((m) => ({
-    key: m.key, medicationName: m.name, incomplete: [], alerts: [{ ruleCode: 'ALLERGY', severity: 'CRITICAL', title, message: m.name, subject: m.name }] })) }));
+    key: m.key, medicationName: m.name, incomplete: [], alerts: [{ ruleCode: 'ALLERGY', severity: 'CRITICAL', title, message: title, subject: m.name }] })) }));
 
   fireEvent.change(name, { target: { value: 'Old medicine' } });
   await act(async () => { jest.advanceTimersByTime(700); });
@@ -172,10 +173,10 @@ test('an older answer of the server never replaces the check of the medicine wri
   await act(async () => { jest.advanceTimersByTime(700); });
   expect(waiting.map((w) => w.body.medicines[0].name)).toEqual(['Old medicine', 'New medicine']);
   await answer(waiting[1], 'Newer answer');
-  expect(await screen.findByText(/Critical: Newer answer/)).toBeInTheDocument();
+  expect((await screen.findAllByText(/Newer answer/)).length).toBeGreaterThan(0);
   await answer(waiting[0], 'Older answer');
   expect(screen.queryByText(/Older answer/)).not.toBeInTheDocument();
-  expect(screen.getByText(/Critical: Newer answer/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Newer answer/).length).toBeGreaterThan(0);
 });
 
 test('a medicine the check cannot identify never gets "No clinical warnings"', async () => {
@@ -216,17 +217,17 @@ test('suggestions stay suggestions until the doctor accepts, changes or rejects 
   render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
   await act(async () => { jest.advanceTimersByTime(700); });
   const panel = within(await screen.findByRole('region', { name: 'Suggestions to consider' }));
-  expect(await panel.findAllByText(/demo rule – not approved/)).toHaveLength(3);
+  expect(await panel.findAllByText(/rule not approved yet/)).toHaveLength(1);
   expect(screen.getByText('Nothing requested.')).toBeInTheDocument(); // a suggestion is not a request
   expect(panel.getByText('Read as: “ankel” = ankle')).toBeInTheDocument();
   expect(panel.getAllByText('Emergency – act first')).toHaveLength(1);
-  expect(panel.getAllByText(/Diabetes is recorded/)).toHaveLength(3);
+  expect(panel.getAllByText(/Diabetes is recorded/)).toHaveLength(1);
 
-  fireEvent.click(panel.getByRole('button', { name: 'Accept Ankle fracture' }));
+  fireEvent.click(panel.getByRole('button', { name: 'Add Ankle fracture as suspected' }));
   fireEvent.click(panel.getByRole('button', { name: 'Edit Ankle X-ray' }));
   fireEvent.change(panel.getByLabelText('Change Ankle X-ray'), { target: { value: 'Ankle X-ray, 2 views' } });
   fireEvent.click(panel.getByRole('button', { name: 'Add' }));
-  fireEvent.click(panel.getByRole('button', { name: 'Reject CT ankle' }));
+  fireEvent.click(panel.getByRole('button', { name: 'Not needed: CT ankle' }));
   expect(within(screen.getByRole('list', { name: 'Requested investigations' })).getAllByRole('listitem')).toHaveLength(1);
 
   fireEvent.click(screen.getByRole('button', { name: 'Fever' }));

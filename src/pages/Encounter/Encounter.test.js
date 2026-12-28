@@ -188,11 +188,11 @@ test('a typed penicillin warns at once, must be justified, and an unknown medici
   const moves = getStockMovements().length;
   fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
   const dialog = within(screen.getByRole('dialog'));
-  fireEvent.click(dialog.getByRole('button', { name: /acknowledge/i }));
-  expect(dialog.getByText(/give a reason/i)).toBeInTheDocument();
+  fireEvent.click(dialog.getByRole('button', { name: /I checked/ }));
+  expect(dialog.getByText(/write why you continue/i)).toBeInTheDocument();
   expect(getEncountersForPatient(1)).toHaveLength(before);
   fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Tolerated last year' } });
-  fireEvent.click(dialog.getByRole('button', { name: /acknowledge/i }));
+  fireEvent.click(dialog.getByRole('button', { name: /I checked/ }));
   expect(getEncountersForPatient(1)).toHaveLength(before + 1);
   expect(getStockMovements()).toHaveLength(moves); // bought outside: the stock does not change
 });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, fetchFile } from "../../utils/api";
-import { shortText } from "./dss";
+import { plainWords, shortText } from "./dss";
 
 const when = (t) => (t ? String(t).slice(0, 16).replace("T", " ") : "");
 
@@ -149,7 +149,7 @@ export default function PrescriptionDialog({ encounterId, onClose }) {
               <>
                 <strong>Warnings to review before issuing</strong>
                 <ul className="enc-dss-confirm-list">
-                  {open.map((a, i) => <li key={i} className={`is-${a.severity.toLowerCase()}`}><strong>{a.title}</strong><span>{shortText(a.message)}</span></li>)}
+                  {open.map((a, i) => <li key={i} className={`is-${a.severity.toLowerCase()}`}><strong>{plainWords(a).heading}</strong><span>{shortText(a.message)}</span></li>)}
                 </ul>
                 <label>
                   Reason for continuing{critical ? " (required)" : " (optional)"}
