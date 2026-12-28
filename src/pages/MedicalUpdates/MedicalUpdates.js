@@ -4,7 +4,7 @@ import "../Statistics/Statistics.css";
 import "./MedicalUpdates.css";
 
 export const UPDATE_TYPES = {
-  CONFERENCE: "Conferences", EVENT: "Events & workshops", RESEARCH: "Recent research", STUDY: "Studies", NEWS: "Medical news",
+  NEWS: "Medical news", RESEARCH: "Recent research", STUDY: "Studies", CONFERENCE: "Conferences",
 };
 const EMPTY = { q: "", specialty: "", type: "", from: "", to: "" };
 const day = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "No date given");
@@ -60,7 +60,7 @@ function MedicalUpdates() {
       <header className="updates-head">
         <div>
           <h2>Medical Updates</h2>
-          <p>For reading only. They never change the decision-support rules and are not a recommendation for a patient.</p>
+          <p>Outbreaks and medicine safety of the last 60 days come first. For reading only: they never change the decision-support rules and are not a recommendation for a patient.</p>
         </div>
         <button type="button" className="btn btn-outline" onClick={refresh} disabled={busy}>{busy ? "Updating…" : "Update now"}</button>
       </header>

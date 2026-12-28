@@ -20,6 +20,7 @@ test('title, source, date and a direct link; an unavailable source is named', as
   expect(screen.getByText('20 Dec 2026 · Test source · Emergency medicine')).toBeInTheDocument();
   expect(screen.getByText('No date given · Other source')).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent(/Last successful update: 26 Dec 2026.*Not available at the moment: Other source \(last loaded: never\)/);
+  expect(screen.queryByRole('option', { name: /workshops/ })).not.toBeInTheDocument();
   expect(screen.getByText(/never change the decision-support rules/)).toBeInTheDocument();
 });
 
