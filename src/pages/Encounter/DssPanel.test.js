@@ -47,7 +47,9 @@ test('cards are grouped by severity with problem, triggering data and review; an
   expect(screen.getByText('Possible severe hyperthermia.')).toBeInTheDocument(); // first sentence only on the card
   expect(screen.getByText('NEWS2 total 8 (partial – some measurements missing)')).toBeInTheDocument(); // triggering data
   expect(screen.getAllByText('Why').length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText(/Look at the patient now and measure again/)).toBeInTheDocument(); // what to do
+  // what to do is complete and never inside the closed details; the hospital band and the clinic's own steps are told apart
+  const act = screen.getByText(/Emergency: the doctor sees the patient now.*transfer to a hospital \(RCP, hospital: 7 or more\).*clinic's own emergency steps/);
+  expect(act.closest('details')).toBeNull();
   expect(screen.getByText('Serious – stop and check')).toBeInTheDocument();
   // missing information is one neutral card, not a warning
   expect(screen.getByText('Missing information')).toBeInTheDocument();

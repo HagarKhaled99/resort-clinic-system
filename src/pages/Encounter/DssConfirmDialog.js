@@ -53,6 +53,7 @@ export default function DssConfirmDialog({ result, onReview, onConfirm }) {
                 <span className="enc-hint">{SEVERITY_WORDS[a.severity]}</span>
                 <strong>{plainWords(a).heading}</strong>
                 <span>{shortText(a.messages[0])}</span>
+                {a.ruleCode.startsWith("CDS") && plainWords(a).action && <span><strong>What to do: </strong>{plainWords(a).action}</span>}
               </li>
             ))}
           </ul>
