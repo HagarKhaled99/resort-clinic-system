@@ -169,4 +169,17 @@ class VisitCorrectionTests {
     private ResultActions option(String body) throws Exception {
         return mvc.perform(post("/api/clinical-options").header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON).content(body));
     }
+
+    @Test
+    void anAddedOptionCanBeTakenOffTheListByTheDoctorOnly() throws Exception {
+        jdbc.update("INSERT INTO clinical_options (category, label, label_key) VALUES ('CHEST', 'Test Rhonchi', 'test rhonchi')");
+        for (String other : new String[] {tokens.nurse(), tokens.hotel()}) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/clinical-options")
+                    .param("category", "CHEST").param("label", "Test Rhonchi").header("Authorization", other)).andExpect(status().isForbidden());
+        }
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/clinical-options")
+                .param("category", "CHEST").param("label", "test  RHONCHI").header("Authorization", tokens.doctor())).andExpect(status().isNoContent());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM clinical_options WHERE label_key = 'test rhonchi'", Long.class)).isZero();
+    }
 }
