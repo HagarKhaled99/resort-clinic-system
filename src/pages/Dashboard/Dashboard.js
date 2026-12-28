@@ -15,6 +15,7 @@ import {
   EncounterIcon, CalendarIcon, PillIcon, AlertIcon, PlusIcon, ClockIcon, PinIcon, PatientsIcon,
   ChevronLeftIcon,
 } from '../../components/Icons';
+import PinRequests from '../../components/PinRequests/PinRequests';
 import PasswordResetRequests from '../../components/PasswordResetRequests/PasswordResetRequests';
 import useClinicData from '../../utils/useClinicData';
 import {
@@ -267,6 +268,9 @@ function Dashboard() {
 
       {/* "Forgot password" requests – only shown when one is waiting */}
       <PasswordResetRequests />
+
+      {/* patients without e-mail who forgot their PIN: the nurse's work, not the doctor's */}
+      {nurse && <PinRequests />}
 
       {message.text && (
         <p className={`dash-message ${message.kind === 'error' ? 'is-error' : ''}`} role="status">{message.text}</p>

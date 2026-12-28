@@ -6,7 +6,7 @@ import { forgotPin, setUpPin, verifyPin } from '../../utils/roomGuests';
  * Who is reading? A room login is shared by everybody in the room and opened by the hotel, so before the portal shows anybody's
  * information, that person enters their OWN clinic PIN (the backend enforces it). The PIN is chosen when registering for care.
  * Forgot it, or registered at the clinic desk without one: a one-time code from the CLINIC – by e-mail to the address the
- * clinic has, or in person with the passport / ID. The hotel cannot give or reset it. Emergencies never need a PIN.
+ * clinic has; without e-mail the request goes to the nurse, who gives the code in person. The hotel cannot give or reset it. Emergencies never need a PIN.
  */
 export const IDENTITY_TEXT = {
   en: {
@@ -15,7 +15,7 @@ export const IDENTITY_TEXT = {
     code: "Verification code", setupTitle: 'Set your personal PIN', dob: 'Date of birth',
     newPin: 'New PIN (4–8 digits)', save: 'Save PIN', back: 'I already have a PIN',
     forgot: "Forgot your PIN? Enter your date of birth – a one-time code goes to the e-mail address you gave the clinic.", forgotLink: "Forgot your PIN?", forgotTitle: "Forgot your PIN", send: "Send code",
-    sent: "If the date of birth is right and the clinic has your e-mail address, a one-time code is on its way. No e-mail? The clinic desk gives you a code when you show your passport / ID.", noPinNeeded: 'Emergency reports always work without the PIN.',
+    sent: "If the date of birth is right, a one-time code is on its way to your e-mail. No e-mail? The nurse at the clinic has your request and gives you a code when you show your passport / ID.", noPinNeeded: 'Emergency reports always work without the PIN.',
   },
   ar: {
     title: (name) => `أدخل الرقم السري الخاص بـ ${name}`, why: 'حساب الغرفة مشترك. لرؤية المواعيد والتقارير يستخدم كل شخص رقمه السري.',
@@ -23,7 +23,7 @@ export const IDENTITY_TEXT = {
     code: "رمز التحقق", setupTitle: 'تعيين الرقم السري الشخصي', dob: 'تاريخ الميلاد',
     newPin: 'رقم سري جديد (4–8 أرقام)', save: 'حفظ الرقم السري', back: 'لدي رقم سري بالفعل',
     forgot: "نسيت رقمك السري؟ أدخل تاريخ ميلادك – يُرسل رمز لمرة واحدة إلى البريد الإلكتروني الذي أعطيته للعيادة.", forgotLink: "نسيت رقمك السري؟", forgotTitle: "نسيت رقمك السري", send: "إرسال الرمز",
-    sent: "إذا كان تاريخ الميلاد صحيحًا ولدى العيادة بريدك الإلكتروني، فالرمز في الطريق. لا يوجد بريد؟ يعطيك مكتب العيادة رمزًا عند إظهار جواز السفر / الهوية.", noPinNeeded: 'الإبلاغ عن الطوارئ يعمل دائماً بدون الرقم السري.',
+    sent: "إذا كان تاريخ الميلاد صحيحًا، فالرمز في الطريق إلى بريدك الإلكتروني. لا يوجد بريد؟ وصل طلبك إلى الممرضة في العيادة، وستعطيك رمزًا عند إظهار جواز السفر / الهوية.", noPinNeeded: 'الإبلاغ عن الطوارئ يعمل دائماً بدون الرقم السري.',
   },
   de: {
     title: (name) => `PIN von ${name} eingeben`, why: 'Der Zimmer-Login wird geteilt. Termine und Berichte sieht jede Person nur mit ihrer eigenen PIN.',
@@ -31,7 +31,7 @@ export const IDENTITY_TEXT = {
     code: "Bestätigungscode", setupTitle: 'Persönliche PIN festlegen', dob: 'Geburtsdatum',
     newPin: 'Neue PIN (4–8 Ziffern)', save: 'PIN speichern', back: 'Ich habe schon eine PIN',
     forgot: "PIN vergessen? Geben Sie Ihr Geburtsdatum ein – ein Einmalcode geht an die E-Mail-Adresse, die Sie der Klinik gegeben haben.", forgotLink: "PIN vergessen?", forgotTitle: "PIN vergessen", send: "Code senden",
-    sent: "Wenn das Geburtsdatum stimmt und die Klinik Ihre E-Mail-Adresse hat, ist ein Einmalcode unterwegs. Keine E-Mail? Die Klinik gibt Ihnen einen Code, wenn Sie Pass / Ausweis zeigen.", noPinNeeded: 'Notfälle melden geht immer ohne PIN.',
+    sent: "Wenn das Geburtsdatum stimmt, ist ein Einmalcode an Ihre E-Mail unterwegs. Keine E-Mail? Die Pflegekraft der Klinik hat Ihre Anfrage und gibt Ihnen einen Code, wenn Sie Pass / Ausweis zeigen.", noPinNeeded: 'Notfälle melden geht immer ohne PIN.',
   },
   it: {
     title: (name) => `Inserisci il PIN di ${name}`, why: "L'accesso della camera è condiviso. Per vedere appuntamenti e referti ognuno usa il proprio PIN.",
@@ -39,7 +39,7 @@ export const IDENTITY_TEXT = {
     code: "Codice di verifica", setupTitle: 'Imposta il tuo PIN personale', dob: 'Data di nascita',
     newPin: 'Nuovo PIN (4–8 cifre)', save: 'Salva PIN', back: 'Ho già un PIN',
     forgot: "PIN dimenticato? Inserisca la data di nascita – un codice monouso arriva all'indirizzo e-mail dato alla clinica.", forgotLink: "PIN dimenticato?", forgotTitle: "PIN dimenticato", send: "Invia codice",
-    sent: "Se la data di nascita è giusta e la clinica ha la sua e-mail, un codice monouso è in arrivo. Nessuna e-mail? La clinica le dà un codice mostrando passaporto / documento.", noPinNeeded: 'Le emergenze funzionano sempre senza PIN.',
+    sent: "Se la data di nascita è giusta, un codice monouso è in arrivo alla sua e-mail. Nessuna e-mail? L'infermiera della clinica ha la sua richiesta e le dà un codice mostrando passaporto / documento.", noPinNeeded: 'Le emergenze funzionano sempre senza PIN.',
   },
   ru: {
     title: (name) => `Введите PIN-код: ${name}`, why: 'Вход в номер общий. Чтобы видеть записи и отчёты, каждый использует свой PIN-код.',
@@ -47,7 +47,7 @@ export const IDENTITY_TEXT = {
     code: "Код подтверждения", setupTitle: 'Задайте личный PIN-код', dob: 'Дата рождения',
     newPin: 'Новый PIN-код (4–8 цифр)', save: 'Сохранить PIN-код', back: 'У меня уже есть PIN-код',
     forgot: "Забыли PIN-код? Введите дату рождения – одноразовый код придёт на e-mail, который вы дали клинике.", forgotLink: "Забыли PIN-код?", forgotTitle: "Забыли PIN-код", send: "Отправить код",
-    sent: "Если дата рождения верна и у клиники есть ваш e-mail, одноразовый код уже в пути. Нет e-mail? В клинике вам дадут код по паспорту / документу.", noPinNeeded: 'Экстренные сообщения всегда работают без PIN-кода.',
+    sent: "Если дата рождения верна, одноразовый код уже отправлен на ваш e-mail. Нет e-mail? Медсестра клиники получила ваш запрос и даст код по паспорту / документу.", noPinNeeded: 'Экстренные сообщения всегда работают без PIN-кода.',
   },
   pl: {
     title: (name) => `Wpisz PIN: ${name}`, why: 'Logowanie do pokoju jest wspólne. Aby zobaczyć wizyty i raporty, każdy używa własnego PIN-u.',
@@ -55,7 +55,7 @@ export const IDENTITY_TEXT = {
     code: "Kod weryfikacyjny", setupTitle: 'Ustaw osobisty PIN', dob: 'Data urodzenia',
     newPin: 'Nowy PIN (4–8 cyfr)', save: 'Zapisz PIN', back: 'Mam już PIN',
     forgot: "Nie pamiętasz PIN-u? Podaj datę urodzenia – jednorazowy kod przyjdzie na adres e-mail podany w klinice.", forgotLink: "Nie pamiętasz PIN-u?", forgotTitle: "Nie pamiętam PIN-u", send: "Wyślij kod",
-    sent: "Jeśli data urodzenia się zgadza i klinika ma Twój e-mail, jednorazowy kod jest w drodze. Brak e-maila? Klinika da Ci kod po okazaniu paszportu / dowodu.", noPinNeeded: 'Zgłoszenia nagłe zawsze działają bez PIN-u.',
+    sent: "Jeśli data urodzenia się zgadza, jednorazowy kod jest w drodze na Twój e-mail. Brak e-maila? Pielęgniarka w klinice ma Twoją prośbę i da Ci kod po okazaniu paszportu / dowodu.", noPinNeeded: 'Zgłoszenia nagłe zawsze działają bez PIN-u.',
   },
 };
 

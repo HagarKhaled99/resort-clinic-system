@@ -102,7 +102,7 @@ export const verifyPin = async (ref, pin) => verified(await apiFetch(identityUrl
 export const setUpPin = async (ref, { code, dateOfBirth, pin }) =>
   verified(await apiFetch(`${identityUrl(ref)}/setup`, { method: 'POST', body: { code, dateOfBirth, pin } }));
 
-/** Forgot the PIN: a one-time code to the e-mail address the clinic has. Returns { message }. */
+/** Forgot the PIN: a one-time code to the e-mail address the clinic has; without e-mail the nurse gets the request. Returns { message }. */
 export const forgotPin = (ref, { dateOfBirth }) => apiFetch(`${identityUrl(ref)}/forgot`, { method: 'POST', body: { dateOfBirth } });
 
 export const forgetIdentity = () => setIdentityToken(null);
@@ -156,7 +156,10 @@ export async function portalAccess(patientId) {
   return { active: Boolean(link), room: link?.room || null, pinSet: false, guardianPatientId: getPatient(patientId)?.guardianPatientId ?? null };
 }
 
-/** After checking the passport / ID: a one-time code for a new PIN, shown once. Returns { ok, code } or { ok: false, message }. */
+/** Nurse: who forgot the PIN and has no e-mail – [{ patientId, name, room, requestedAt }]. */
+export const pinRequests = async () => (isBackendEnabled() ? apiFetch('/api/pin-requests') : []);
+
+/** Nurse only, after checking the passport / ID: a one-time code for a new PIN, shown once. Returns { ok, code } or { ok: false, message }. */
 export async function newPinCode(patientId) {
   if (!isBackendEnabled()) return { ok: false, message: 'PIN codes need the clinic server.' };
   try {

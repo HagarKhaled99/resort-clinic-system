@@ -99,7 +99,7 @@ test('a returning patient is connected with their room only by the staff, after 
   fireEvent.change(within(access).getByLabelText('Room to connect'), { target: { value: 'SR-214' } });
   fireEvent.click(within(access).getByRole('button', { name: 'Find' }));
   fireEvent.click(await within(access).findByRole('button', { name: 'Connect with Markus Müller' }));
-  expect(await within(access).findByText(/Connected\. Give the patient a PIN code/)).toBeInTheDocument();
+  expect(await within(access).findByText(/Connected\. The nurse gives the patient a PIN code/)).toBeInTheDocument();
   expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/passport/));
 });
 
