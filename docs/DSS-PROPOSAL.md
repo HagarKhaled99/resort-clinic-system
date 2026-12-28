@@ -641,3 +641,34 @@ Looked at and **not used**: MSF Clinical Guidelines (all rights reserved, writte
 - `DRUG_LABELS_LIVE=false` switches the requests off.
 
 **13.6 To approve before use with real patients** – the 42 rules of section 11, 42 suggestion rules (SUG-01 to SUG-42), MED-15, MED-16, the allergy groups, the group names in `LabelSearch` and the word list.
+
+---
+
+## 14. Refined suggestion rules (V48, 28 December 2026)
+
+A manual test showed an emergency warning for diabetic ketoacidosis (DKA) from frequent urination and abdominal pain alone. All rules below stay **PENDING**; section 13.2 shows their older version.
+
+**14.1 What changed**
+
+| Rule | Now | Source, read on 28 December 2026 |
+|---|---|---|
+| SUG-42 to check | Unspecific signs suggest only "High blood sugar (DKA not ruled out)" with blood glucose and ketones | ADA/EASD consensus report 2024, section 3 ([PMC11343900](https://pmc.ncbi.nlm.nih.gov/articles/PMC11343900/)) |
+| SUG-42 **emergency** | Diabetes or glucose of 200 mg/dL or more AND ketones (3.0 mmol/L or 2+ in urine); OR pH below 7.3 / bicarbonate below 18; OR deep fast or fruity breath; OR known diabetes with typical symptoms | Limits: the same report; urine 2+: its summary in the [Cleveland Clinic Journal of Medicine 2025](https://www.ccjm.org/content/92/3/152) |
+| SUG-32 **emergency** | Every age. Says when all four red flags are present; a non-blanching rash counts | [NICE NG240](https://www.nice.org.uk/guidance/ng240/chapter/Recommendations) 1.1.4–1.1.9, 1.2.1 |
+| SUG-28 | Asks for the reasons to refer to a hospital | [NICE NG111](https://www.nice.org.uk/guidance/ng111/chapter/Recommendations) 1.1.9, 1.1.10 |
+| SUG-05, 10, 12, 13, 21, 32, 34, 35, 36, 41 | A sentence that says what to do now, always visible | The source of each rule |
+
+**Chosen by the team, not by a source:** which symptoms together make SUG-42 an emergency. The report gives laboratory criteria but no number of symptoms, so the rule is marked E+X.
+
+**14.2 How findings are shown**
+- Two ways to say the same count once: fever and temperature, confusion and ACVPU C (`dss/finding-groups.json`).
+- Three lists: matching, checked and does not fit, not known yet. Nothing unknown is treated as normal. No number of signs is shown.
+- Glucose, ketones, blood pH and bicarbonate are read from the text. A glucose without a unit is asked for, not guessed; a urine pH is ignored.
+- Every test says what it is for (`dss/test-purposes.json`, MedlinePlus). CT, MRI and "(hospital)" tests are marked "hospital only".
+
+**14.3 Other broad rules, looked at and left as they are** – a physician should decide
+- SUG-10 (chest pain alone), SUG-41 (diabetes with only sweating or weakness): broad on purpose, because missing them is dangerous.
+- SUG-27 (typhoid from several days of fever with headache or nausea): broad; asking for travel first would be better, but no source gives that limit.
+- SUG-07, 15 and 25 start from one sign, but are not shown as emergencies.
+
+**14.4 NEWS2** – the calculation is unchanged. The advice is now on the card itself. It names the hospital bands of the RCP and, apart from them, the clinic's own steps: the RCP says that thresholds for community settings "have not been determined".

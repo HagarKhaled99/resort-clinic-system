@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { INVESTIGATION_GROUPS, INVESTIGATION_LABEL } from "../../data/investigations";
+import { INVESTIGATION_GROUPS, INVESTIGATION_LABEL, needsHospital } from "../../data/investigations";
 import ChipPicker from "./ChipPicker";
 
 /** Requests of the doctor: laboratory and imaging, several per kind. value = [{ label, category }] */
@@ -15,6 +15,7 @@ export default function InvestigationPicker({ value, onChange }) {
           {value.map((v) => (
             <li key={`${v.category}|${v.label}`}>
               <span className="badge badge-muted">{INVESTIGATION_LABEL[v.category]}</span> {v.label}
+              {needsHospital(v) && <span className="enc-dss-tag is-hospital">hospital only</span>}
               <button type="button" className="enc-link" aria-label={`Remove ${v.label}`} onClick={() => onChange(value.filter((x) => x !== v))}>Remove</button>
             </li>
           ))}

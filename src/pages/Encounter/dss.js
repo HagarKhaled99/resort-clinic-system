@@ -217,7 +217,8 @@ export function medicineFlags(result) {
 
 const OTHER_MEDICINE = "Choose another medicine, or check first that this one is safe for this patient.";
 const WITH_REASON = "Choose another medicine. If you keep this one, write your reason when you save.";
-const LOOK_AGAIN = "Look at the patient now and measure again. The full advice is in the details.";
+// NEWS2: the bands and answers of the RCP are for hospitals; for the community the RCP set no thresholds for action. Both are said.
+const CLINIC_STEPS = "Then follow the clinic's own emergency steps.";
 const allergyHeading = (s, a) => (a.match === "POSSIBLE" || a.severity === "INFO" ? `${s} may match an allergy in the record` : `The patient is allergic to ${s}`);
 const allergyGroupHeading = (s, a) => (a.match === "POSSIBLE" ? allergyHeading(s, a) : `${s} fits an allergy in the patient's record`);
 const pregnancyHeading = (s) => `${s} can harm the baby in this pregnancy`;
@@ -235,10 +236,10 @@ const PLAIN = {
   "MED-10": [(s) => `${s} should not be taken with another medicine`, WITH_REASON],
   "MED-15": [(s) => `${s} may not go well with another medicine`, "Check the two medicines together before you prescribe."],
   "MED-16": [(s) => `${s} may not be suitable for this patient`, OTHER_MEDICINE],
-  "CDS-02": [(s) => `${subjectLabel(s)} is far from normal`, LOOK_AGAIN],
-  "CDS-03": [() => "The vital signs together show a medium risk", LOOK_AGAIN],
-  "CDS-04": [() => "The vital signs together show a high risk", LOOK_AGAIN],
-  "CDS-09": [(s) => `${subjectLabel(s)} could not be measured`, "Look at the patient first, then try again. The full advice is in the details."],
+  "CDS-02": [(s) => `${subjectLabel(s)} is far from normal`, `Look at the patient now and measure again. One value like this needs an urgent review by the doctor (RCP, hospital). ${CLINIC_STEPS}`],
+  "CDS-03": [() => "The vital signs together show a medium risk", `Look at the patient now: urgent assessment by the doctor, and measure at least every hour (RCP, hospital: 5–6). ${CLINIC_STEPS}`],
+  "CDS-04": [() => "The vital signs together show a high risk", `Emergency: the doctor sees the patient now. Watch the vital signs all the time and consider the ambulance and transfer to a hospital (RCP, hospital: 7 or more). ${CLINIC_STEPS}`],
+  "CDS-09": [(s) => `${subjectLabel(s)} could not be measured`, `Respond immediately: look at the patient first, then try again (RCP, hospital). ${CLINIC_STEPS}`],
   "CDS-10": [(s) => `${subjectLabel(s)}: this value is not possible`, "Measure again and correct the number."],
 };
 /** { heading, action } of a warning in everyday words; a rule without its own words keeps its title. */

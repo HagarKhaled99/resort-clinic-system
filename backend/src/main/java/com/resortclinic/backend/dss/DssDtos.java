@@ -91,11 +91,15 @@ public final class DssDtos {
      * kind: DIAGNOSIS (suspected) or INVESTIGATION (with its category). approvalStatus: PENDING only in the synthetic demo.
      * urgent: the rule describes an emergency and is shown first. noRoutineTests: the source says that usually no test is needed.
      * context: what the patient's record adds. alsoFor: titles of other rules that suggest the same thing (listed only once).
+     * findings: what is present – two ways to say the same (fever, temperature 39) are one entry. absent: written as absent or
+     * measured outside the rule's limit. missing: neither – unknown is never treated as normal. action: what to do now (emergencies).
+     * notes: why the signs together are taken more seriously. purpose, purposeUrl: what a test is for.
      */
     public record Suggestion(String ruleCode, int ruleVersion, String kind, String label, String category, String title,
                              List<String> findings, List<String> missing, String limitations, String source, String sourceSection,
                              String sourceUrl, String sourceVersion, String approvalStatus, boolean urgent, boolean noRoutineTests,
-                             List<String> context, List<String> alsoFor) {
+                             List<String> context, List<String> alsoFor, List<String> absent, String action, List<String> notes,
+                             String purpose, String purposeUrl) {
     }
 
     /** understood: words of the visit that were read as another word (medical synonym, Arabic, one wrong letter). */

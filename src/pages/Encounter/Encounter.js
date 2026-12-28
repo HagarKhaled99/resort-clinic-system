@@ -62,6 +62,9 @@ const FURTHER_INSTRUCTIONS = [
   "Avoid sun exposure", "Avoid swimming", "Avoid strenuous activity",
   "Dietary instructions", "Monitor symptoms", "Return if symptoms worsen",
 ];
+const PERSONAL_MEASUREMENTS = ["systolic", "diastolic", "pulse", "temperature", "respiratoryRate", "oxygenSaturation", "weight",
+  "consciousness", "oxygen", "spo2Scale", "pregnancyStatus", "gestationWeeks"];
+
 const emptyForm = {
   symptoms: [],
   onset: "",
@@ -232,6 +235,8 @@ function Encounter() {
 
   const clearPatient = () => {
     if (editing) return; // a saved visit belongs to its patient
+    // measurements belong to one person: they never stay in the form for the next patient
+    setForm((f) => ({ ...f, ...Object.fromEntries(PERSONAL_MEASUREMENTS.map((key) => [key, ""])) }));
     setPatientId("");
     setFromFollowUpId("");
     setQuery("");
@@ -302,11 +307,16 @@ function Encounter() {
     setDecisions((all) => [...all.filter((d) => d.id !== decision.id), decision]);
     if (decision.decision === "REJECTED") return;
     const label = decision.finalLabel;
+    const same = (x) => x.toLowerCase() === label.toLowerCase(); // two problems can ask for the same test
     setForm((f) => (s.kind === "DIAGNOSIS"
-      ? { ...f, suspected: f.suspected.includes(label) ? f.suspected : [...f.suspected, label] }
-      : { ...f, investigations: f.investigations.some((i) => i.label === label && i.category === s.category) ? f.investigations
+      ? { ...f, suspected: f.suspected.some(same) ? f.suspected : [...f.suspected, label] }
+      : { ...f, investigations: f.investigations.some((i) => same(i.label)) ? f.investigations
         : [...f.investigations, { label, category: s.category }] }));
   };
+  // removed again by hand in the lists below = not accepted any more, neither on the screen nor in the saved decisions
+  const liveDecisions = decisions.filter((d) => d.decision === "REJECTED"
+    || (d.kind === "DIAGNOSIS" ? [...form.suspected, ...form.diagnoses] : form.investigations.map((i) => i.label))
+      .some((x) => x.toLowerCase() === d.finalLabel.toLowerCase()));
   const undoSuggestion = (s, decision) => {
     setDecisions((all) => all.filter((d) => d.id !== decision.id));
     if (decision.decision === "REJECTED") return;
@@ -483,7 +493,7 @@ function Encounter() {
     let savedId = null;
     try {
       const links = { followUp: followUpData, fromFollowUpId: fromFollowUp?.id, acknowledgedAlerts, submissionId: formId.current,
-        nurseVitalSignsId: nurseVitals?.id ?? null, suggestionDecisions: decisions.map(({ id, ...d }) => d) };
+        nurseVitalSignsId: nurseVitals?.id ?? null, suggestionDecisions: liveDecisions.map(({ id, ...d }) => d) };
       const saved = editing ? await correctEncounter(editing.id, visit, links) : await submitEncounter(visit, links);
       savedId = saved.id;
       setLastSaved(saved);
@@ -818,7 +828,9 @@ function Encounter() {
           {/* ---------- 4. Suspected diagnosis & further investigations ---------- */}
           <Section title="Suspected Diagnosis & Further Investigations" open={!closed.has("Suspected Diagnosis & Further Investigations")}
                    onToggle={() => toggleSection("Suspected Diagnosis & Further Investigations")}>
-            <SuggestionPanel patientId={selectedPatient?.id} decisions={decisions} onDecide={decideSuggestion} onUndo={undoSuggestion}
+            <SuggestionPanel patientId={selectedPatient?.id} decisions={liveDecisions} onDecide={decideSuggestion} onUndo={undoSuggestion}
+                             requested={[...form.investigations.map((i) => ({ kind: "INVESTIGATION", label: i.label })),
+                               ...[...form.suspected, ...form.diagnoses].map((label) => ({ kind: "DIAGNOSIS", label }))]}
                              vitalSigns={currentVisit ? encounterToApi(currentVisit).vitalSigns : null}
                              findings={[...form.symptoms, buildHistory(form), ...form.findings, form.local, ...EXAM_SYSTEMS.map(({ key }) => examValue(form, key))]} />
             <ChipPicker label="Suspected diagnoses" options={[]} value={form.suspected} onChange={setList("suspected")} category="DIAGNOSIS"

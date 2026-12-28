@@ -3,7 +3,7 @@ export const INVESTIGATION_GROUPS = [
   { title: 'Laboratory', items: [
     { category: 'LAB_BLOOD', label: 'Blood', options: ['Complete blood count (CBC)', 'C-reactive protein (CRP)', 'Blood glucose',
       'Electrolytes', 'Kidney function (urea, creatinine)', 'Liver function tests', 'Troponin', 'Blood culture',
-      'D-dimer', 'Amylase or lipase', 'Malaria rapid test / blood smear', 'Dengue test (PCR / antibodies)'] },
+      'D-dimer', 'Amylase or lipase', 'Malaria rapid test / blood smear', 'Dengue test (PCR / antibodies)', 'Venous blood gas (hospital)'] },
     { category: 'LAB_URINE', label: 'Urine', options: ['Urinalysis', 'Urine culture', 'Pregnancy test (urine)'] },
     { category: 'LAB_OTHER', label: 'Other laboratory', options: ['Stool culture', 'Rapid strep A test', 'Throat culture (if the rapid test is negative)',
       'Wound swab', 'Ketones (urine or blood)', 'STI test (NAAT: chlamydia, gonorrhoea, trichomonas)'] },
@@ -17,4 +17,6 @@ export const INVESTIGATION_GROUPS = [
     { category: 'OTHER', label: 'Other', options: ['ECG', 'Otoscopy', 'Peak flow measurement', 'Specialist eye examination (slit lamp)', 'Lumbar puncture (hospital)'] },
   ] },
 ];
+/** Not possible in the resort clinic: CT and MRI, and everything named "(hospital)". */
+export const needsHospital = ({ category, label }) => ['CT', 'MRI'].includes(category) || /\(hospital\)/i.test(label);
 export const INVESTIGATION_LABEL = Object.fromEntries(INVESTIGATION_GROUPS.flatMap((g) => g.items.map((i) => [i.category, i.label])));

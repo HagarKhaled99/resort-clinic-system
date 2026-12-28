@@ -42,6 +42,7 @@ GRANT SELECT, INSERT, UPDATE ON users, login_codes, password_reset_requests TO h
 | V45 | 29 more suggestion rules (SUG-14 to SUG-42), all PENDING; limits text of SUG-06 / SUG-08; emergencies marked |
 | V46 | `drug_label_texts` (openFDA label texts of medicines outside the stock); rules MED-15 and MED-16, PENDING |
 | V47 | SUG-07, SUG-10 and SUG-37 also show supporting signs as reasons (still PENDING) |
+| V48 | SUG-42 (DKA), SUG-32 (meningitis) and SUG-28 refined with ADA 2024 and NICE; every emergency rule says what to do (still PENDING) |
 | V950 | schema `hotel`; copies every stay and employee, fills `patient_stays`, then removes the old `guest_stays` |
 | V952 | list entries for visits saved before V40; the text is taken over unchanged |
 | demo V951 | demo PIN code for the made-up patients |

@@ -98,6 +98,29 @@ class IssuedPrescriptionTests {
     }
 
     @Test
+    void onlyTheTestsTheDoctorRequestedAreSavedReopenedAndPrinted() throws Exception {
+        String body = mvc.perform(post("/api/encounters").header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON).content("""
+                {"patientId":%d,"mainComplaints":["Flank pain"],"classification":"Other","diagnoses":["Pyelonephritis"],
+                 "investigations":[{"label":"Urinalysis","category":"LAB_URINE"},{"label":"urinalysis ","category":"LAB_URINE"},{"label":"Urine culture, midstream","category":"LAB_URINE"}],
+                 "suggestionDecisions":[
+                   {"ruleCode":"SUG-28","ruleVersion":2,"kind":"INVESTIGATION","suggestion":"Urinalysis","decision":"ACCEPTED","finalLabel":"Urinalysis"},
+                   {"ruleCode":"SUG-28","ruleVersion":2,"kind":"INVESTIGATION","suggestion":"Urine culture","decision":"EDITED","finalLabel":"Urine culture, midstream"},
+                   {"ruleCode":"SUG-42","ruleVersion":2,"kind":"INVESTIGATION","suggestion":"Ketones (urine or blood)","decision":"REJECTED"}]}"""
+                .formatted(nora.patientId()))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        encounter = JsonPath.read(body, "$.id");
+        em.flush();
+        em.clear();
+        mvc.perform(get("/api/encounters/" + encounter).header("Authorization", tokens.doctor())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.investigations[*].label").value(org.hamcrest.Matchers.contains("Urinalysis", "Urine culture, midstream")));
+        assertThat(jdbc.queryForList("SELECT decision FROM dss_suggestion_decisions WHERE encounter_id = ? ORDER BY id", String.class, encounter))
+                .containsExactly("ACCEPTED", "EDITED", "REJECTED");
+        int id = issued();
+        send(id);
+        assertThat(portal(nora, "/" + id + "/html").andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .containsOnlyOnce("Urinalysis").contains("Urine culture, midstream").doesNotContain("Ketones", "SUG-");
+    }
+
+    @Test
     void savingAndIssuingPublishNothingSendingDoesOnceAndTheTextHasNothingInternal() throws Exception {
         portal(nora, "").andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         int id = issued();
