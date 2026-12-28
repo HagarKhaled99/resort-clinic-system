@@ -33,7 +33,7 @@ export const RESET_REQUESTS_CHANGED = 'password-reset-requests-changed';
 
 // Demo staff accounts, password 1234 (same as the backend demo users, Flyway V2).
 export const DEMO_USERS = [
-  { username: 'doctor', password: '1234', name: 'Dr. Mena', role: 'doctor' },
+  { username: 'doctor', password: '1234', name: 'Dr. Mina', role: 'doctor' },
   { username: 'nurse', password: '1234', name: 'Nurse Mona Ali', role: 'nurse' },
   { username: 'nurse2', password: '1234', name: 'Nurse Salma Adel', role: 'nurse' }, // evening shift (demo V902)
   { username: 'nurse3', password: '1234', name: 'Nurse Rania Mostafa', role: 'nurse' }, // night shift

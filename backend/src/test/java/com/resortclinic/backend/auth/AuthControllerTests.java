@@ -37,7 +37,7 @@ class AuthControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.user.role").value("doctor"))
-                .andExpect(jsonPath("$.user.name").value("Dr. Mena"));
+                .andExpect(jsonPath("$.user.name").value("Dr. Mina"));
     }
 
     @Test

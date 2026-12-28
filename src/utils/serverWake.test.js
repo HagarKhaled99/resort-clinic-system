@@ -37,7 +37,7 @@ test('a sleeping server: woken by opening the page, the wait is explained, one s
   let awake;
   global.fetch = jest.fn((url) => (url.endsWith('/api/health')
     ? new Promise((resolve) => { awake = () => resolve(json({ status: 'UP' })); })
-    : Promise.resolve(json({ token: 't', user: { username: 'doctor', role: 'doctor', name: 'Dr. Mena' } }))));
+    : Promise.resolve(json({ token: 't', user: { username: 'doctor', role: 'doctor', name: 'Dr. Mina' } }))));
   openLogin();
   expect(calls('/api/health')).toBe(1); // before anybody signs in
   expect(screen.queryByRole('status')).not.toBeInTheDocument();

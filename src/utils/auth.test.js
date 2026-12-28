@@ -87,7 +87,7 @@ describe('backend mode (REACT_APP_API_URL set, fetch mocked)', () => {
       status: 200,
       text: () => Promise.resolve(JSON.stringify({
         token: 'abc.def.ghi',
-        user: { id: 1, name: 'Dr. Mena', username: 'doctor', role: 'doctor' },
+        user: { id: 1, name: 'Dr. Mina', username: 'doctor', role: 'doctor' },
       })),
     });
 
@@ -99,7 +99,7 @@ describe('backend mode (REACT_APP_API_URL set, fetch mocked)', () => {
       body: JSON.stringify({ username: 'doctor', password: '1234', role: 'doctor', remember: false }),
     }));
     expect(getToken()).toBe('abc.def.ghi');
-    expect(getCurrentUser().name).toBe('Dr. Mena');
+    expect(getCurrentUser().name).toBe('Dr. Mina');
   });
 
   test('shows the backend error message', async () => {

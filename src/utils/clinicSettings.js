@@ -12,7 +12,7 @@ export const SLOT_MINUTES = 30;
 export const CLINIC_SETTINGS_CHANGED = 'clinic-settings-changed';
 
 export const DEFAULT_SETTINGS = {
-  doctorName: 'Dr. Mena', doctorPhone: '+20 1000000001',
+  doctorName: 'Dr. Mina', doctorPhone: '+20 1000000001',
   morningStart: '09:00', morningEnd: '11:00', eveningStart: '18:00', eveningEnd: '20:00',
 };
 

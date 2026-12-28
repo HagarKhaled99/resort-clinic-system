@@ -26,7 +26,7 @@ class ClinicHoursTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
 
-    private static final String HOURS = "{\"doctorName\":\"Dr. Mena\",\"doctorPhone\":\"+20 1000000001\",\"morningStart\":\"%s\","
+    private static final String HOURS = "{\"doctorName\":\"Dr. Mina\",\"doctorPhone\":\"+20 1000000001\",\"morningStart\":\"%s\","
             + "\"morningEnd\":\"%s\",\"eveningStart\":%s,\"eveningEnd\":%s}";
 
     @Test
