@@ -228,6 +228,12 @@ test('suggestions stay suggestions until the doctor accepts, changes or rejects 
   fireEvent.change(panel.getByLabelText('Change Ankle X-ray'), { target: { value: 'Ankle X-ray, 2 views' } });
   fireEvent.click(panel.getByRole('button', { name: 'Add' }));
   fireEvent.click(panel.getByRole('button', { name: 'Not needed: CT ankle' }));
+  // removed in the list of requests: the suggestion is open again
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Ankle X-ray, 2 views' }));
+  expect(panel.getByRole('button', { name: 'Request Ankle X-ray' })).toBeInTheDocument();
+  fireEvent.click(panel.getByRole('button', { name: 'Edit Ankle X-ray' }));
+  fireEvent.change(panel.getByLabelText('Change Ankle X-ray'), { target: { value: 'Ankle X-ray, 2 views' } });
+  fireEvent.click(panel.getByRole('button', { name: 'Add' }));
   expect(within(screen.getByRole('list', { name: 'Requested investigations' })).getAllByRole('listitem')).toHaveLength(1);
 
   fireEvent.click(screen.getByRole('button', { name: 'Fever' }));
@@ -240,5 +246,5 @@ test('suggestions stay suggestions until the doctor accepts, changes or rejects 
   expect(posted[0].diagnoses).toEqual(['Constipation']);
   expect(posted[0].suspectedDiagnoses).toEqual(['Ankle fracture']);
   expect(posted[0].investigations).toEqual([{ label: 'Ankle X-ray, 2 views', category: 'XRAY' }]);
-  expect(posted[0].suggestionDecisions.map((d) => d.decision)).toEqual(['ACCEPTED', 'EDITED', 'REJECTED']);
+  expect(posted[0].suggestionDecisions.map((d) => d.decision)).toEqual(['ACCEPTED', 'REJECTED', 'EDITED']);
 });
