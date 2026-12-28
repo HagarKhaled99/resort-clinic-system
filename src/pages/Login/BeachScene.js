@@ -1,6 +1,5 @@
-// Illustration of the login page (design system: LoginScreen): mountains, the sea with a
+// Picture at the top of the guest's page (the login page has its own: LoginScene): mountains, the sea with a
 // sailboat, the beach with the clinic building, umbrellas and palms. Pure SVG, no image files.
-// Two versions: day (blue sea, green palms) and night (navy sea, setting sun, dark palms, lit windows).
 //
 // The drawing is extra wide (1400 units): the important part (clinic, boat, umbrellas, palms)
 // sits in the middle 660 units, the sides are only sea, sand and more palms. With "slice"
@@ -9,15 +8,10 @@
 const W = 1400;
 const MID = 370; // left edge of the centre part
 
-const DAY = {
+const COLORS = {
   mountains: '#b8c8dd', seaTop: '#5d9bd3', seaBottom: '#2f78b9', waves: 0.35, glint: '#ffffff',
-  sand: '#efdcb0', foam: null, trunk: '#3b4a2f', leaves: '#2f6b3a', leavesLight: '#3f8a4b',
-  walls: '#f4f7fb', windows: '#c5d8ef', door: '#24395e', sun: null,
-};
-const NIGHT = {
-  mountains: '#2a3f66', seaTop: '#2c4c82', seaBottom: '#1b3263', waves: 0.22, glint: '#d9b26a',
-  sand: '#d8c49c', foam: '#e9eef6', trunk: '#15213a', leaves: '#15213a', leavesLight: '#1c2b49',
-  walls: '#f4f1ea', windows: '#f2cc7a', door: '#1d3566', sun: '#efbf6a',
+  sand: '#efdcb0', trunk: '#3b4a2f', leaves: '#2f6b3a', leavesLight: '#3f8a4b',
+  walls: '#f4f7fb', windows: '#c5d8ef', door: '#24395e',
 };
 
 function Palm({ x, flip = false, scale = 1, c }) {
@@ -50,11 +44,11 @@ function Umbrella({ x, color }) {
 
 const wave = (y) => `M0 ${y}` + ' q 15 -6 30 0 t 30 0'.repeat(W / 60);
 
-export default function BeachScene({ night = false }) {
-  const c = night ? NIGHT : DAY;
+export default function BeachScene() {
+  const c = COLORS;
   return (
     <svg className="beach-scene" viewBox={`0 60 ${W} 270`} preserveAspectRatio="xMidYMax slice"
-         aria-hidden="true" data-scene={night ? 'night' : 'day'}>
+         aria-hidden="true">
       <defs>
         <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={c.seaTop} />
@@ -64,8 +58,6 @@ export default function BeachScene({ night = false }) {
 
       {/* mountains far away */}
       <path d="M0 112 L120 96 L240 110 L360 94 L450 100 L520 112 L630 86 L730 108 L820 96 L930 110 L1030 98 L1140 108 L1260 92 L1400 104 V140 H0 Z" fill={c.mountains} />
-      {/* setting sun on the horizon (night only), in front of the mountains, half hidden by the sea */}
-      {c.sun && <circle cx={MID + 470} cy="130" r="40" fill={c.sun} />}
       {/* sea */}
       <rect y="128" width={W} height="150" fill="url(#sea)" />
       <g fill="none" stroke="#ffffff" strokeOpacity={c.waves} strokeWidth="2">
@@ -76,9 +68,8 @@ export default function BeachScene({ night = false }) {
         <path d="M120 176 H230" />
         <path d="M1180 168 H1300" />
       </g>
-      {/* beach, with a line of foam at night */}
+      {/* beach */}
       <path d={`M0 266 Q ${W / 2} 244 ${W} 266 V330 H0 Z`} fill={c.sand} />
-      {c.foam && <path d={`M0 266 Q ${W / 2} 244 ${W} 266`} fill="none" stroke={c.foam} strokeWidth="3" />}
 
       {/* palms on the far sides (only seen on wide screens) */}
       <Palm x={110} scale={0.95} c={c} />
@@ -88,8 +79,8 @@ export default function BeachScene({ night = false }) {
 
       {/* the centre: always visible */}
       <g transform={`translate(${MID} 0)`}>
-        {/* light on the water (the sun's reflection at night) */}
-        <g stroke={c.glint} strokeOpacity={night ? 0.8 : 0.7} strokeWidth="3" strokeLinecap="round">
+        {/* light on the water */}
+        <g stroke={c.glint} strokeOpacity="0.7" strokeWidth="3" strokeLinecap="round">
           <path d="M410 160 H560" />
           <path d="M430 178 H540" />
           <path d="M440 210 H520" />

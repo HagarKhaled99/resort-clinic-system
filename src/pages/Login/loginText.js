@@ -15,7 +15,7 @@ export const LOGIN_TEXT = {
   en: {
     subtitle: 'Clinical information system',
     headline: ['Care for every guest,', 'wherever they are', 'in the resort.'],
-    privacy: 'Guest data stays private · patients see only their own data',
+    privacy: 'Guest data stays private. Patients see only their own data.',
     emergency: 'Report an emergency',
     welcome: 'Welcome back',
     signInSub: 'Sign in to continue to the clinic system',
@@ -54,7 +54,7 @@ export const LOGIN_TEXT = {
   ar: {
     subtitle: 'نظام المعلومات السريرية',
     headline: ['رعاية لكل ضيف،', 'أينما كان', 'في المنتجع.'],
-    privacy: 'بيانات الضيوف خاصة · يرى المرضى بياناتهم فقط',
+    privacy: 'بيانات الضيوف خاصة. يرى المرضى بياناتهم فقط.',
     emergency: 'الإبلاغ عن حالة طارئة',
     welcome: 'مرحبًا بعودتك',
     signInSub: 'سجّل الدخول للمتابعة إلى نظام العيادة',
@@ -93,7 +93,7 @@ export const LOGIN_TEXT = {
   de: {
     subtitle: 'Klinisches Informationssystem',
     headline: ['Betreuung für jeden Gast,', 'wo immer er ist', 'im Resort.'],
-    privacy: 'Gästedaten bleiben privat · Patienten sehen nur ihre eigenen Daten',
+    privacy: 'Gästedaten bleiben privat. Patienten sehen nur ihre eigenen Daten.',
     emergency: 'Notfall melden',
     welcome: 'Willkommen zurück',
     signInSub: 'Melden Sie sich an, um fortzufahren',
@@ -132,7 +132,7 @@ export const LOGIN_TEXT = {
   it: {
     subtitle: 'Sistema informativo clinico',
     headline: ['Cura per ogni ospite,', 'ovunque si trovi', 'nel resort.'],
-    privacy: 'I dati degli ospiti restano privati · i pazienti vedono solo i propri dati',
+    privacy: 'I dati degli ospiti restano privati. I pazienti vedono solo i propri dati.',
     emergency: 'Segnala un’emergenza',
     welcome: 'Bentornato',
     signInSub: 'Accedi per continuare al sistema della clinica',
@@ -171,7 +171,7 @@ export const LOGIN_TEXT = {
   ru: {
     subtitle: 'Клиническая информационная система',
     headline: ['Забота о каждом госте,', 'где бы он ни был', 'на курорте.'],
-    privacy: 'Данные гостей защищены · пациенты видят только свои данные',
+    privacy: 'Данные гостей защищены. Пациенты видят только свои данные.',
     emergency: 'Сообщить об экстренном случае',
     welcome: 'С возвращением',
     signInSub: 'Войдите, чтобы продолжить работу с системой клиники',
@@ -210,7 +210,7 @@ export const LOGIN_TEXT = {
   pl: {
     subtitle: 'Kliniczny system informacyjny',
     headline: ['Opieka nad każdym gościem,', 'gdziekolwiek jest', 'w kurorcie.'],
-    privacy: 'Dane gości pozostają prywatne · pacjenci widzą tylko swoje dane',
+    privacy: 'Dane gości pozostają prywatne. Pacjenci widzą tylko swoje dane.',
     emergency: 'Zgłoś nagły przypadek',
     welcome: 'Witamy ponownie',
     signInSub: 'Zaloguj się, aby przejść do systemu kliniki',

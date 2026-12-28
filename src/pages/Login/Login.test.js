@@ -111,7 +111,7 @@ test('the night picture shows from 19:00 to 06:00 or when Night shift was chosen
 
 test('the moon/sun button switches the picture and the Night shift of the app', () => {
   const { container } = renderLogin();
-  const scene = () => container.querySelector('.beach-scene').dataset.scene;
+  const scene = () => container.querySelector('.login-scene').dataset.scene;
   const before = scene();
   fireEvent.click(screen.getByRole('button', { name: before === 'day' ? 'Night view' : 'Day view' }));
   expect(scene()).toBe(before === 'day' ? 'night' : 'day');
