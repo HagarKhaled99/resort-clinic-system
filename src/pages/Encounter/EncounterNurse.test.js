@@ -81,6 +81,18 @@ test('doctor: the nurse\'s measurement fills the visit form for review; "Don\'t 
   expect(screen.queryByText(/Measured by Nurse Sara/)).not.toBeInTheDocument();
 });
 
+test('doctor: changing the patient never carries the vital signs of the first patient over', async () => {
+  await signIn('doctor');
+  render(<MemoryRouter initialEntries={['/encounter?patient=1']}><Encounter /></MemoryRouter>);
+  await screen.findByText(/Measured by Nurse Sara/);
+  fireEvent.change(screen.getByLabelText('Weight (kg)'), { target: { value: '72' } }); // typed by the doctor
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  expect(screen.getByLabelText('Pulse (bpm)')).toHaveValue(null);
+  expect(screen.getByLabelText('Weight (kg)')).toHaveValue(null);
+  expect(screen.getByLabelText('Air or supplemental oxygen')).toHaveValue('');
+  expect(screen.getByLabelText(/Level of consciousness/)).toHaveValue('');
+});
+
 test('the saved visit carries the link to the nurse\'s measurement; mapping keeps values, adds no SpO2 scale', () => {
   const visit = { patientId: 1, complaint: 'Sore throat', classification: 'Respiratory', diagnosis: 'Pharyngitis', vitals: {} };
   expect(encounterToApi(visit, { nurseVitalSignsId: 55 }).nurseVitalSignsId).toBe(55);

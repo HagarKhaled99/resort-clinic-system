@@ -62,6 +62,9 @@ const FURTHER_INSTRUCTIONS = [
   "Avoid sun exposure", "Avoid swimming", "Avoid strenuous activity",
   "Dietary instructions", "Monitor symptoms", "Return if symptoms worsen",
 ];
+const PERSONAL_MEASUREMENTS = ["systolic", "diastolic", "pulse", "temperature", "respiratoryRate", "oxygenSaturation", "weight",
+  "consciousness", "oxygen", "spo2Scale", "pregnancyStatus", "gestationWeeks"];
+
 const emptyForm = {
   symptoms: [],
   onset: "",
@@ -232,6 +235,8 @@ function Encounter() {
 
   const clearPatient = () => {
     if (editing) return; // a saved visit belongs to its patient
+    // measurements belong to one person: they never stay in the form for the next patient
+    setForm((f) => ({ ...f, ...Object.fromEntries(PERSONAL_MEASUREMENTS.map((key) => [key, ""])) }));
     setPatientId("");
     setFromFollowUpId("");
     setQuery("");
