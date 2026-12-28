@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,15 +18,19 @@ import com.resortclinic.backend.dss.DssDtos.ClinicalRequest;
 import com.resortclinic.backend.dss.DssDtos.ClinicalResult;
 import com.resortclinic.backend.dss.DssDtos.MedicationRequest;
 import com.resortclinic.backend.dss.DssDtos.MedicationResult;
+import com.resortclinic.backend.exchange.ResortPlaces;
+import com.resortclinic.backend.user.CurrentUserService;
+import com.resortclinic.backend.user.Role;
+import com.resortclinic.backend.user.User;
 
 import jakarta.validation.Valid;
 
 /**
- * Rule-based decision support (clinic staff only – patients and the hotel get 403).
+ * Rule-based decision support (clinic staff only – patients get 403, the hotel only sees possible clusters).
  *   POST /api/dss/clinical                 doctor + nurse: alerts and NEWS2 for the visit form as it is now
  *   POST /api/dss/medication               doctor: medication safety of the prescription lines
  *   POST /api/dss/suggestions              doctor: suspected diagnoses and investigations to consider (rules SUG-…)
- *   GET  /api/dss/surveillance?asOf=…      doctor + nurse: possible clusters (Monthly Statistics)
+ *   GET  /api/dss/surveillance?asOf=…      doctor: possible clusters (Monthly Statistics); hotel: per hotel only, no rooms or patients
  *   GET  /api/dss/patients/{id}/alerts     doctor + nurse: what the DSS showed for a patient (audit)
  * The rule texts and approvals are in DssRuleController.
  */
@@ -36,14 +42,17 @@ public class DssController {
     private final SurveillanceService surveillance;
     private final DssAlertLog log;
     private final SuggestionService suggestions;
+    private final CurrentUserService currentUser;
 
     public DssController(ClinicalDecisionService clinical, MedicationSafetyService medication,
-                         SurveillanceService surveillance, DssAlertLog log, SuggestionService suggestions) {
+                         SurveillanceService surveillance, DssAlertLog log, SuggestionService suggestions,
+                         CurrentUserService currentUser) {
         this.clinical = clinical;
         this.medication = medication;
         this.surveillance = surveillance;
         this.log = log;
         this.suggestions = suggestions;
+        this.currentUser = currentUser;
     }
 
     @PostMapping("/api/dss/clinical")
@@ -72,10 +81,14 @@ public class DssController {
     }
 
     @GetMapping("/api/dss/surveillance")
-    @PreAuthorize("hasRole('DOCTOR')") // clinical interpretation: doctor only (instructor feedback)
-    public SurveillanceService.Result surveillance(
+    @PreAuthorize("hasAnyRole('DOCTOR','HOTEL')")
+    public SurveillanceService.Result surveillance(@AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
-        return surveillance.evaluate(asOf == null ? LocalDate.now() : asOf);
+        LocalDate day = asOf == null ? LocalDate.now() : asOf;
+        User me = currentUser.require(jwt);
+        return me.getRole() == Role.HOTEL
+                ? surveillance.forHotel(day, me.getHotelCode() == null ? null : ResortPlaces.hotelOf(me.getHotelCode() + "-1"))
+                : surveillance.evaluate(day);
     }
 
     @GetMapping("/api/dss/patients/{patientId}/alerts")

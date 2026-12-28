@@ -73,6 +73,28 @@ public class SurveillanceService {
 
     @Transactional
     public Result evaluate(LocalDate asOf) {
+        return evaluate(asOf, true);
+    }
+
+    /**
+     * The same for the hotel's dashboard: possible clusters of a hotel only, without the patients behind them and without
+     * signals about one room (they would name the illness of one family). hotel = only that hotel, null = all hotels.
+     * Nothing is remembered (SUR-09): the hotel looking first must not turn the doctor's new signal into "already raised".
+     */
+    @Transactional(readOnly = true)
+    public Result forHotel(LocalDate asOf, String hotel) {
+        Result r = evaluate(asOf, false);
+        List<Signal> signals = r.signals().stream()
+                .filter(s -> s.household() == null && (hotel == null || hotel.equals(s.hotel())))
+                .map(s -> new Signal(s.alert(), s.classification(), s.hotel(), null, s.cases(), List.of(), List.of())).toList();
+        List<String> notes = r.notes().stream().filter(n -> !n.contains(ONE_HOUSEHOLD)).toList();
+        return new Result(r.asOf(), r.windowStart(), r.baselineStart(), r.baselineEnd(), r.enoughHistory(), r.periodInProgress(),
+                List.of(), signals, notes, r.withheldRules(), r.demoMode(), r.thresholds());
+    }
+
+    private static final String ONE_HOUSEHOLD = "all in one household";
+
+    private Result evaluate(LocalDate asOf, boolean remember) {
         DssEvaluation ev = knowledgeBase.evaluation();
         DssRule caseDef = ev.rule("SUR-01");
         DssRule hotelRule = ev.rule("SUR-05");
@@ -157,7 +179,7 @@ public class SurveillanceService {
             if (realHotel || hotel.equals("Staff housing")) {
                 for (Map.Entry<String, List<Episode>> h : byHousehold.entrySet()) {
                     if (h.getValue().size() >= minHousehold) {
-                        signal(ev, signals, "SUR-08", classification, hotel, h.getKey(), h.getValue(), asOf, dedupeDays,
+                        signal(ev, signals, "SUR-08", classification, hotel, h.getKey(), h.getValue(), asOf, dedupeDays, remember,
                                 DssEvaluation.fill(householdRule.recommendation(), Map.of("room", h.getKey()))
                                         + " " + h.getValue().size() + " " + classification + " episodes in " + windowDays + " days.");
                     }
@@ -172,14 +194,14 @@ public class SurveillanceService {
                     String why = zeroBaseline
                             ? "none in the " + baselineWeeks + " baseline weeks (ratio cannot be calculated)"
                             : String.format("%.1f x the baseline (%s)", ratio, comparison);
-                    signal(ev, signals, "SUR-05", classification, hotel, null, current, asOf, dedupeDays,
+                    signal(ev, signals, "SUR-05", classification, hotel, null, current, asOf, dedupeDays, remember,
                             "Possible cluster – needs investigation: " + current.size() + " " + classification + " episodes in "
                                     + hotel + " (" + households.size() + " households) in " + windowDays + " days; " + why
                                     + ". Experimental threshold (>= " + minCases + " and >= " + ratioThreshold
                                     + " x baseline). This is not an outbreak confirmation and says nothing about a cause.");
                 } else if (excess && households.size() < minHouseholds) {
                     notes.add(classification + " in " + hotel + ": " + current.size()
-                            + " episodes, all in one household – shown as a household cluster, not a hotel cluster.");
+                            + " episodes, " + ONE_HOUSEHOLD + " – shown as a household cluster, not a hotel cluster.");
                 }
             }
 
@@ -190,7 +212,7 @@ public class SurveillanceService {
                 List<Episode> span = sorted.subList(i, sorted.size()).stream().filter(e -> !e.start().isAfter(end)).toList();
                 long distinctHouseholds = span.stream().map(Episode::household).distinct().count();
                 if (span.size() >= minExposure && distinctHouseholds >= 2) {
-                    signal(ev, signals, "SUR-06", classification, hotel, null, span, asOf, dedupeDays,
+                    signal(ev, signals, "SUR-06", classification, hotel, null, span, asOf, dedupeDays, remember,
                             DssEvaluation.fill(exposureRule.recommendation(), Map.of("hotel", hotel)) + " " + span.size()
                                     + " " + classification + " episodes in " + distinctHouseholds + " rooms within " + hours + " h.");
                     break;
@@ -206,7 +228,7 @@ public class SurveillanceService {
 
     /** Adds the signal (if its rule may be used), applying the 14-day dedupe of SUR-09. */
     private void signal(DssEvaluation ev, List<Signal> into, String code, String classification, String hotel,
-                        String household, List<Episode> cases, LocalDate asOf, int dedupeDays, String message) {
+                        String household, List<Episode> cases, LocalDate asOf, int dedupeDays, boolean remember, String message) {
         List<DssAlert> sink = new ArrayList<>();
         DssAlert alert = ev.emit(sink, code, null, message, null, classification + " · " + (household == null ? hotel : household),
                 cases.size());
@@ -223,11 +245,11 @@ public class SurveillanceService {
                 Object raised = last.get("first_raised_on");
                 if (cases.size() > before) {
                     alert = alert.withRepeat("Cases rose from " + before + " to " + cases.size() + " since this signal was first raised on " + raised + ".", alert.severity());
-                    jdbc.update("UPDATE dss_surveillance_signals SET cases = ?, last_raised_on = ? WHERE id = ?", cases.size(), asOf, last.get("id"));
+                    if (remember) jdbc.update("UPDATE dss_surveillance_signals SET cases = ?, last_raised_on = ? WHERE id = ?", cases.size(), asOf, last.get("id"));
                 } else {
                     alert = alert.withRepeat("Already raised on " + raised + " – no new cases since.", "INFO");
                 }
-            } else {
+            } else if (remember) {
                 jdbc.update("""
                         INSERT INTO dss_surveillance_signals (rule_code, classification, place_key, cases, first_raised_on, last_raised_on)
                         VALUES (?, ?, ?, ?, ?, ?)""", code, classification, place, cases.size(), asOf, asOf);

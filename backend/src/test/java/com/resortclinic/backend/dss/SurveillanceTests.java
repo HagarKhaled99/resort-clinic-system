@@ -106,6 +106,23 @@ class SurveillanceTests {
         assertThat(r.notes()).anyMatch(n -> n.contains("all in one household"));
     }
 
+    /** The hotel sees that something may be going round in a hotel – never which room or patient. */
+    @Test
+    void theHotelSeesClustersOfItsHotelWithoutRoomsOrPatientsAndDoesNotUseUpTheDoctorsSignal() {
+        approve("SUR-05", "SUR-08", "SUR-09");
+        gastroInRooms("CB-101", "CB-102", "CB-103", "CB-103");
+        SurveillanceService.Result hotel = surveillance.forHotel(TODAY, HOTEL);
+        assertThat(rules(hotel)).containsExactly("SUR-05");
+        assertThat(hotel.signals().get(0).lineList()).isEmpty();
+        assertThat(hotel.rows()).isEmpty();
+        assertThat(hotel.toString()).doesNotContain("CB-10");
+        assertThat(surveillance.forHotel(TODAY, "Sunrise Resort").signals()).isEmpty(); // another hotel
+        // the doctor looks afterwards: still a new signal, with the rooms
+        SurveillanceService.Result doctor = surveillance.evaluate(TODAY);
+        assertThat(rules(doctor)).contains("SUR-05", "SUR-08");
+        assertThat(doctor.signals()).allMatch(s -> s.alert().repeatNote() == null);
+    }
+
     @Test
     void aSteadyBaselineAtTheSameLevelIsNotASignal() {
         approve("SUR-05");
