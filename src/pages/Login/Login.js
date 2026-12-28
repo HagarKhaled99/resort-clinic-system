@@ -9,7 +9,7 @@ import {
   UserIcon, LockIcon, EyeIcon, EyeOffIcon, ShieldIcon,
   AlertIcon, CloseIcon, KeyIcon, MoonIcon, SunIcon,
 } from '../../components/Icons';
-import BeachScene from './BeachScene';
+import LoginScene from './LoginScene';
 import { LOGIN_LANGUAGES, LOGIN_TEXT, savedLanguage, saveLanguage } from './loginText';
 import GuestCareLogo from '../../components/GuestCareLogo';
 import EmailReset from './EmailReset';
@@ -165,9 +165,7 @@ function Login() {
     <div className={`login-page${night ? ' is-night' : ''}`} data-theme="light" dir={rtl ? 'rtl' : 'ltr'} lang={lang}>
       {/* ---------- Left: the clinic's story with the beach scene ---------- */}
       <section className="login-hero">
-        <div className="hero-sun" aria-hidden="true" />
-        <div className="hero-cloud hero-cloud-1" aria-hidden="true" />
-        <div className="hero-cloud hero-cloud-2" aria-hidden="true" />
+        <LoginScene night={night} />
 
         <div className="hero-top">
           <div className="hero-brand">
@@ -181,8 +179,6 @@ function Login() {
         </div>
 
         <small className="hero-foot"><ShieldIcon size={15} /> {t.privacy}</small>
-
-        <BeachScene night={night} />
       </section>
 
       {/* ---------- Right: sign in ---------- */}

@@ -18,37 +18,12 @@
   min-height: 100vh;
   padding: 36px 56px 0;
   color: #1c2533;
-  background: linear-gradient(180deg, #a9d0f1 0%, #cfe3f4 38%, #e9eef0 62%, #e9eef0 100%);
+  background: #bfdcf1;
 }
 
-.hero-sun {
-  position: absolute;
-  top: 118px;
-  inset-inline-end: 9%;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: #f6c453;
-  box-shadow: 0 0 0 18px rgba(246, 196, 83, 0.22), 0 0 0 38px rgba(246, 196, 83, 0.12);
-}
-.hero-cloud {
-  position: absolute;
-  width: 72px;
-  height: 26px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.92);
-}
-.hero-cloud::before,
-.hero-cloud::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  background: inherit;
-}
-.hero-cloud::before { width: 32px; height: 32px; top: -16px; left: 12px; }
-.hero-cloud::after { width: 26px; height: 26px; top: -11px; left: 36px; }
-.hero-cloud-1 { top: 214px; inset-inline-end: 17%; }
-.hero-cloud-2 { top: 252px; inset-inline-end: 9%; width: 66px; opacity: 0.85; }
+/* the drawing fills the panel from the bottom; it is mirrored in Arabic, so the sun is never behind the text */
+.login-scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.login-page[dir='rtl'] .login-scene { transform: scaleX(-1); }
 
 .hero-top {
   position: relative;
@@ -73,40 +48,33 @@
   color: #566070;
 }
 
-.hero-text { position: relative; z-index: 1; margin-top: 18px; max-width: 470px; }
+.hero-text { position: relative; z-index: 1; margin-top: 18px; }
 .hero-text h1 {
-  font: 600 clamp(32px, 3.6vw, 50px)/1.08 var(--font-display);
+  font: 600 clamp(32px, min(3.6vw, 7.4vh), 72px)/1.12 var(--font-display);
   letter-spacing: -0.02em;
-  color: #1c2533;
+  color: #1d2a55;
 }
-.hero-text h1 em { font-style: italic; color: #2f5fa3; }
+/* longer sentences: a smaller size keeps them on three lines */
+.login-page:is([lang='de'], [lang='ru'], [lang='pl']) .hero-text h1 { font-size: clamp(26px, min(2.9vw, 6vh), 58px); }
+.hero-text h1 em { font-style: italic; color: #a33a16; }
 
-.hero-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #3a4556; }
-
-/* The scene stands at the bottom, edge to edge, in its own size: it does not grow into free space above it (a taller scene
-   is a closer view: a huge clinic and no palms). The drawing is extra wide, so only its sides are trimmed. */
-.beach-scene {
-  display: block;
-  flex: none;
-  height: max(243px, calc(100vh - 644px));
-  width: calc(100% + 112px);
-  margin: auto -56px 0;
-}
+.hero-foot { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 8px; max-width: 280px; font-size: 14px; line-height: 1.4; color: #2f3b52; }
+.hero-foot svg { flex-shrink: 0; margin-top: 2px; }
+/* logo on this picture: the emblem on a white round tile by day too, and a darker orange, readable on the blue sky */
+.login-hero .gc-logo-mark { padding: 6px; border-radius: 50%; background: #ffffff; }
+.login-page:not(.is-night) .login-hero .gc-logo-guest { color: #1d2a55; }
+.login-page:not(.is-night) .login-hero .gc-logo-care { color: #b8431b; }
 
 /* ---------- Night picture (19:00–06:00, Night shift, or the moon button). Only the left side changes. ---------- */
 .login-page.is-night .login-hero {
   color: #eef2f8;
-  background:
-    radial-gradient(circle at 85% 12%, rgba(120, 150, 200, 0.28), transparent 45%),
-    linear-gradient(180deg, #18264a 0%, #213a6b 55%, #1d3563 100%);
+  background: #141f42;
 }
-.is-night .hero-sun,
-.is-night .hero-cloud { display: none; }
 .is-night .hero-brand strong,
 .is-night .hero-text h1 { color: #ffffff; }
 .is-night .hero-brand small { color: #a9b6cc; }
-.is-night .hero-text h1 em { color: #efc27a; }
-.is-night .hero-foot { color: #a9b6cc; }
+.is-night .hero-text h1 em { color: #f4c673; }
+.is-night .hero-foot { color: #d5dced; }
 
 /* ---------- Right: sign in ---------- */
 .login-panel {
@@ -315,11 +283,6 @@
 @media (max-height: 820px) and (min-width: 961px) {
   .login-hero { gap: 12px; padding-top: 26px; }
   .hero-text { margin-top: 6px; }
-  .hero-text h1 { font-size: clamp(30px, 3vw, 42px); }
-  .hero-sun { top: 96px; width: 70px; height: 70px; }
-  .hero-cloud-1 { top: 180px; }
-  .hero-cloud-2 { top: 212px; }
-  .beach-scene { height: max(231px, calc(100vh - 525px)); }
   .login-panel { padding: 76px 24px 24px; }
   .login-topbar { top: 24px; }
   .login-emergency { min-height: 50px; margin-bottom: 22px; }
