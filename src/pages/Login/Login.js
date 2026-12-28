@@ -7,7 +7,7 @@ import EmergencyReportForm from '../Emergency/EmergencyReportForm';
 import MyEmergencyReports from '../Emergency/MyEmergencyReports';
 import {
   UserIcon, LockIcon, EyeIcon, EyeOffIcon, ShieldIcon,
-  PatientsIcon, PillIcon, AlertIcon, ChartIcon, CloseIcon, KeyIcon, MoonIcon, SunIcon,
+  AlertIcon, CloseIcon, KeyIcon, MoonIcon, SunIcon,
 } from '../../components/Icons';
 import BeachScene from './BeachScene';
 import { LOGIN_LANGUAGES, LOGIN_TEXT, savedLanguage, saveLanguage } from './loginText';
@@ -15,7 +15,6 @@ import GuestCareLogo from '../../components/GuestCareLogo';
 import EmailReset from './EmailReset';
 import './Login.css';
 
-const FEATURE_ICONS = [PatientsIcon, PillIcon, AlertIcon, ChartIcon];
 const ROLES = ['doctor', 'nurse', 'patient'];
 const THEME_KEY = 'resortClinicTheme'; // same key as the Night shift button in the app (Layout.js)
 
@@ -175,25 +174,11 @@ function Login() {
             {/* dark text on the day beach, white text on the night beach */}
             <GuestCareLogo tone={night ? 'dark' : 'light'} />
           </div>
-          <span className="hero-oncall"><i aria-hidden="true" /> {t.onCall}</span>
         </div>
 
         <div className="hero-text">
           <h1>{t.headline[0]} <br /><em>{t.headline[1]}</em> <br />{t.headline[2]}</h1>
-          <p>{t.intro}</p>
         </div>
-
-        <ul className="hero-features">
-          {t.features.map((text, i) => {
-            const Icon = FEATURE_ICONS[i];
-            return (
-              <li key={text}>
-                <span><Icon size={18} /></span>
-                {text}
-              </li>
-            );
-          })}
-        </ul>
 
         <small className="hero-foot"><ShieldIcon size={15} /> {t.privacy}</small>
 

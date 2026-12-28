@@ -14,15 +14,7 @@ export const LOGIN_LANGUAGES = [
 export const LOGIN_TEXT = {
   en: {
     subtitle: 'Clinical information system',
-    onCall: 'Doctor on call now',
     headline: ['Care for every guest,', 'wherever they are', 'in the resort.'],
-    intro: 'One system for records, visits, follow-ups, medicines and emergencies — for one clinic and many hotels.',
-    features: [
-      'Electronic patient records & visit history',
-      'Medication stock with expiry warnings',
-      'Instant emergency alerts with location',
-      'Prescriptions as a document in the patient portal',
-    ],
     privacy: 'Guest data stays private · patients see only their own data',
     emergency: 'Report an emergency',
     welcome: 'Welcome back',
@@ -65,15 +57,7 @@ export const LOGIN_TEXT = {
   },
   ar: {
     subtitle: 'نظام المعلومات السريرية',
-    onCall: 'الطبيب المناوب متاح الآن',
     headline: ['رعاية لكل ضيف،', 'أينما كان', 'في المنتجع.'],
-    intro: 'نظام واحد للسجلات والزيارات والمتابعات والأدوية والطوارئ — لعيادة واحدة وعدة فنادق.',
-    features: [
-      'سجلات المرضى الإلكترونية وتاريخ الزيارات',
-      'مخزون الأدوية مع تنبيهات انتهاء الصلاحية',
-      'تنبيهات طوارئ فورية مع الموقع',
-      'الوصفات الطبية كمستند في بوابة المريض',
-    ],
     privacy: 'بيانات الضيوف خاصة · يرى المرضى بياناتهم فقط',
     emergency: 'الإبلاغ عن حالة طارئة',
     welcome: 'مرحبًا بعودتك',
@@ -116,15 +100,7 @@ export const LOGIN_TEXT = {
   },
   de: {
     subtitle: 'Klinisches Informationssystem',
-    onCall: 'Arzt jetzt im Dienst',
     headline: ['Betreuung für jeden Gast,', 'wo immer er ist', 'im Resort.'],
-    intro: 'Ein System für Akten, Besuche, Nachkontrollen, Medikamente und Notfälle — für eine Klinik und viele Hotels.',
-    features: [
-      'Elektronische Patientenakten & Besuchsverlauf',
-      'Medikamentenbestand mit Ablaufwarnungen',
-      'Sofortige Notfallalarme mit Standort',
-      'Rezepte als Dokument im Patientenportal',
-    ],
     privacy: 'Gästedaten bleiben privat · Patienten sehen nur ihre eigenen Daten',
     emergency: 'Notfall melden',
     welcome: 'Willkommen zurück',
@@ -167,15 +143,7 @@ export const LOGIN_TEXT = {
   },
   it: {
     subtitle: 'Sistema informativo clinico',
-    onCall: 'Medico di turno ora',
     headline: ['Cura per ogni ospite,', 'ovunque si trovi', 'nel resort.'],
-    intro: 'Un unico sistema per cartelle, visite, controlli, farmaci ed emergenze — per una clinica e molti hotel.',
-    features: [
-      'Cartelle cliniche elettroniche e storico visite',
-      'Scorte di farmaci con avvisi di scadenza',
-      'Allarmi di emergenza immediati con posizione',
-      'Ricette come documento nel portale del paziente',
-    ],
     privacy: 'I dati degli ospiti restano privati · i pazienti vedono solo i propri dati',
     emergency: 'Segnala un’emergenza',
     welcome: 'Bentornato',
@@ -218,15 +186,7 @@ export const LOGIN_TEXT = {
   },
   ru: {
     subtitle: 'Клиническая информационная система',
-    onCall: 'Дежурный врач на месте',
     headline: ['Забота о каждом госте,', 'где бы он ни был', 'на курорте.'],
-    intro: 'Одна система для карт, визитов, повторных осмотров, лекарств и экстренных случаев — для одной клиники и многих отелей.',
-    features: [
-      'Электронные медицинские карты и история визитов',
-      'Запас лекарств с предупреждением о сроке годности',
-      'Мгновенные экстренные вызовы с местом',
-      'Рецепты в виде документа на портале пациента',
-    ],
     privacy: 'Данные гостей защищены · пациенты видят только свои данные',
     emergency: 'Сообщить об экстренном случае',
     welcome: 'С возвращением',
@@ -269,15 +229,7 @@ export const LOGIN_TEXT = {
   },
   pl: {
     subtitle: 'Kliniczny system informacyjny',
-    onCall: 'Lekarz dyżurny dostępny',
     headline: ['Opieka nad każdym gościem,', 'gdziekolwiek jest', 'w kurorcie.'],
-    intro: 'Jeden system do kart, wizyt, kontroli, leków i nagłych przypadków — dla jednej kliniki i wielu hoteli.',
-    features: [
-      'Elektroniczna dokumentacja pacjentów i historia wizyt',
-      'Zapas leków z ostrzeżeniami o terminie ważności',
-      'Natychmiastowe alarmy z lokalizacją',
-      'Recepty jako dokument w portalu pacjenta',
-    ],
     privacy: 'Dane gości pozostają prywatne · pacjenci widzą tylko swoje dane',
     emergency: 'Zgłoś nagły przypadek',
     welcome: 'Witamy ponownie',
