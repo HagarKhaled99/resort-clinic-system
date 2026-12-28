@@ -20,6 +20,9 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
     /** Records merged into another one (G1, staff decision) are not listed. */
     List<Patient> findByMergedIntoIdIsNullOrderByFullNameAsc();
 
+    /** Waiting for the nurse: a new PIN code without e-mail, the longest wait first. */
+    List<Patient> findByPinHelpRequestedAtIsNotNullAndMergedIntoIdIsNullOrderByPinHelpRequestedAtAsc();
+
     List<Patient> findByPhone(String phone);
 
     /** Used by the hotel connection to find a person the clinic already knows (same name and date of birth). */

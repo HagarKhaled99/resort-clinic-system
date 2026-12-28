@@ -42,6 +42,8 @@ class PortalIdentityTests {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private jakarta.persistence.EntityManager entityManager;
     @MockitoBean private EmailSender mail;
 
     private Portal portal;
@@ -137,14 +139,36 @@ class PortalIdentityTests {
     }
 
     @Test
-    void theClinicDeskGivesACodeInPerson() throws Exception {
+    void onlyTheNurseGivesACodeInPerson() throws Exception {
+        mockMvc.perform(post("/api/patients/" + erik.patientId() + "/pin-code").header("Authorization", tokens.doctor())).andExpect(status().isForbidden());
         String code = JsonPath.read(mockMvc.perform(post("/api/patients/" + erik.patientId() + "/pin-code").header("Authorization", tokens.nurse()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.code");
         portal.verify(room, "Erik Lind", "5678").andExpect(status().isConflict())
-                .andExpect(status().reason(containsString("clinic desk")));
+                .andExpect(status().reason(containsString("ask the nurse")));
         setUp("Nora Lind", code, "1977-12-01", "4321").andExpect(status().isUnauthorized()); // the code is Erik's
         setUp("Erik Lind", code.toLowerCase(), "1975-03-11", "8765").andExpect(status().isOk());
         portal.verify(room, "Erik Lind", "8765").andExpect(status().isOk());
+    }
+
+    @Test
+    void aForgottenPinWithoutEmailGoesToTheNurseNotToTheDoctor() throws Exception {
+        when(mail.isConfigured()).thenReturn(true);
+        jdbc.update("UPDATE patients SET email = NULL WHERE id = ?", erik.patientId());
+        entityManager.clear();
+        String mine = "$[?(@.patientId == " + erik.patientId() + ")]";
+        forgot("Erik Lind", "1975-03-12").andExpect(status().isAccepted()); // wrong date of birth: no request
+        mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(jsonPath(mine).isEmpty());
+
+        forgot("Erik Lind", "1975-03-11").andExpect(status().isAccepted());
+        verify(mail, never()).sendPinCode(any(), any(), any(), any());
+        mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(status().isOk())
+                .andExpect(jsonPath(mine + ".name").value("Erik Lind")).andExpect(jsonPath(mine + ".room").value("SR-121"));
+        for (String other : new String[] {tokens.doctor(), tokens.hotel(), room}) {
+            mockMvc.perform(get("/api/pin-requests").header("Authorization", other)).andExpect(status().isForbidden());
+        }
+        // the nurse gives the code: the request is answered
+        mockMvc.perform(post("/api/patients/" + erik.patientId() + "/pin-code").header("Authorization", tokens.nurse())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(jsonPath(mine).isEmpty());
     }
 
     @Test

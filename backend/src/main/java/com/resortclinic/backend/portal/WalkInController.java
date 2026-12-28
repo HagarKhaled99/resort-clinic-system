@@ -1,5 +1,6 @@
 package com.resortclinic.backend.portal;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,8 @@ import jakarta.validation.constraints.NotBlank;
  *   GET  /api/rooms/{roomId}/guests          a walk-in: who is in this room – name and room number, nothing else
  *   POST /api/patients/{id}/room-link        {"ref":"…"} this patient is that guest (so the portal opens their record)
  *   GET  /api/patients/{id}/portal-access    can the patient open the portal now?
- *   POST /api/patients/{id}/pin-code         one-time code for a new PIN, after checking the passport / ID (shown once)
+ *   POST /api/patients/{id}/pin-code         NURSE only: one-time code for a new PIN, after checking the passport / ID (shown once)
+ *   GET  /api/pin-requests                   NURSE only: who forgot the PIN and has no e-mail
  */
 @RestController
 @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
@@ -61,7 +63,18 @@ public class WalkInController {
     }
 
     @PostMapping("/api/patients/{id}/pin-code")
+    @PreAuthorize("hasRole('NURSE')") // the doctor has no time for this (user decision, Dec 28, 2026)
     public PinCode pinCode(@PathVariable Long id) {
         return new PinCode(identity.codeFromClinic(id));
+    }
+
+    public record PinRequest(Long patientId, String name, String room, LocalDateTime requestedAt) {
+    }
+
+    @GetMapping("/api/pin-requests")
+    @PreAuthorize("hasRole('NURSE')")
+    public List<PinRequest> pinRequests() {
+        return identity.waitingForNurse().stream()
+                .map(r -> new PinRequest(r.patientId(), r.name(), r.access().room(), r.requestedAt())).toList();
     }
 }
