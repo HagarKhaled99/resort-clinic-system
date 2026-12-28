@@ -130,12 +130,13 @@ test('a hotel reception only sees its own rooms, gives a new password and can sw
   expect(screen.getByRole('heading', { name: /مكتب الاستقبال/ })).toBeInTheDocument();
 });
 
-test('the hotel dashboard shows only the hotel\'s own figures – nothing from the clinic', async () => {
+test('the hotel dashboard shows its own figures and the clinic\'s statistics, only counts of its own rooms', async () => {
   await login('sunrise', '1234', 'hotel');
   renderPage({ desk: false });
   expect(await screen.findByRole('heading', { name: 'Hotel dashboard' })).toBeInTheDocument();
   await waitFor(() => expect(document.body).toHaveTextContent('SR-214'));
-  expect(document.body).not.toHaveTextContent(/follow-up|visits|emergenc|medicine|diagnos|appointment|missed/i);
+  expect(screen.getByRole('region', { name: 'Clinic statistics' })).toHaveTextContent(/Total cases.*Follow-ups completed.*Emergencies/);
+  expect(await screen.findByRole('article', { name: 'Statistics per room' })).toHaveTextContent('SR-214');
   expect(screen.queryByText(/^CB-|^DR-/)).not.toBeInTheDocument(); // another hotel's rooms
   expect(screen.queryByText(/Anna Müller/)).not.toBeInTheDocument();
 });

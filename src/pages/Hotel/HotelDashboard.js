@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { useHotelStats } from '../../utils/hotelStatsStore';
 import { currentMonth, percent } from '../Statistics/statisticsUtils';
 import { DayChart, GroupTable, MetricCard } from '../Statistics/StatsCharts';
+import MonthlyReport from '../Statistics/MonthlyReport';
+import RoomStats from '../Statistics/RoomStats';
+import OutbreakSignals from '../Statistics/OutbreakSignals';
+import { useMonthlyStats } from '../../utils/statisticsStore';
 import '../Statistics/Statistics.css';
 
 /** "2026-12" in the reception's language: "December 2026" / "ديسمبر 2026". */
@@ -10,10 +14,14 @@ const monthName = (month, locale) => {
   return new Date(year, m - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 };
 
-/** The hotel's dashboard: its own occupancy. It shows nothing of the clinic – no visits, follow-ups, emergencies or medicines. */
+/**
+ * The hotel's dashboard: its own occupancy, and below it the clinic's monthly statistics – the only clinic data the hotel
+ * sees (decision of 28 Dec 2026). Counts only: no names, no diagnoses of a person.
+ */
 export default function HotelDashboard({ t }) {
   const [month, setMonth] = useState(currentMonth());
   const stats = useHotelStats(month);
+  const clinic = useMonthlyStats(month);
   const nationalities = (stats?.byNationality || []).map((g) => ({ ...g, percent: percent(g.count, stats.guests) }));
 
   return (
@@ -67,6 +75,15 @@ export default function HotelDashboard({ t }) {
           </section>
         </>
       )}
+      <section className="hotel-clinic-part" aria-label={t.clinic.title}>
+        <h2>{t.clinic.title}</h2>
+        <p className="page-subtitle">{t.clinic.intro}</p>
+        {clinic === undefined && <p className="empty-note">{t.clinic.loading}</p>}
+        {clinic === null && <p className="form-error" role="alert">{t.clinic.failed}</p>}
+        {clinic && <MonthlyReport stats={clinic} t={t.clinic.report} />}
+        <RoomStats month={month} t={t.clinic.rooms} />
+        <OutbreakSignals />
+      </section>
       <p className="demo-note">{t.privacyNote}</p>
     </main>
   );
