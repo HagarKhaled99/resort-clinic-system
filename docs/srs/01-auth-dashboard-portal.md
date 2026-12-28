@@ -29,12 +29,12 @@ Owner: Hagar Khaled
 | FR-PORTAL-4 | The login page shall have a "Report an emergency" button that works without an account. | High |
 | FR-PORTAL-6 | The patient chooses the portal language (EN · ع · DE · IT · RU · PL; Arabic right-to-left). The choice is remembered and also used by the login page. On a laptop the portal shows two columns (greeting and buttons left, appointments right); on a phone one column. | High |
 | FR-PORTAL-7 | The hotel front desk checks guests in and out, changes the departure and gives new room passwords. Nothing of this reaches the clinic record. Staff see only the name and the room of the guests in one room, on request. | High |
-| FR-PORTAL-8 | **Registration and PIN:** a person registers for care with their own details. A new or forgotten PIN is set with a verification code sent to the person's own e-mail address (single use, 24 hours, with the date of birth). No approval by the hotel or the reception. Without e-mail the PIN is chosen at registration, and the clinic desk helps after checking the document. | High |
+| FR-PORTAL-8 | **Registration and PIN:** a person registers for care with their own details. A new or forgotten PIN is set with a verification code sent to the person's own e-mail address (single use, 24 hours, with the date of birth). No approval by the hotel or the reception. Without e-mail the PIN is chosen at registration, and the nurse helps after checking the document. | High |
 | FR-PORTAL-9 | **My Prescriptions:** the patient views, downloads and prints the prescriptions the doctor sent, with issue dates and a "New" mark. PIN needed; a parent can open a child's. | High |
 | FR-SEP-1 | The hotel system passes only the name and the room number of a guest to the clinic (plus a random reference). | High |
 | FR-SEP-2 | Hotel data and clinic data are stored in separate schemas and used by separate services; an automated test fails when code crosses the border. | High |
-| FR-SEP-3 | A hotel account gets 403 on every clinic address, and a clinic account on every hotel address. | High |
-| FR-SEP-4 | The hotel dashboard shows only figures from the hotel's own data (guests, arrivals, departures, room nights, nationality). No visits, emergencies or follow-ups. | High |
+| FR-SEP-3 | A hotel account gets 403 on every clinic address except the clinic statistics, and a clinic account on every hotel address. | High |
+| FR-SEP-4 | The hotel dashboard shows figures from the hotel's own data (guests, arrivals, departures, room nights, nationality) and the clinic's monthly statistics with possible clusters. Counts only: no names, records or diagnoses of a person. | High |
 | FR-SEP-5 | Checking in never makes a clinic patient. A record is made or linked when the person registers for care, never by name and room. | High |
 | FR-SEP-6 | The hotel resets room passwords; only the clinic system controls PINs and medical data. | High |
 

@@ -14,7 +14,7 @@ and automatic monthly statistics. Out of scope: billing and insurance claims, in
 automatic reading of handwritten forms.
 
 **Users.** Doctor, Nurse, Patient (limited account; a hotel room login with a personal PIN for each guest), Hotel reception
-(check-in / check-out, room passwords, hotel statistics; no clinic data), Guest without account (emergency button only).
+(check-in / check-out, room passwords, hotel statistics; of the clinic only the monthly statistics), Guest without account (emergency button only).
 
 **Definitions.** *Encounter* = a visit that happened (medical record). *Follow-up / appointment* = a visit planned
 for the future, with a status. In the app an encounter is shown as a **Visit** (the code keeps the word *encounter*).
