@@ -487,6 +487,12 @@
 .enc-picker-group { display: grid; gap: 8px; min-width: 0; }
 .enc-chosen { color: var(--primary); font-weight: 600; }
 .enc-picker-group .enc-chips { max-height: 190px; overflow-y: auto; padding: 2px; }
+.enc-picker-group .enc-chips:empty { display: none; }
+/* the doctor's own earlier values: folded, each with a × to take it off the list */
+.enc-mine-toggle { justify-self: start; border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 14px; font-weight: 600; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.enc-mine-item { display: inline-flex; align-items: center; }
+.enc-mine-remove { border: 0; background: none; width: 30px; height: 32px; font-size: 19px; line-height: 1; color: var(--ink-muted); cursor: pointer; border-radius: 50%; }
+.enc-mine-remove:hover { color: var(--danger-ink); background: var(--surface-sunken); }
 .enc-add-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .enc-add-row input { flex: 1 1 200px; min-width: 0; }
 .enc-investigations { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
