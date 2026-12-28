@@ -50,5 +50,13 @@ export async function keepOption(category, text) {
   return saved;
 }
 
-/** Tests only: forget what was loaded. */
-export const forgetOptions = () => { stored = null; };
+/** Takes one of the doctor's own values off the list. Saved visits keep their text. */
+export async function removeOption(category, label) {
+  if (isBackendEnabled()) {
+    await apiFetch(`/api/clinical-options?category=${encodeURIComponent(category)}&label=${encodeURIComponent(label)}`, { method: 'DELETE' });
+  }
+  const all = { ...load(), [category]: storedOptions(category).filter((o) => !sameLabel(o, label)) };
+  if (isBackendEnabled()) stored = all;
+  else localStorage.setItem(KEY, JSON.stringify(all));
+  notifyDataChanged();
+}

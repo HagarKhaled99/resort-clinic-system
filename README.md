@@ -9,7 +9,7 @@ signed paper intake form stays part of the process.
 | Module | Description |
 |---|---|
 | Login & roles | Doctor and nurse accounts with different permissions; hotel guests sign in with their room (e.g. SR-214) |
-| Hotel system | Separate from the clinic: check-in and check-out, room logins, hotel statistics. The clinic gets only the guest's name and room number; the hotel sees no clinic data |
+| Hotel system | Separate from the clinic: check-in and check-out, room logins, hotel statistics. The clinic gets only the guest's name and room number; from the clinic the hotel sees only the monthly statistics (counts) |
 | Patient portal | Guests register for care with their own details and a personal PIN (verification code by e-mail), read the prescriptions the doctor sent, see their next visit (e.g. the follow-up the doctor planned), book appointments and report emergencies, in six languages |
 | Dashboard | Week/day schedule of visits and follow-ups coloured by status (Waiting, In visit, Late, Done, Requested, Missed) with a "Now" line; click a visit to see allergies, today's vitals and the last visit, then start/finish it or confirm a booking. Stat cards, active emergencies (acknowledge right there) and medication alerts |
 | Patient records | Register patients (fields marked * are mandatory, the rest optional), search, view visit history |

@@ -41,31 +41,31 @@ test('an old report that still waited for the nurse is shown to the doctor', () 
 test('the doctor answers "not an emergency" with advice: the patient sees it', () => {
   const alert = patientReport();
   expect(declineEmergency(alert.id, { advice: ' ', doctor: {} }).ok).toBe(false); // advice is required
-  declineEmergency(alert.id, { advice: 'Drink water and rest in the shade.', doctor: { name: 'Dr. Mena' } });
+  declineEmergency(alert.id, { advice: 'Drink water and rest in the shade.', doctor: { name: 'Dr. Mina' } });
 
   const mine = getReportsOfPatient(1)[0];
-  expect(mine).toEqual(expect.objectContaining({ status: 'Declined', doctorAdvice: 'Drink water and rest in the shade.', declinedBy: 'Dr. Mena' }));
+  expect(mine).toEqual(expect.objectContaining({ status: 'Declined', doctorAdvice: 'Drink water and rest in the shade.', declinedBy: 'Dr. Mina' }));
   expect(mine.history.map((h) => h.status)).toEqual(['Sent', 'Not an emergency – answered by the doctor']);
   expect(getActiveEmergencies().some((a) => a.id === alert.id)).toBe(false);
-  expect(advanceEmergencyStatus(alert.id, { name: 'Dr. Mena' }).status).toBe('Declined'); // answered: it stays so
+  expect(advanceEmergencyStatus(alert.id, { name: 'Dr. Mina' }).status).toBe('Declined'); // answered: it stays so
   expect(declineEmergency(alert.id, { advice: 'Again', doctor: {} }).ok).toBe(false);       // only answered once
 });
 
 test('the doctor cannot answer "not an emergency" after he acknowledged it', () => {
   const alert = patientReport();
-  advanceEmergencyStatus(alert.id, { name: 'Dr. Mena' });
+  advanceEmergencyStatus(alert.id, { name: 'Dr. Mina' });
   expect(declineEmergency(alert.id, { advice: 'Rest', doctor: {} }).ok).toBe(false);
 });
 
 test('the doctor moves the alert through every status, storing time and user', () => {
   const { alert } = addEmergencyAlert({ type: 'Near drowning', location: 'Main pool', reportedBy: 'Nurse Mona Ali', reporterRole: 'nurse' });
-  const doctor = { name: 'Dr. Mena' };
+  const doctor = { name: 'Dr. Mina' };
   expect(advanceEmergencyStatus(alert.id, doctor).status).toBe('Acknowledged');
   expect(advanceEmergencyStatus(alert.id, doctor).status).toBe('On the Way');
   const done = advanceEmergencyStatus(alert.id, doctor);
   expect(done.status).toBe('Completed');
   expect(done.history.map((h) => h.status)).toEqual(['Sent', 'Acknowledged', 'On the Way', 'Completed']);
-  expect(done.history[3].by).toBe('Dr. Mena');
+  expect(done.history[3].by).toBe('Dr. Mina');
   // completed stays completed and is never deleted
   expect(advanceEmergencyStatus(alert.id, doctor).status).toBe('Completed');
   expect(getEmergencyAlerts().some((a) => a.id === alert.id)).toBe(true);

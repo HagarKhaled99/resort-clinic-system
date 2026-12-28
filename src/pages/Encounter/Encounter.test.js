@@ -169,6 +169,7 @@ test('a value typed under "Other" is offered again, once, and patient details ar
   expect(group('Main Complaints').getAllByRole('button', { name: /ear ache/i })).toHaveLength(1);
   unmount();
   renderAt('/encounter?patient=1');
+  fireEvent.click(group('Main Complaints').getByRole('button', { name: 'Show added by me (1)' })); // folded: the list stays short
   expect(group('Main Complaints').getByRole('button', { name: 'Ear ache' })).toHaveAttribute('aria-pressed', 'false');
   expect(group('Main Complaints').queryByRole('button', { name: /room 14/ })).not.toBeInTheDocument();
 });

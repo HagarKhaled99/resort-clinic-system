@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { isNurse } from "../../utils/auth";
 import { findRoomGuests, linkRoomGuest, newPinCode, portalAccess } from "../../utils/roomGuests";
 
 /**
  * Can this patient open the portal? (owner: Menna) The hotel (or, for employees, the resort) opens the LOGIN; what it shows
- * belongs to the clinic: the staff connect the record with the person in the room and hand out the one-time PIN code –
- * both only after seeing the passport / ID. A record is never connected by name and room alone.
+ * belongs to the clinic: the staff connect the record with the person in the room, and the NURSE hands out the one-time PIN
+ * code (only needed without e-mail) – both only after seeing the passport / ID. A record is never connected by name and room alone.
  */
 function PortalAccess({ patient }) {
   const [access, setAccess] = useState(undefined); // undefined = loading, null = not available
@@ -41,7 +42,7 @@ function PortalAccess({ patient }) {
     try {
       await linkRoomGuest(patient.id, guest.ref);
       setFound(null);
-      setMessage({ text: "Connected. Give the patient a PIN code so that only they can open their information.", error: false });
+      setMessage({ text: "Connected. The nurse gives the patient a PIN code so that only they can open their information.", error: false });
       reload();
     } catch (error) {
       setMessage({ text: error.message, error: true });
@@ -90,7 +91,10 @@ function PortalAccess({ patient }) {
             )}
           </>
         ))}
-      {access?.active && !access.guardianPatientId && (
+      {access?.active && !access.guardianPatientId && !isNurse() && (
+        <p className="pt-access-note">Forgot the PIN? The code comes by e-mail; without e-mail the nurse gives it.</p>
+      )}
+      {access?.active && !access.guardianPatientId && isNurse() && (
         <button type="button" className="btn btn-outline btn-sm" onClick={giveCode}>New PIN code</button>
       )}
       {code && (

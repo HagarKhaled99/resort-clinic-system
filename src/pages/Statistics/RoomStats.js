@@ -2,31 +2,39 @@ import { useMemo, useState } from 'react';
 import { useRoomStats } from '../../utils/roomStatsStore';
 
 /**
- * The clinic's month per hotel room (doctor only): the rooms its registered patients stayed in. Other hotel guests are the
+ * The clinic's month per hotel room (doctor and hotel; a reception gets only its own hotel; t = its language): the rooms its registered patients stayed in. Other hotel guests are the
  * hotel's business and do not appear here.
  */
-export default function RoomStats({ month }) {
+const EN = {
+  title: 'Statistics per room',
+  hint: 'Every visit, emergency and appointment is counted for the room the patient stayed in that day. Emergencies of people without a room or without a clinic record are only in the total above. Counts only – no names or diagnoses.',
+  loading: 'Loading the rooms…', failed: 'The room figures could not be loaded.', none: 'No patient from a hotel room this month.',
+  find: 'Find a room', allRooms: 'All rooms', room: 'Room', hotel: 'Hotel',
+  patients: 'Patients', visits: 'Visits', emergencies: 'Emergencies', appointments: 'Appointments', missed: 'Missed',
+};
+
+export default function RoomStats({ month, t = EN }) {
   const rooms = useRoomStats(month);
   const [query, setQuery] = useState('');
   const shown = useMemo(() => (rooms || []).filter((r) => r.room.toLowerCase().includes(query.trim().toLowerCase())), [rooms, query]);
   const sum = (key) => shown.reduce((n, r) => n + r[key], 0);
-  const COLUMNS = [['clinicPatients', 'Patients'], ['visits', 'Visits'], ['emergencies', 'Emergencies'], ['appointments', 'Appointments'], ['missed', 'Missed']];
+  const COLUMNS = [['clinicPatients', t.patients], ['visits', t.visits], ['emergencies', t.emergencies], ['appointments', t.appointments], ['missed', t.missed]];
 
   return (
-    <article className="panel report-table room-stats" aria-label="Statistics per room">
-      <h2>Statistics per room</h2>
-      <p className="room-stats-hint">Every visit, emergency and appointment is counted for the room the patient stayed in that day. Counts only – no names or diagnoses.</p>
-      {rooms === undefined && <p className="empty-note">Loading the rooms…</p>}
-      {rooms === null && <p className="form-error" role="alert">The room figures could not be loaded.</p>}
-      {rooms?.length === 0 && <p className="empty-note">No patient from a hotel room this month.</p>}
+    <article className="panel report-table room-stats" aria-label={t.title}>
+      <h2>{t.title}</h2>
+      <p className="room-stats-hint">{t.hint}</p>
+      {rooms === undefined && <p className="empty-note">{t.loading}</p>}
+      {rooms === null && <p className="form-error" role="alert">{t.failed}</p>}
+      {rooms?.length === 0 && <p className="empty-note">{t.none}</p>}
       {rooms?.length > 0 && (
         <>
           <div className="room-stats-tools">
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a room" aria-label="Find a room" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.find} aria-label={t.find} />
           </div>
           <div className="table-scroll">
             <table className="activity-table phone-cards">
-              <thead><tr><th>Room</th><th>Hotel</th>{COLUMNS.map(([key, label]) => <th key={key}>{label}</th>)}</tr></thead>
+              <thead><tr><th>{t.room}</th><th>{t.hotel}</th>{COLUMNS.map(([key, label]) => <th key={key}>{label}</th>)}</tr></thead>
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.room}>
@@ -36,7 +44,7 @@ export default function RoomStats({ month }) {
                 ))}
               </tbody>
               {shown.length > 1 && (
-                <tfoot><tr><td colSpan={2}><strong>All rooms</strong></td>{COLUMNS.map(([key]) => <td key={key}>{sum(key)}</td>)}</tr></tfoot>
+                <tfoot><tr><td colSpan={2}><strong>{t.allRooms}</strong></td>{COLUMNS.map(([key]) => <td key={key}>{sum(key)}</td>)}</tr></tfoot>
               )}
             </table>
           </div>

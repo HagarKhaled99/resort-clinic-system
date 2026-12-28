@@ -151,7 +151,7 @@ test('a patient sees "Call the doctor" first; the written report is step 2, opti
   // the call comes first in the page, the report form after it
   expect(callBox.compareDocumentPosition(step2) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByText(/optional, but recommended/i)).toBeInTheDocument();
-  const call = screen.getByRole('link', { name: /call dr\. mena/i });
+  const call = screen.getByRole('link', { name: /call dr\. mina/i });
   expect(call).toHaveAttribute('href', 'tel:+201000000001');
   fireEvent.click(screen.getByLabelText(/the doctor did not answer/i));
   fireEvent.change(screen.getByLabelText('Emergency type'), { target: { value: 'Chest pain' } });

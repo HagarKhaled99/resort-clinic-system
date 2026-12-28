@@ -9,7 +9,7 @@ external services and open points. Requirements are in the [SRS](SRS.md), endpoi
 
 | Area | What changed |
 |---|---|
-| Hotel and clinic | Two separate systems. The clinic gets only the **name** and the **room number** of a guest. The hotel sees no clinic data |
+| Hotel and clinic | Two separate systems. The clinic gets only the **name** and the **room number** of a guest. The hotel sees only the clinic's monthly statistics (since 28 Dec) |
 | Registration | Checking in no longer makes a patient. A person registers for care themselves, with their own details |
 | PIN | A new or forgotten PIN is set with a **verification code sent to the person's own e-mail address**. The hotel and the reception are not involved |
 | Visits | Several main complaints, diagnoses and treatments; suspected and confirmed diagnoses are separate; saved visits can be corrected, and the old version is kept |
@@ -30,7 +30,7 @@ external services and open points. Requirements are in the [SRS](SRS.md), endpoi
 
 **PIN**
 1. With an e-mail address: the code goes to that address. It works once, for 24 hours, together with the date of birth.
-2. Without an e-mail address: the person chooses the PIN when they register. If they forget it, the clinic desk gives a code after checking the passport or ID.
+2. Without an e-mail address: the person chooses the PIN when they register. If they forget it, the request appears on the **nurse's** dashboard and the nurse gives a code after checking the passport or ID.
 3. Five wrong tries lock the person for 15 minutes.
 4. If the mail service refuses the e-mail, the page says so. It never claims that a code was sent.
 5. Emergency reports never need a PIN.
@@ -68,7 +68,8 @@ external services and open points. Requirements are in the [SRS](SRS.md), endpoi
 | Report an emergency | – (receives it) | ✔ | ✔ | – | ✔ |
 | Decide on an emergency | ✔ | – | – | – | – |
 | See the emergency's position | ✔ | ✔ | own report | – | – |
-| Clinic statistics | ✔ | – | – | – | – |
+| Clinic statistics (counts only) | ✔ | – | – | ✔ rooms of the own hotel | – |
+| Give a new PIN code | – | ✔ | – | – | – |
 | Hotel statistics (guests, nights, nationality) | – | – | – | ✔ own hotel | – |
 
 These rules are enforced in the backend. The pages only hide what a role cannot use.
@@ -79,8 +80,8 @@ These rules are enforced in the backend. The pages only hide what a role cannot 
 
 | Layer | How hotel and clinic are kept apart |
 |---|---|
-| Pages | `/hotel` has its own login and shows only hotel data |
-| API | `/api/hotel/**` and `/api/stays` only for the role HOTEL; every clinic address refuses that role |
+| Pages | `/hotel` has its own login and shows hotel data and the clinic's statistics |
+| API | `/api/hotel/**` and `/api/stays` only for the role HOTEL; every clinic address refuses that role, except the statistics and the possible clusters (without rooms or patients) |
 | Code | Packages `hotel` and `stay` belong to the hotel. The only connection is the interface `exchange.HotelGuestDirectory` with reference, name and room. `ArchitectureBoundaryTests` fails the build when a class crosses the border |
 | Database | Schema `hotel` (`guest_stays`, `employees`); clinic tables in `public`. The clinic keeps its own link in `patient_stays` |
 
@@ -91,8 +92,8 @@ These rules are enforced in the backend. The pages only hide what a role cannot 
 | Before | Now |
 |---|---|
 | Check-in copied the guest's details into the clinic record | The clinic asks the patient |
-| The reception gave the PIN setup code and approved PIN resets | Verification code by e-mail; the clinic desk helps people without e-mail |
-| The hotel saw clinic statistics and follow-up figures | The hotel sees figures from its own check-in data |
+| The reception gave the PIN setup code and approved PIN resets | Verification code by e-mail; the nurse helps people without e-mail |
+| The hotel saw clinic statistics and follow-up figures | The hotel sees its own check-in figures and the clinic's monthly statistics, counts only (decision of 28 Dec) |
 | Staff saw all hotel stays | Staff see the name and room of one room, on request |
 | "Visit reports" in the portal | "My Prescriptions": only what the doctor sent |
 

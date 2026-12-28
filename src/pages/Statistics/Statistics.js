@@ -7,7 +7,7 @@ import RoomStats from './RoomStats';
 import OutbreakSignals from './OutbreakSignals';
 
 /**
- * Monthly statistics and printable report (owner: Marvey). Doctor only.
+ * Monthly statistics and printable report (owner: Marvey). The doctor's page; the hotel sees the same figures on its dashboard.
  * Backend on: the figures come from the database (GET /api/statistics/monthly).
  * Demo mode: calculated from the data in this browser with the same rules.
  */

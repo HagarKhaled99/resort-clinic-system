@@ -13,9 +13,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,6 +28,7 @@ import com.resortclinic.backend.user.CurrentUserService;
  * Values the doctor typed under "Other", kept per field so they can be chosen again (Flyway V40).
  *   GET  /api/clinical-options   doctor: {"CHEST": ["Rhonchi"], …}
  *   POST /api/clinical-options   doctor: {category, label} -> the stored label (the existing one when it was there already)
+ *   DELETE /api/clinical-options?category=CHEST&label=Rhonchi   doctor: off the list; saved visits keep their own text
  * Medical wording only: text that looks like a person's data is refused. A stored option is a word in a list – never a rule
  * of the decision support.
  */
@@ -78,6 +82,14 @@ public class ClinicalOptionController {
         }
         return new OptionRequest(request.category(), jdbc.queryForObject(
                 "SELECT label FROM clinical_options WHERE category = ? AND label_key = ?", String.class, request.category(), key));
+    }
+
+    @DeleteMapping("/api/clinical-options")
+    @PreAuthorize("hasRole('DOCTOR')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remove(@RequestParam String category, @RequestParam String label) {
+        jdbc.update("DELETE FROM clinical_options WHERE category = ? AND label_key = ?", category,
+                label.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT));
     }
 
     private boolean namesAPatient(String label) {

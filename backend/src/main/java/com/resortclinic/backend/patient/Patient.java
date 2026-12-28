@@ -93,6 +93,8 @@ public class Patient {
     @Column(name = "pin_failed_tries", nullable = false)
     private int pinFailedTries;
     private LocalDateTime pinLockedUntil;
+    /** Forgot the PIN and has no e-mail: waits for the nurse (V50). */
+    private LocalDateTime pinHelpRequestedAt;
 
     /** The patient's own e-mail, given to the clinic (V38): where a new PIN code goes. */
     private String email;
@@ -209,6 +211,8 @@ public class Patient {
         this.pinCodeHash = hash;
         this.pinCodeExpiresAt = expiresAt;
     }
+    public LocalDateTime getPinHelpRequestedAt() { return pinHelpRequestedAt; }
+    public void setPinHelpRequestedAt(LocalDateTime at) { this.pinHelpRequestedAt = at; }
     public LocalDateTime getPinLockedUntil() { return pinLockedUntil; }
 
     /** A wrong try: the fifth in a row locks the person for 15 minutes. */

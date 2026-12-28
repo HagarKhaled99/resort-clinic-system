@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * The hotel's own month: guests, arrivals, departures and nights per room – calculated from hotel.guest_stays only
- * (doctor's feedback Dec 2026: the hotel sees no clinic figures, not even counts of visits, emergencies or appointments).
+ * The clinic's monthly statistics, which the hotel may see too, come from the clinic itself (statistics.StatisticsController).
  */
 @Service
 public class HotelStatistics {

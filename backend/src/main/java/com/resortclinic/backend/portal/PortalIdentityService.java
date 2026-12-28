@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.resortclinic.backend.mail.EmailSender;
 import com.resortclinic.backend.patient.Patient;
 import com.resortclinic.backend.patient.PatientRepository;
+import com.resortclinic.backend.portal.PortalGuestService.PortalAccess;
 import com.resortclinic.backend.portal.PortalGuestService.PortalPerson;
 import com.resortclinic.backend.user.User;
 
@@ -41,7 +42,11 @@ import com.resortclinic.backend.user.User;
  *                 (without e-mail they choose the PIN at once – the record is new and empty), or
  *                 the clinic registered them and gives a one-time code after seeing the passport / ID
  *   PIN forgotten date of birth (the clinic's record) -> one-time code to the e-mail the patient gave the CLINIC;
- *                 without e-mail: the clinic desk, in person
+ *                 without e-mail: the request goes to the NURSE, who gives a code in person
+ *
+ * Somebody ALONE behind the login enters the PIN once per sign-in instead of every 30 minutes: nobody shares the login. It is
+ * still asked once, because the hotel can reset the room password. As soon as a second person checks in to the room, that long
+ * token stops working and the 30 minutes apply again.
  *
  * Five wrong tries lock the person for 15 minutes. Emergency reports never need a PIN.
  */
@@ -51,15 +56,16 @@ public class PortalIdentityService {
     public static final String IDENTITY_HEADER = "X-Identity-Token";
     public static final String ISSUER = "resort-clinic-identity";
     private static final long MINUTES = 30;
+    private static final long MINUTES_ALONE = 30 * 24 * 60; // ends earlier with the login itself
     private static final int MAX_TRIES = 5;
     private static final int CODE_HOURS = 24;
     private static final String CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    static final String FORGOT_ANSWER = "If the date of birth is right and the clinic has your e-mail address, a one-time code is on "
-            + "its way. No e-mail? The clinic desk gives you a code when you show your passport / ID.";
+    static final String FORGOT_ANSWER = "If the date of birth is right, a one-time code is on its way to the e-mail address you gave the "
+            + "clinic. No e-mail? The nurse at the clinic has your request and gives you a code when you show your passport / ID.";
 
-    public record Verified(String token, long expiresInMinutes, Long patientId, List<Long> readablePatientIds) {
+    public record Verified(String token, long expiresInMinutes, boolean alone, Long patientId, List<Long> readablePatientIds) {
     }
 
     private final PortalGuestService guests;
@@ -85,7 +91,7 @@ public class PortalIdentityService {
         Patient patient = patientOf(account, ref);
         checkNotLocked(patient);
         if (patient.getPortalPinHash() == null) {
-            throw status(HttpStatus.CONFLICT, "No PIN set yet – ask the clinic desk for a one-time code.");
+            throw status(HttpStatus.CONFLICT, "No PIN set yet – ask the nurse at the clinic for a one-time code.");
         }
         if (pin == null || !passwordEncoder.matches(pin, patient.getPortalPinHash())) throw wrong(patient, "Wrong PIN.");
         patient.pinSucceeded();
@@ -100,7 +106,7 @@ public class PortalIdentityService {
         if (pin == null || !pin.matches("\\d{4,8}")) throw status(HttpStatus.BAD_REQUEST, "The PIN must have 4 to 8 digits.");
         boolean ok = patient.getPinCodeHash() != null && LocalDateTime.now().isBefore(patient.getPinCodeExpiresAt())
                 && passwordEncoder.matches(normalCode(code), patient.getPinCodeHash()) && patient.getDateOfBirth().equals(dateOfBirth);
-        if (!ok) throw wrong(patient, "The code or the date of birth is not right, or the code has expired. The clinic desk can give you a new one.");
+        if (!ok) throw wrong(patient, "The code or the date of birth is not right, or the code has expired. The nurse at the clinic can give you a new one.");
         patient.setPortalPinHash(passwordEncoder.encode(pin));
         patient.setPinCode(null, null); // one-time
         patient.pinSucceeded();
@@ -113,7 +119,13 @@ public class PortalIdentityService {
         Patient patient = patientOf(account, ref);
         boolean waiting = patient.getPinCodeExpiresAt() != null
                 && patient.getPinCodeExpiresAt().isAfter(LocalDateTime.now().plusHours(CODE_HOURS).minusMinutes(2)); // one mail in two minutes
-        if (patient.getDateOfBirth().equals(dateOfBirth) && patient.getEmail() != null && mail.isConfigured() && !waiting) {
+        if (!patient.getDateOfBirth().equals(dateOfBirth)) return FORGOT_ANSWER;
+        if (patient.getEmail() == null || !mail.isConfigured()) {
+            if (patient.getPinHelpRequestedAt() == null) {
+                patient.setPinHelpRequestedAt(LocalDateTime.now());
+                patients.save(patient);
+            }
+        } else if (!waiting) {
             sendCode(patient);
         }
         return FORGOT_ANSWER;
@@ -122,11 +134,11 @@ public class PortalIdentityService {
     /** The verification code to the patient's own e-mail. Not sent: 503, and the code is taken back. */
     void sendCode(Patient patient) {
         if (!mail.isConfigured() || !mail.sendPinCode(patient.getEmail(), patient.getLanguage(), patient.getFullName(), newCode(patient))) {
-            throw status(HttpStatus.SERVICE_UNAVAILABLE, "The e-mail could not be sent right now. Please try again later, or ask the clinic desk.");
+            throw status(HttpStatus.SERVICE_UNAVAILABLE, "The e-mail could not be sent right now. Please try again later, or ask the nurse at the clinic.");
         }
     }
 
-    /** The clinic desk, after checking the passport / ID: the old PIN stops working, a one-time code is shown once. */
+    /** The nurse, after checking the passport / ID: the old PIN stops working, a one-time code is shown once. */
     @Transactional
     public String codeFromClinic(Long patientId) {
         Patient patient = patients.findById(patientId).orElseThrow(() -> status(HttpStatus.NOT_FOUND, "Patient not found."));
@@ -135,7 +147,19 @@ public class PortalIdentityService {
         return newCode(patient);
     }
 
+    /** Who waits for the nurse: forgot the PIN and has no e-mail. A person who left the hotel is no longer listed. */
+    @Transactional(readOnly = true)
+    public List<PinRequest> waitingForNurse() {
+        return patients.findByPinHelpRequestedAtIsNotNullAndMergedIntoIdIsNullOrderByPinHelpRequestedAtAsc().stream()
+                .map(p -> new PinRequest(p.getId(), p.getFullName(), guests.access(p.getId()), p.getPinHelpRequestedAt()))
+                .filter(r -> r.access().active()).toList();
+    }
+
+    public record PinRequest(Long patientId, String name, PortalAccess access, LocalDateTime requestedAt) {
+    }
+
     private String newCode(Patient patient) {
+        patient.setPinHelpRequestedAt(null); // answered
         StringBuilder code = new StringBuilder();
         for (int k = 0; k < 8; k++) code.append(CODE_LETTERS.charAt(RANDOM.nextInt(CODE_LETTERS.length())));
         patient.setPinCode(passwordEncoder.encode(code.toString()), LocalDateTime.now().plusHours(CODE_HOURS));
@@ -155,6 +179,7 @@ public class PortalIdentityService {
         }
         if (!ISSUER.equals(jwt.getClaimAsString("iss")) || !account.getUsername().equals(jwt.getSubject())) return List.of();
         List<PortalPerson> people = guests.people(account);
+        if (Boolean.TRUE.equals(jwt.getClaimAsBoolean("alone")) && people.size() > 1) return List.of(); // shared now
         return people.stream().filter(p -> p.ref().equals(jwt.getClaimAsString("guest")) && p.patientId() != null
                         // a new PIN ends the older identity tokens
                         && pinMark(p.patientId()).equals(jwt.getClaimAsString("pin")))
@@ -173,10 +198,13 @@ public class PortalIdentityService {
     Verified issue(User account, String ref, Patient patient) {
         patients.flush();
         Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(ISSUER).issuedAt(now).expiresAt(now.plus(MINUTES, ChronoUnit.MINUTES))
-                .subject(account.getUsername()).claim("guest", ref).claim("pin", pinMark(patient.getId())).build();
+        List<PortalPerson> people = guests.people(account);
+        boolean alone = people.size() == 1;
+        long minutes = alone ? MINUTES_ALONE : MINUTES;
+        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(ISSUER).issuedAt(now).expiresAt(now.plus(minutes, ChronoUnit.MINUTES))
+                .subject(account.getUsername()).claim("guest", ref).claim("pin", pinMark(patient.getId())).claim("alone", alone).build();
         String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
-        return new Verified(token, MINUTES, patient.getId(), readable(guests.person(account, ref), guests.people(account)));
+        return new Verified(token, minutes, alone, patient.getId(), readable(guests.person(account, ref), people));
     }
 
     /** A few characters of the BCrypt hash's end: changes with every new PIN, says nothing about it. */

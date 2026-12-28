@@ -36,7 +36,7 @@ test('a new batch number creates a second batch of the same medicine', () => {
 
 test('dispense takes the earliest-expiring batch first (FEFO)', () => {
   // Paracetamol: PAR-001 (120, expires sooner) and PAR-002 (80)
-  const result = dispense(1, 125, { user: 'Dr. Mena', encounterId: 9 });
+  const result = dispense(1, 125, { user: 'Dr. Mina', encounterId: 9 });
   expect(result.ok).toBe(true);
   expect(result.taken).toEqual([
     { batchNumber: 'PAR-001', quantity: 120 },

@@ -30,7 +30,7 @@ public class TestTokens {
     private com.resortclinic.backend.portal.PatientStayRepository links;
 
     public String doctor() {
-        return bearer("doctor", "Dr. Mena", Role.DOCTOR);
+        return bearer("doctor", "Dr. Mina", Role.DOCTOR);
     }
 
     public String nurse() {

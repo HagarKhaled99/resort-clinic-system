@@ -1,5 +1,5 @@
 // =============================================================
-//  The clinic's statistics per hotel room (owner: Hagar; doctor only). Backend on: GET /api/statistics/rooms.
+//  The clinic's statistics per hotel room (owner: Hagar; doctor and hotel – a reception: its own hotel only). Backend on: GET /api/statistics/rooms.
 //  Only the clinic's own data: rooms its registered patients stayed in, and their visits, emergencies and appointments on
 //  those days. Nothing about other hotel guests. Counts only: a room is often one family, so no names and no diagnoses.
 //  Demo mode: the same rule on the clinic data in this browser.
@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch, isBackendEnabled } from './api';
 import useClinicData from './useClinicData';
 import { localISO } from './dates';
+import { getCurrentUser } from './auth';
 import { getEncounters } from './encounterStore';
 import { getFollowUps } from './followUpStore';
 import { getEmergencyAlerts } from './emergencyStorage';
@@ -59,7 +60,9 @@ export async function loadRoomStats(month) {
     const patient = getPatient(l.patientId);
     return { patientId: l.patientId, room: l.room, hotel: patient?.placeOfStay || '', from: l.since, to: patient?.departureDate || localISO() };
   });
-  return buildRoomStats(month, { stays, encounters: getEncounters(), followUps: getFollowUps(), emergencies: getEmergencyAlerts() });
+  const hotelCode = getCurrentUser()?.hotelCode;
+  return buildRoomStats(month, { stays, encounters: getEncounters(), followUps: getFollowUps(), emergencies: getEmergencyAlerts() })
+    .filter((r) => !hotelCode || r.room.startsWith(`${hotelCode}-`));
 }
 
 /** undefined while loading, null when the database cannot be reached, otherwise the list of rooms. */

@@ -42,6 +42,8 @@ class PortalIdentityTests {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private TestTokens tokens;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private jakarta.persistence.EntityManager entityManager;
     @MockitoBean private EmailSender mail;
 
     private Portal portal;
@@ -137,14 +139,56 @@ class PortalIdentityTests {
     }
 
     @Test
-    void theClinicDeskGivesACodeInPerson() throws Exception {
+    void onlyTheNurseGivesACodeInPerson() throws Exception {
+        mockMvc.perform(post("/api/patients/" + erik.patientId() + "/pin-code").header("Authorization", tokens.doctor())).andExpect(status().isForbidden());
         String code = JsonPath.read(mockMvc.perform(post("/api/patients/" + erik.patientId() + "/pin-code").header("Authorization", tokens.nurse()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.code");
         portal.verify(room, "Erik Lind", "5678").andExpect(status().isConflict())
-                .andExpect(status().reason(containsString("clinic desk")));
+                .andExpect(status().reason(containsString("ask the nurse")));
         setUp("Nora Lind", code, "1977-12-01", "4321").andExpect(status().isUnauthorized()); // the code is Erik's
         setUp("Erik Lind", code.toLowerCase(), "1975-03-11", "8765").andExpect(status().isOk());
         portal.verify(room, "Erik Lind", "8765").andExpect(status().isOk());
+    }
+
+    @Test
+    void aForgottenPinWithoutEmailGoesToTheNurseNotToTheDoctor() throws Exception {
+        when(mail.isConfigured()).thenReturn(true);
+        jdbc.update("UPDATE patients SET email = NULL WHERE id = ?", erik.patientId());
+        entityManager.clear();
+        String mine = "$[?(@.patientId == " + erik.patientId() + ")]";
+        forgot("Erik Lind", "1975-03-12").andExpect(status().isAccepted()); // wrong date of birth: no request
+        mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(jsonPath(mine).isEmpty());
+
+        forgot("Erik Lind", "1975-03-11").andExpect(status().isAccepted());
+        verify(mail, never()).sendPinCode(any(), any(), any(), any());
+        mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(status().isOk())
+                .andExpect(jsonPath(mine + ".name").value("Erik Lind")).andExpect(jsonPath(mine + ".room").value("SR-121"));
+        for (String other : new String[] {tokens.doctor(), tokens.hotel(), room}) {
+            mockMvc.perform(get("/api/pin-requests").header("Authorization", other)).andExpect(status().isForbidden());
+        }
+        // the nurse gives the code: the request is answered
+        mockMvc.perform(post("/api/patients/" + erik.patientId() + "/pin-code").header("Authorization", tokens.nurse())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(jsonPath(mine).isEmpty());
+    }
+
+    /** Alone in the room: the PIN is entered once per sign-in, until a second person checks in to the room. */
+    @Test
+    void somebodyAloneInTheRoomKeepsTheIdentityUntilTheRoomIsShared() throws Exception {
+        String login = portal.checkIn("SR-124", """
+                {"fullName":"Lea Wagner","passportNumber":"U1234567","dateOfBirth":"1990-04-12","sex":"FEMALE","nationality":"Austrian","phone":"+43 6641234567"}""");
+        portal.register(login, "Lea Wagner", "1990-04-12", "U1234567", "2468", null);
+        portal.verify(login, "Lea Wagner", "0000").andExpect(status().isUnauthorized()); // still protected
+        String token = JsonPath.read(portal.verify(login, "Lea Wagner", "2468").andExpect(status().isOk())
+                .andExpect(jsonPath("$.alone").value(true)).andExpect(jsonPath("$.expiresInMinutes").value(30 * 24 * 60))
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        mockMvc.perform(get("/api/patients/mine").header("Authorization", login).header("X-Identity-Token", token)).andExpect(jsonPath("$.length()").value(1));
+
+        jdbc.update("INSERT INTO hotel.guest_stays (guest_ref, full_name, date_of_birth, sex, nationality, room, hotel, arrival_date, planned_departure, room_account_id)"
+                + " SELECT ?, 'Second Person', DATE '1980-01-01', 'MALE', 'German', room, hotel, arrival_date, planned_departure, room_account_id"
+                + " FROM hotel.guest_stays WHERE room = 'SR-124' AND checked_out_at IS NULL", java.util.UUID.randomUUID().toString());
+        entityManager.clear();
+        mockMvc.perform(get("/api/patients/mine").header("Authorization", login).header("X-Identity-Token", token)).andExpect(jsonPath("$").isEmpty());
+        portal.verify(login, "Lea Wagner", "2468").andExpect(jsonPath("$.alone").value(false)).andExpect(jsonPath("$.expiresInMinutes").value(30));
     }
 
     @Test

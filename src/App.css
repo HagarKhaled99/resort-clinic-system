@@ -276,6 +276,6 @@ code, .mono {
   table.phone-cards td[data-label=""]::before, table.phone-cards td:not([data-label])::before { content: none; }
   table.phone-cards td[data-label=""], table.phone-cards td:not([data-label]) { justify-content: flex-start; }
 
-  /* buttons with long text wrap instead of running out of their box (e.g. "Call Dr. Mena · +20 …") */
+  /* buttons with long text wrap instead of running out of their box (e.g. "Call Dr. Mina · +20 …") */
   .btn { white-space: normal; text-align: center; line-height: 1.25; max-width: 100%; }
 }

@@ -1,5 +1,5 @@
 // =============================================================
-//  The clinic's monthly report (doctor only). Hotel accounts have their own occupancy figures: hotelStatsStore.js.
+//  The clinic's monthly report (doctor and hotel). The hotel's own occupancy figures: hotelStatsStore.js.
 //  Backend on: GET /api/statistics/monthly, calculated in the database (the browser only keeps recent visits, so counting here would
 //  miss older ones). Demo mode: calculated from the data in this browser, with the same rules.
 // =============================================================
