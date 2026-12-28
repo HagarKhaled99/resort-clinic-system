@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
  * The clinic's statistics per hotel room for a month (owner: Hagar; feedback Dec 2026: "individual statistics for each
  * room"). Only the clinic's own data: patients who registered with a room (patient_stays), and every visit, emergency
  * report and appointment on the days they stayed there – a guest who moved rooms is counted in the right room each time.
- * Counts only, never a diagnosis or a name. Doctor only: the hotel has its own statistics (hotel.HotelStatistics).
+ * Counts only, never a diagnosis or a name. For the doctor and the hotel (StatisticsController).
  */
 @Service
 public class RoomStatistics {

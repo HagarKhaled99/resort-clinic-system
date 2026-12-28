@@ -4,38 +4,46 @@ import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.resortclinic.backend.statistics.StatisticsService.Report;
+import com.resortclinic.backend.user.CurrentUserService;
 
 /**
- * GET /api/statistics/monthly?month=2026-11   (doctor only)
- * GET /api/statistics/rooms?month=2026-11     (doctor only) the same month per hotel room (RoomStatistics)
- * The clinic's monthly report (StatisticsService). Hotel accounts have their own occupancy figures (hotel.HotelStatistics).
+ * GET /api/statistics/monthly?month=2026-11   (doctor and hotel)
+ * GET /api/statistics/rooms?month=2026-11     (doctor and hotel) the same month per hotel room (RoomStatistics)
+ * The clinic's monthly report: the ONLY clinic data the hotel may see (decision of Dec 28, 2026). Counts only, never a name or
+ * a diagnosis of a person. A hotel's reception gets only the rooms of its own hotel; the central account gets all of them.
  */
 @RestController
 public class StatisticsController {
 
     private final StatisticsService statistics;
     private final RoomStatistics rooms;
+    private final CurrentUserService currentUser;
 
-    public StatisticsController(StatisticsService statistics, RoomStatistics rooms) {
+    public StatisticsController(StatisticsService statistics, RoomStatistics rooms, CurrentUserService currentUser) {
         this.statistics = statistics;
         this.rooms = rooms;
+        this.currentUser = currentUser;
     }
 
     @GetMapping("/api/statistics/monthly")
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasAnyRole('DOCTOR','HOTEL')")
     public Report monthly(@RequestParam(required = false) String month) {
         return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month));
     }
 
     /** GET /api/statistics/rooms?month=2026-12 – only rooms whose guests used the clinic; no hotel guest counts. */
     @GetMapping("/api/statistics/rooms")
-    @PreAuthorize("hasRole('DOCTOR')")
-    public List<RoomStatistics.Room> rooms(@RequestParam(required = false) String month) {
-        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month));
+    @PreAuthorize("hasAnyRole('DOCTOR','HOTEL')")
+    public List<RoomStatistics.Room> rooms(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
+        String hotelCode = currentUser.require(jwt).getHotelCode(); // null: the doctor and the central hotel account
+        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month)).stream()
+                .filter(r -> hotelCode == null || r.room().startsWith(hotelCode + "-")).toList();
     }
 }

@@ -2,6 +2,7 @@ package com.resortclinic.backend.statistics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.resortclinic.backend.support.TestTokens;
+import com.resortclinic.backend.user.Role;
 
 /** Figures per hotel room: each visit / emergency / appointment counts for the room the guest was in that day. */
 @SpringBootTest
@@ -85,7 +87,7 @@ class RoomStatisticsTests {
     }
 
     @Test
-    void onlyTheDoctorSeesThemAndOnlyCounts() throws Exception {
+    void theDoctorAndTheHotelSeeThemAndOnlyCounts() throws Exception {
         String doctor = mockMvc.perform(get("/api/statistics/rooms").param("month", "2031-03")
                         .header("Authorization", tokens.doctor()))
                 .andExpect(status().isOk())
@@ -94,8 +96,25 @@ class RoomStatisticsTests {
                 .andExpect(jsonPath("$[0].clinicPatients").value(2))
                 .andReturn().getResponse().getContentAsString();
         assertThat(doctor).doesNotContain("secret diagnosis").doesNotContain("Anna");
-        for (String token : new String[] {tokens.nurse(), tokens.hotel()}) {
-            mockMvc.perform(get("/api/statistics/rooms").header("Authorization", token)).andExpect(status().isForbidden());
-        }
+        mockMvc.perform(get("/api/statistics/rooms").header("Authorization", tokens.nurse())).andExpect(status().isForbidden());
+        // the hotel's central account: the same figures
+        mockMvc.perform(get("/api/statistics/rooms").param("month", "2031-03").header("Authorization", tokens.hotel()))
+                .andExpect(status().isOk()).andExpect(content().json(doctor));
+    }
+
+    @Test
+    void aReceptionSeesOnlyTheRoomsOfItsOwnHotel() throws Exception {
+        stay(hans, "CB-903", "Coral Bay Hotel", "2031-03-01", "2031-03-02");
+        mockMvc.perform(get("/api/statistics/rooms").param("month", "2031-03")
+                        .header("Authorization", tokens.bearer("coralbay", "Coral Bay Hotel reception", Role.HOTEL)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].room").value("CB-903"));
+    }
+
+    @Test
+    void theHotelSeesTheMonthlyReportToo() throws Exception {
+        String body = mockMvc.perform(get("/api/statistics/monthly").param("month", "2031-03").header("Authorization", tokens.hotel()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalCases").value(3)).andExpect(jsonPath("$.emergencies").value(1))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("secret diagnosis").doesNotContain("Anna");
     }
 }

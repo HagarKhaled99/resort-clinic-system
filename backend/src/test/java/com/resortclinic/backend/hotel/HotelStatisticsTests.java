@@ -60,7 +60,7 @@ class HotelStatisticsTests {
     }
 
     @Test
-    void aReceptionSeesOnlyItsOwnHotelAndNobodySeesClinicFigures() throws Exception {
+    void aReceptionSeesOnlyItsOwnHotelAndNoPatientData() throws Exception {
         String body = mockMvc.perform(get("/api/hotel/statistics").param("month", MONTH.toString())
                         .header("Authorization", tokens.bearer("coralbay", "Coral Bay Hotel reception", Role.HOTEL)))
                 .andExpect(status().isOk())
@@ -70,7 +70,7 @@ class HotelStatisticsTests {
         assertThat(body).doesNotContain("Test Guest").doesNotContainIgnoringCase("visit").doesNotContainIgnoringCase("emergenc")
                 .doesNotContainIgnoringCase("followUp").doesNotContainIgnoringCase("medicine").doesNotContainIgnoringCase("diagnos");
         mockMvc.perform(get("/api/hotel/statistics").header("Authorization", tokens.nurse())).andExpect(status().isForbidden());
-        for (String clinic : new String[] {"/api/statistics/monthly", "/api/statistics/rooms", "/api/follow-ups", "/api/patients",
+        for (String clinic : new String[] {"/api/follow-ups", "/api/patients",
                 "/api/encounters", "/api/emergencies"}) {
             mockMvc.perform(get(clinic).header("Authorization", tokens.hotel())).andExpect(status().is4xxClientError());
         }
