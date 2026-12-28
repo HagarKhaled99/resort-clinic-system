@@ -171,6 +171,26 @@ class PortalIdentityTests {
         mockMvc.perform(get("/api/pin-requests").header("Authorization", tokens.nurse())).andExpect(jsonPath(mine).isEmpty());
     }
 
+    /** Alone in the room: the PIN is entered once per sign-in, until a second person checks in to the room. */
+    @Test
+    void somebodyAloneInTheRoomKeepsTheIdentityUntilTheRoomIsShared() throws Exception {
+        String login = portal.checkIn("SR-124", """
+                {"fullName":"Lea Wagner","passportNumber":"U1234567","dateOfBirth":"1990-04-12","sex":"FEMALE","nationality":"Austrian","phone":"+43 6641234567"}""");
+        portal.register(login, "Lea Wagner", "1990-04-12", "U1234567", "2468", null);
+        portal.verify(login, "Lea Wagner", "0000").andExpect(status().isUnauthorized()); // still protected
+        String token = JsonPath.read(portal.verify(login, "Lea Wagner", "2468").andExpect(status().isOk())
+                .andExpect(jsonPath("$.alone").value(true)).andExpect(jsonPath("$.expiresInMinutes").value(30 * 24 * 60))
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        mockMvc.perform(get("/api/patients/mine").header("Authorization", login).header("X-Identity-Token", token)).andExpect(jsonPath("$.length()").value(1));
+
+        jdbc.update("INSERT INTO hotel.guest_stays (guest_ref, full_name, date_of_birth, sex, nationality, room, hotel, arrival_date, planned_departure, room_account_id)"
+                + " SELECT ?, 'Second Person', DATE '1980-01-01', 'MALE', 'German', room, hotel, arrival_date, planned_departure, room_account_id"
+                + " FROM hotel.guest_stays WHERE room = 'SR-124' AND checked_out_at IS NULL", java.util.UUID.randomUUID().toString());
+        entityManager.clear();
+        mockMvc.perform(get("/api/patients/mine").header("Authorization", login).header("X-Identity-Token", token)).andExpect(jsonPath("$").isEmpty());
+        portal.verify(login, "Lea Wagner", "2468").andExpect(jsonPath("$.alone").value(false)).andExpect(jsonPath("$.expiresInMinutes").value(30));
+    }
+
     @Test
     void bookingForAnotherAdultNeedsTheirPin() throws Exception {
         String booking = "{\"date\":\"" + TODAY.plusDays(1) + "\",\"time\":\"09:00\",\"reason\":\"Check-up\"}";
