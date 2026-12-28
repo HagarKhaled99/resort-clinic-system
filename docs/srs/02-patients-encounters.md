@@ -41,7 +41,7 @@ Owner: Menna
 | FR-DSS-5 | The system suggests suspected diagnoses and investigations, each with the findings behind it, what is missing, its limits, the source and the approval status. | High |
 | FR-DSS-6 | The doctor accepts, edits or rejects a suggestion. Nothing is confirmed or ordered automatically. | High |
 | FR-DSS-7 | Rules without physician approval run only in the demo with synthetic data. | High |
-| FR-UPD-1 | "Medical Updates" (doctor only) shows conferences, events, research and news with title, date, source and a link to the original. | Medium |
+| FR-UPD-1 | "Medical Updates" (doctor only) shows news, research and conferences (no industry meetings or workshops); outbreaks and medicine safety of the last 60 days come first. Each has a title, date, source and link to the original. | Medium |
 | FR-UPD-2 | Search by word and filters by specialty, type and date. | Medium |
 | FR-UPD-3 | When a source does not answer, the stored items stay with the time of the last update. The page never changes a rule. | Medium |
 

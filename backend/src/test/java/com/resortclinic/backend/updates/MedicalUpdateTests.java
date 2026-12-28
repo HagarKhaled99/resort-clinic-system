@@ -31,14 +31,28 @@ class MedicalUpdateTests {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
-    void feedsAreReadAndAnEventHasItsOwnDay() throws Exception {
+    void feedsAreReadAndOfTheEventsOnlyConferencesAreKept() throws Exception {
         var events = MedicalUpdateService.SOURCES.stream().filter(s -> s.key().equals("EMA_EVENTS")).findFirst().orElseThrow();
         var items = MedicalUpdateService.rss(events, """
                 <?xml version="1.0"?><rss><channel><item><title>Annual conference, Online, from 18 March 2027, 14:00 (CET) to 19 March 2027</title>
-                <link>http://example.org/a</link><pubDate>Fri, 18 Dec 2026 13:40:00 +0100</pubDate></item></channel></rss>""");
+                <link>http://example.org/a</link><pubDate>Fri, 18 Dec 2026 13:40:00 +0100</pubDate></item>
+                <item><title>Q&amp;A clinic on Substance Management Services, Online, from 10 March 2027</title><link>https://example.org/b</link></item></channel></rss>""");
+        assertThat(items).hasSize(1);
         assertThat(items.toString()).contains("CONFERENCE", "https://example.org/a", "2027-03-18");
         assertThat(MedicalUpdateService.rssDay("Tue, 22 Dec 2026 00:00:00 EST")).isEqualTo(LocalDate.of(2026, 12, 22));
         assertThat(MedicalUpdateService.rssDay("soon")).isNull();
+    }
+
+    @Test
+    void outbreaksAndMedicineSafetyComeFirstAndStoredWorkshopsAreNotShown() throws Exception {
+        String[][] rows = {{"RESEARCH", "Travel medicine", "0"}, {"NEWS", "Medicines safety", "5"}, {"NEWS", "Infectious diseases", "20"},
+                {"NEWS", "Infectious diseases", "200"}, {"EVENT", "Medicines safety", "-90"}, {"CONFERENCE", "Infectious diseases", "-80"}};
+        for (int i = 0; i < rows.length; i++) {
+            jdbc.update("INSERT INTO medical_updates (source_key, content_type, title, url, published_on, source_name, specialty) VALUES ('X', ?, ?, ?, ?, 'X', ?)",
+                    rows[i][0], "Item " + i, "https://example.org/o" + i, java.sql.Date.valueOf(LocalDate.now().minusDays(Long.parseLong(rows[i][2]))), rows[i][1]);
+        }
+        mvc.perform(get("/api/medical-updates").header("Authorization", tokens.doctor())).andExpect(jsonPath("$.updates[*].title")
+                .value(org.hamcrest.Matchers.contains("Item 2", "Item 1", "Item 0", "Item 3", "Item 5")));
     }
 
     @Test

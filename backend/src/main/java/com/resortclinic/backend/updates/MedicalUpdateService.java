@@ -39,6 +39,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * "Medical Updates": headlines of public health agencies and new publications in PubMed, each with a link to the original.
  * Reading material for the doctor. It has no connection to dss_rules: nothing here changes the decision support.
+ * Outbreaks and medicine safety come first. Of the event feeds only conferences are kept: the rest are meetings and online
+ * workshops for the pharmaceutical industry, of no use to a resort doctor.
  * Nothing about the clinic or a patient is sent. When a source does not answer, the stored headlines stay and the page says
  * since when.
  */
@@ -79,6 +81,12 @@ public class MedicalUpdateService {
     private static final Logger LOG = LoggerFactory.getLogger(MedicalUpdateService.class);
     private static final Pattern EVENT_DAY = Pattern.compile("from (\\d{1,2}) (\\p{L}+) (\\d{4})");
     private static final int MINUTES_BETWEEN_TRIES = 15;
+    private static final int DAYS_FIRST = 60;
+    /** Outbreaks, then medicine safety (both of the last weeks), then the rest; conferences, often in the future, at the end. */
+    private static final String ORDER = " ORDER BY CASE WHEN content_type = 'CONFERENCE' THEN 3"
+            + " WHEN content_type = 'NEWS' AND specialty = 'Infectious diseases' AND published_on >= ? THEN 0"
+            + " WHEN content_type = 'NEWS' AND specialty = 'Medicines safety' AND published_on >= ? THEN 1"
+            + " ELSE 2 END, published_on DESC, id DESC LIMIT 100";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -93,7 +101,7 @@ public class MedicalUpdateService {
     }
 
     public Page list(String q, String specialty, String type, LocalDate from, LocalDate to) {
-        StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+        StringBuilder where = new StringBuilder(" WHERE content_type <> 'EVENT'"); // workshops stored before
         List<Object> args = new ArrayList<>();
         if (q != null && !q.isBlank()) {
             for (String word : q.trim().toLowerCase(Locale.ROOT).split("\\s+")) {
@@ -106,7 +114,10 @@ public class MedicalUpdateService {
         if (from != null) { where.append(" AND published_on >= ?"); args.add(Date.valueOf(from)); }
         if (to != null) { where.append(" AND published_on <= ?"); args.add(Date.valueOf(to)); }
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM medical_updates" + where, Integer.class, args.toArray());
-        List<Update> updates = jdbc.query("SELECT * FROM medical_updates" + where + " ORDER BY published_on DESC, id DESC LIMIT 100",
+        Date recent = Date.valueOf(LocalDate.now().minusDays(DAYS_FIRST));
+        args.add(recent);
+        args.add(recent);
+        List<Update> updates = jdbc.query("SELECT * FROM medical_updates" + where + ORDER,
                 (rs, n) -> new Update(rs.getLong("id"), rs.getString("content_type"), rs.getString("title"), rs.getString("url"),
                         rs.getDate("published_on") == null ? null : rs.getDate("published_on").toLocalDate(), rs.getString("source_name"),
                         rs.getString("specialty")), args.toArray());
@@ -207,7 +218,8 @@ public class MedicalUpdateService {
             LocalDate date = s.type().equals("EVENT") ? eventDay(title) : null;
             if (date == null) date = rssDay(text(e, "pubDate"));
             boolean conference = title.toLowerCase(Locale.ROOT).matches(".*\\b(conference|congress|symposium)\\b.*");
-            items.add(new Item(s.type().equals("EVENT") && conference ? "CONFERENCE" : s.type(), title,
+            if (s.type().equals("EVENT") && !conference) continue;
+            items.add(new Item(conference && s.type().equals("EVENT") ? "CONFERENCE" : s.type(), title,
                     text(e, "link").replaceFirst("^http://", "https://"), date, s.name()));
         }
         return items;
