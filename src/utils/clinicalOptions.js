@@ -60,6 +60,3 @@ export async function removeOption(category, label) {
   else localStorage.setItem(KEY, JSON.stringify(all));
   notifyDataChanged();
 }
-
-/** Tests only: forget what was loaded. */
-export const forgetOptions = () => { stored = null; };
