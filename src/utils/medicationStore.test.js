@@ -135,3 +135,14 @@ describe('fewer medication alerts', () => {
     expect(later.map((m) => m.id)).toEqual([4]);
   });
 });
+
+test.each([
+  [{ quantity: '-5' }, /at least 1/], [{ quantity: '2.5' }, /at least 1/], [{ quantity: '5000000' }, /at most 100000/],
+  [{ minQuantity: '-1' }, /Minimum stock/], [{ expiry: '1700-05' }, /already over/], [{ expiry: '2199-05' }, /ten years/],
+  [{ expiry: '2027-13' }, /expiry month/], [{ name: '  ' }, /name/],
+])('a delivery with %j is refused', async (wrong, message) => {
+  const delivery = { name: 'Test Syrup', type: 'Syrup', batchNumber: 'TS-1', quantity: '20', minQuantity: '', expiry: `${new Date().getFullYear() + 2}-01` };
+  const result = await receiveStock({ ...delivery, ...wrong });
+  expect(result.ok).toBe(false);
+  expect(result.message).toMatch(message);
+});

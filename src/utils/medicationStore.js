@@ -8,6 +8,7 @@
 // =============================================================
 import { getMedicationStatus } from './medicationStatus';
 import { apiFetch, isBackendEnabled, notifyDataChanged } from './api';
+import { MOST_UNITS, expiryMessage } from './plausible';
 
 const KEY = 'resortClinicMedications';
 const MOVES_KEY = 'resortClinicStockMovements';
@@ -142,21 +143,23 @@ export function getBatchesFor(name) {
  * Returns { ok, message }.
  */
 /** The checks of the "Add stock" form (the same in demo mode and with the backend). */
-function checkStock({ name, type, batchNumber, quantity, expiry }) {
+function checkStock({ name, type, batchNumber, quantity, minQuantity, expiry }) {
+  const minimum = Number(minQuantity || 0);
   const qty = Number(quantity);
   if (!String(name || '').trim()) return 'Enter the medication name.';
   if (!MEDICATION_TYPES.includes(type)) return 'Tick one medication type.';
   if (!String(batchNumber || '').trim()) return 'Choose a batch or enter a new batch number.';
   if (!Number.isInteger(qty) || qty < 1) return 'Quantity must be at least 1.';
-  if (!/^\d{4}-\d{2}$/.test(expiry || '')) return 'Enter the expiry month.';
-  return '';
+  if (qty > MOST_UNITS) return `Quantity must be at most ${MOST_UNITS}.`;
+  if (!Number.isInteger(minimum) || minimum < 0 || minimum > MOST_UNITS) return `Minimum stock must be between 0 and ${MOST_UNITS}.`;
+  return expiryMessage(expiry);
 }
 
 export function addStock({ name, type, batchNumber, quantity, minQuantity, expiry, user }) {
   const cleanName = String(name || '').trim();
   const cleanBatch = String(batchNumber || '').trim();
   const qty = Number(quantity);
-  const problem = checkStock({ name, type, batchNumber, quantity, expiry });
+  const problem = checkStock({ name, type, batchNumber, quantity, minQuantity, expiry });
   if (problem) return { ok: false, message: problem };
 
   const list = load();
