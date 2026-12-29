@@ -8,22 +8,25 @@ import { useRoomStats } from '../../utils/roomStatsStore';
 const EN = {
   title: 'Statistics per room',
   hint: 'Every visit, emergency and appointment is counted for the room the patient stayed in that day. Emergencies of people without a room or without a clinic record are only in the total above. Counts only – no names or diagnoses.',
+  hotelHint: 'Every visit and emergency is counted for the room the patient stayed in that day. Emergencies of people without a room or without a clinic record are only in the total above. Counts only – no names or diagnoses.',
   loading: 'Loading the rooms…', failed: 'The room figures could not be loaded.', none: 'No patient from a hotel room this month.',
   find: 'Find a room', allRooms: 'All rooms', room: 'Room', hotel: 'Hotel',
   patients: 'Patients', visits: 'Visits', emergencies: 'Emergencies', appointments: 'Appointments', missed: 'Missed',
 };
 
-export default function RoomStats({ month, t = EN }) {
+/** appointments = false: the hotel sees neither the appointments nor the missed ones (Dec 29, 2026). */
+export default function RoomStats({ month, t = EN, appointments = true }) {
   const rooms = useRoomStats(month);
   const [query, setQuery] = useState('');
   const shown = useMemo(() => (rooms || []).filter((r) => r.room.toLowerCase().includes(query.trim().toLowerCase())), [rooms, query]);
   const sum = (key) => shown.reduce((n, r) => n + r[key], 0);
-  const COLUMNS = [['clinicPatients', t.patients], ['visits', t.visits], ['emergencies', t.emergencies], ['appointments', t.appointments], ['missed', t.missed]];
+  const COLUMNS = [['clinicPatients', t.patients], ['visits', t.visits], ['emergencies', t.emergencies],
+    ...(appointments ? [['appointments', t.appointments], ['missed', t.missed]] : [])];
 
   return (
     <article className="panel report-table room-stats" aria-label={t.title}>
       <h2>{t.title}</h2>
-      <p className="room-stats-hint">{t.hint}</p>
+      <p className="room-stats-hint">{(!appointments && t.hotelHint) || t.hint}</p>
       {rooms === undefined && <p className="empty-note">{t.loading}</p>}
       {rooms === null && <p className="form-error" role="alert">{t.failed}</p>}
       {rooms?.length === 0 && <p className="empty-note">{t.none}</p>}

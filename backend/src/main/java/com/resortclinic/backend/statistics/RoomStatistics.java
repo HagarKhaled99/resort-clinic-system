@@ -23,8 +23,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class RoomStatistics {
 
+    /** appointments and missed: only for the doctor (Dec 29, 2026) – left out of the hotel's answer, not sent as 0. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record Room(String room, String hotel, long clinicPatients, long visits, long emergencies,
-                       long appointments, long missed) {
+                       Long appointments, Long missed) {
+
+        Room forHotel() {
+            return new Room(room, hotel, clinicPatients, visits, emergencies, null, null);
+        }
     }
 
     private record Stay(String room, String hotel, Long patientId, LocalDate from, LocalDate to) {

@@ -21,3 +21,9 @@ test('patients and their use of the clinic per room – no hotel guest counts', 
   expect(screen.queryByText('SR-214')).not.toBeInTheDocument();
   expect(screen.getByText('CB-101')).toBeInTheDocument();
 });
+
+test('the hotel sees neither appointments nor missed ones', () => {
+  render(<RoomStats month="2026-12" appointments={false} />);
+  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Room', 'Hotel', 'Patients', 'Visits', 'Emergencies']);
+  expect(screen.queryByText(/appointment/i)).not.toBeInTheDocument();
+});
