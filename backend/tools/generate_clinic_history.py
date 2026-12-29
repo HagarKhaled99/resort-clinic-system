@@ -9,21 +9,30 @@ statistics and the stock movements look like a clinic that has been running for 
 
 Every person, phone number, passport and story is MADE UP. Real patient records may not be used. The medicines, doses,
 tests and the way of working are realistic. Run from the backend folder:  python tools/generate_clinic_history.py
+
+With --live it writes db/live-history/V954 instead, for the published demonstration site, which never loads db/demo:
+three months up to yesterday, the guests who stay in the hotels now, and the medicines that this site does not have yet.
 """
 import json
 import os
 import random
+import re
+import sys
 import uuid
 from collections import Counter, defaultdict
 from datetime import date
 
+LIVE = '--live' in sys.argv
 R = random.Random(20261229)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'db', 'demo', 'V953__demo_clinic_history.sql')
+DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'db')
+OUT = os.path.join(DB, 'live-history', 'V954__clinic_history_live.sql') if LIVE else os.path.join(DB, 'demo', 'V953__demo_clinic_history.sql')
 SLOTS = ['09:00', '09:30', '10:00', '10:30', '18:00', '18:30', '19:00', '19:30']
 HOTELS = {'SR': 'Sunrise Resort', 'CB': 'Coral Bay Hotel', 'DR': 'Desert Rose Hotel'}
 FIRST, LAST = -78, -1          # days before the first visit of V906 (day 0 = that visit)
 RECENT = (19, 38)              # after the last visit of V906; only the days before "today" stay in the database
 TODAY = date(2026, 12, 29)
+if LIVE:                       # day 0 = the day the file is loaded
+    FIRST, RECENT = -90, (0, 0)
 
 # ===================================================================== people
 # nationality: weight, language, men, women, surnames (m, f), addresses, phone, passport
@@ -359,12 +368,13 @@ for day in list(range(FIRST, LAST + 1)) + list(range(*RECENT)):
             continue
         _, plus, reason, c2, dx2, e2, i2 = s['fu']
         when = day + plus
-        if when > LAST or (v['p']['dep'] is not None and when >= v['p']['dep']):
+        planned = LIVE and 1 <= when <= 7
+        if (when > LAST and not planned) or (v['p']['dep'] is not None and when >= v['p']['dep']):
             continue
         slot2 = free_slot(when)
         if not slot2:
             continue
-        status = R.choices(['COMPLETED', 'MISSED', 'CANCELLED'], [84, 9, 7])[0]
+        status = 'UPCOMING' if planned else R.choices(['COMPLETED', 'MISSED', 'CANCELLED'], [84, 9, 7])[0]
         fu = dict(p=v['p'], day=when, slot=slot2, reason=reason, status=status, source='ENCOUNTER', made=(day, slot), by=v, visit=None)
         follow_ups.append(fu)
         if status == 'COMPLETED':
@@ -375,11 +385,19 @@ for day in list(range(FIRST, LAST + 1)) + list(range(*RECENT)):
         else:
             taken.add((when, slot2))
 
+if LIVE:  # the next days are not empty either: check-ups of guests who are still in the hotel
+    for v in [v for v in visits if v['day'] >= -13 and v['h'] and v['p']['dep'] is not None and v['p']['dep'] >= 2 and v['story']['fu']][-6:]:
+        when = R.randint(1, v['p']['dep'] - 1)
+        slot = free_slot(when)
+        if slot and not any(f['p'] is v['p'] for f in follow_ups if f['status'] == 'UPCOMING'):
+            taken.add((when, slot))
+            follow_ups.append(dict(p=v['p'], day=when, slot=slot, reason=v['story']['fu'][2], status='UPCOMING', source='ENCOUNTER', made=(v['day'], v['slot']), by=v, visit=None))
+
 # guests of the hotels who never needed the clinic (only in the hotel's own file)
-for _ in range(70):
+for _ in range(110 if LIVE else 70):
     nat = R.choices(list(P), [P[x][0] for x in P])[0]
-    arr = R.randint(FIRST - 4, LAST - 9)
-    dep = arr + R.choice([7, 7, 10, 14]) if arr < LAST - 14 else arr + 7
+    arr = R.randint(FIRST - 4, LAST if LIVE else LAST - 9)
+    dep = arr + R.choice([7, 7, 10, 14]) if LIVE or arr < LAST - 14 else arr + 7
     room = find_room(arr, dep)
     a = person(nat, R.random() < .5, R.randint(25, 68))
     a['address'] = f"{R.choice(P[nat][6])}, {P[nat][7]}"
@@ -405,6 +423,13 @@ for v in visits:
 # ===================================================================== SQL
 out = []
 w = out.append
+
+
+# medicines the live site had on 29 Dec 2026, and the ones it knows under another name
+HAS = {'Paracetamol 500mg', 'Ibuprofen 400mg', 'Amoxicillin 500mg', 'Cetirizine 10mg'}
+SAME = {'Salbutamol 100mcg inhaler': 'Salbutamol'} if LIVE else {}
+for v in visits:
+    v['rx'] = [(SAME.get(m[0], m[0]), *m[1:]) for m in v['rx']]
 
 
 class Raw(str):
@@ -443,11 +468,27 @@ def values(table, rows):
         w(',\n'.join('    (' + ', '.join(q(r[c]) for c in cols) + ')' for r in rows[i:i + 40]) + ';')
 
 
+def gone(s):
+    """A stay that has ended (always in db/demo: rows of the future are not written there)."""
+    return not LIVE or s['dep'] < 0
+
+
 def select(table, row, source):
     w(f"INSERT INTO {table} ({', '.join(row)}) SELECT {', '.join(q(x) for x in row.values())} FROM {source};")
 
 
-w(f"""-- =====================================================================================================
+if LIVE:
+    w("""-- =====================================================================================================
+-- Published demonstration site only (db/live-history, loaded when FLYWAY_LOCATIONS names it): three months of clinic work.
+-- SYNTHETIC: every name, phone, passport and story is made up. No emergency reports. NEVER load it for real patients.
+-- Only adds rows. Generated by backend/tools/generate_clinic_history.py --live – change the script, not this file.
+-- Day 0 = the day this file is loaded; the visits end the day before.
+-- =====================================================================================================
+CREATE TABLE demo_history_day0 (d DATE NOT NULL, last_stay BIGINT NOT NULL);
+INSERT INTO demo_history_day0 (d, last_stay) SELECT CURRENT_DATE, COALESCE(MAX(g.id), 0) FROM hotel.guest_stays g;
+""")
+else:
+    w(f"""-- =====================================================================================================
 -- Demo data only (db/demo): about three months of ordinary clinic work before the three weeks of V906.
 -- SYNTHETIC: every name, phone, passport and story is made up. No emergency reports.
 -- Only adds rows. Generated by backend/tools/generate_clinic_history.py – change the script, not this file.
@@ -464,14 +505,36 @@ w('-- ---------- 1) Patients ----------')
 values('patients', [dict(full_name=p['name'], date_of_birth=p['dob'], sex=p['sex'], nationality=p['nat'], phone=p['phone'] or p.get('parent_phone'), address=p['address'], patient_type=p['kind'], place_of_stay=p['place'], room=p['room'],
                          allergies=p['allergies'], allergy_status=p['allergy_status'], chronic_diseases=p['chronic'], current_medicines=p['meds'] or 'None', language=p['lang'], arrival_date=D(p['arr']), departure_date=D(p['dep']), passport_number=p['passport'],
                          created_at=TS(p['created'], '08:50')) for p in patients])
-w('\n-- ---------- 2) Hotel stays (all ended) and the clinic\'s own link for the guests who registered ----------')
+w('\n-- ---------- 2) Hotel stays' + ('' if LIVE else ' (all ended)') + ' and the clinic\'s own link for the guests who registered ----------')
 values('hotel.guest_stays', [dict(id=Raw(f'(SELECT last_stay FROM demo_history_day0) + {n}'), guest_ref=s['p']['ref'], full_name=s['p']['name'], date_of_birth=s['p']['dob'], sex=s['p']['sex'], nationality=s['p']['nat'], phone=s['p']['phone'], address=s['p']['address'], language=s['p']['lang'], passport_number=s['p']['passport'],
-                                  main_guest=s['main'], room=s['room'], hotel=HOTELS[s['room'][:2]], arrival_date=D(s['arr']), planned_departure=D(s['dep']), checked_in_at=TS(s['arr'], '14:30'), checked_out_at=TS(s['dep'], '11:15'), check_out_type='HOTEL') for n, s in enumerate(stays, 1)])
+                                  main_guest=s['main'], room=s['room'], hotel=HOTELS[s['room'][:2]], arrival_date=D(s['arr']), planned_departure=D(s['dep']), checked_in_at=TS(s['arr'], '14:30'), checked_out_at=TS(s['dep'], '11:15') if gone(s) else None, check_out_type='HOTEL' if gone(s) else None) for n, s in enumerate(stays, 1)])
 for s in stays:
     if s['guardian']:
         w(f"UPDATE hotel.guest_stays SET guardian_stay_id = (SELECT g.id FROM hotel.guest_stays g WHERE g.guest_ref = {q(s['guardian']['ref'])}) WHERE guest_ref = {q(s['p']['ref'])};")
+if LIVE:  # an occupied room has its login; nobody knows the password until the hotel sets one
+    for s in stays:
+        if s['main'] and not gone(s):
+            room = s['room'].lower()
+            select('users', dict(full_name=s['p']['name'], username=room, password_hash='!', role='PATIENT', active=True, check_out_date=D(s['dep']), must_change_password=True), f"demo_history_day0 WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.username = {q(room)})")
+    w("UPDATE hotel.guest_stays SET room_account_id = (SELECT u.id FROM users u WHERE u.username = LOWER(guest_stays.room))\nWHERE checked_out_at IS NULL AND id > (SELECT last_stay FROM demo_history_day0);")
 w("INSERT INTO patient_stays (guest_ref, patient_id, room, hotel, arrival_date, planned_departure, ended_at)\nSELECT s.guest_ref, p.id, s.room, s.hotel, s.arrival_date, s.planned_departure, s.checked_out_at FROM hotel.guest_stays s\n"
   "JOIN patients p ON p.passport_number = s.passport_number AND p.full_name = s.full_name\nWHERE s.guest_ref IN (" + ', '.join(q(s['p']['ref']) for s in stays if s['p'] in patients) + ');')
+if LIVE:
+    # the medicines the site does not have yet, with the label data of V906 and V908 (the alerts need it)
+    w('\n-- ---------- Medicines that are missing ----------')
+    v906 = open(os.path.join(DB, 'demo', 'V906__realistic_demo_data.sql'), encoding='utf-8').read()
+    v908 = open(os.path.join(DB, 'demo', 'V908__demo_reload_label_facts.sql'), encoding='utf-8').read()
+    LEFT = {m: int(n) for m, n in re.findall(r"name = '([^']+)'\), '[A-Z]+-\d+', (\d+),", v906)}
+    block = v906[v906.index('INSERT INTO medications (name'):]
+    ADDED = [m for m in re.findall(r"\('([^']+)', '([A-Z_]+)', (\d+)\)", block[:block.index(';')]) if m[0] not in HAS and m[0] not in SAME]
+    w('CREATE TABLE demo_history_new_medicine (name VARCHAR(200) NOT NULL);')
+    for name, kind, least in ADDED:
+        w(f"INSERT INTO demo_history_new_medicine (name) SELECT {q(name)} FROM demo_history_day0 WHERE NOT EXISTS (SELECT 1 FROM medications m WHERE m.name = {q(name)});")
+        select('medications', dict(name=name, type=kind, min_quantity=int(least)), f"demo_history_new_medicine n WHERE n.name = {q(name)}")
+    for line in v908.splitlines():
+        if any(line.endswith(f"name = {q(m[0])};") for m in ADDED) and not line.startswith('DELETE'):
+            w(line[:-1] + ' AND name IN (SELECT n.name FROM demo_history_new_medicine n);')
+    w('DROP TABLE demo_history_new_medicine;')
 w('\n-- ---------- 3) Visits ----------')
 for v in visits:
     src = f"patients p, users u, classifications c WHERE p.passport_number = {q(v['p']['passport'])} AND p.full_name = {q(v['p']['name'])} AND u.username = 'doctor' AND c.name = {q(v['story']['cls'])}"
@@ -513,15 +576,16 @@ for v in intakes:
         yes[21 if 'pressure' in c else 22 if 'diabetes' in c else 24 if 'asthma' in c else 27] = p['chronic']
     answers = {str(n): {'answer': 'YES', 'details': yes[n]} if n in yes else {'answer': 'NO', 'details': None} for n in range(1, 32) if n not in (29, 30) or p['sex'] == 'FEMALE'}
     select('intake_forms', dict(patient_id=Raw('p.id'), language=p['lang'], signed_date=D(v['day']), entered_by=Raw('u.id'), created_at=TS(v['day'], v['slot']), submitted_by_patient=False, answers=json.dumps(answers, ensure_ascii=False)),
-           f"patients p, users u WHERE p.passport_number = {q(p['passport'])} AND p.full_name = {q(p['name'])} AND u.username = {q(R.choice(['nurse', 'nurse2', 'nurse3']))}")
-w("""
+           f"patients p, users u WHERE p.passport_number = {q(p['passport'])} AND p.full_name = {q(p['name'])} AND u.username = {q('nurse' if LIVE else R.choice(['nurse', 'nurse2', 'nurse3']))}")
+late = [p for p in patients if p['created'] > 0]
+if not LIVE:
+    w("""
 -- ---------- 6) Take out what would lie today or in the future ----------
 DELETE FROM encounter_items WHERE encounter_id IN (SELECT id FROM encounters WHERE submission_id LIKE 'history-%' AND visit_datetime >= CURRENT_DATE);
 DELETE FROM vital_signs WHERE encounter_id IN (SELECT id FROM encounters WHERE submission_id LIKE 'history-%' AND visit_datetime >= CURRENT_DATE);
 DELETE FROM prescriptions WHERE encounter_id IN (SELECT id FROM encounters WHERE submission_id LIKE 'history-%' AND visit_datetime >= CURRENT_DATE);
 DELETE FROM encounters WHERE submission_id LIKE 'history-%' AND visit_datetime >= CURRENT_DATE;""")
-late = [p for p in patients if p['created'] > 0]
-w(f"DELETE FROM patients WHERE created_at >= CURRENT_DATE AND passport_number IN ({', '.join(q(p['passport']) for p in late)})\n    AND NOT EXISTS (SELECT 1 FROM encounters e WHERE e.patient_id = patients.id);")
+    w(f"DELETE FROM patients WHERE created_at >= CURRENT_DATE AND passport_number IN ({', '.join(q(p['passport']) for p in late)})\n    AND NOT EXISTS (SELECT 1 FROM encounters e WHERE e.patient_id = patients.id);")
 w('\n-- ---------- 7) Stock: the deliveries of that time, every medicine given out, and what the stock count removed ----------')
 need = Counter()
 for v in visits:
@@ -532,20 +596,36 @@ codes = {}
 for m, n in sorted(need.items()):
     code = {'Hydrocortisone 1% cream': 'HYC', 'Paracetamol syrup 120mg/5ml': 'PSY', 'Diclofenac 1% gel': 'DGE', 'Amoxicillin/clavulanic acid 625mg': 'AMC'}.get(m, 'ORS' if 'rehydration' in m else m[:3].upper()) + f'-26{R.randint(1, 4):02d}'
     codes[m] = code
+    if LIVE:
+        continue
     pack = 20 if max(q_ for v in visits for a, q_, *_ in v['rx'] if a == m) > 1 else 5
     w(f"INSERT INTO medication_batches (medication_id, batch_number, quantity, expiry_date) SELECT m.id, {q(code)}, 0, {D(R.randint(230, 330))} FROM medications m\n    WHERE m.name = {q(m)} AND NOT EXISTS (SELECT 1 FROM medication_batches b WHERE b.medication_id = m.id AND b.batch_number = {q(code)});")
     select('stock_movements', dict(batch_id=Raw('b.id'), type='RECEIVED', quantity=(n // pack + 1) * pack, user_id=Raw('u.id'), note='Delivery from the pharmacy wholesaler', created_at=TS(FIRST - R.randint(3, 6), '09:20')),
            f"medication_batches b JOIN medications m ON m.id = b.medication_id, users u WHERE m.name = {q(m)} AND b.batch_number = {q(code)} AND u.username = 'nurse'")
+if LIVE:  # two deliveries; what was not given out is the stock of today
+    for m in sorted(set(need) | {x[0] for x in ADDED}):
+        code = codes.get(m) or m[:3].upper() + '-2605'
+        codes[m] = code
+        early = sum(x[1] for v in visits if v['day'] < -45 for x in v['rx'] if x[0] == m)
+        pack = 20 if LEFT.get(m, 0) > 35 else 5
+        first = (early // pack + 1) * pack
+        total = max(first + pack, -(-(need[m] + (LEFT[m] if m not in HAS and m in LEFT else 0)) // pack) * pack)
+        w(f"INSERT INTO medication_batches (medication_id, batch_number, quantity, expiry_date) SELECT m.id, {q(code)}, {total - need[m]}, {D(R.randint(230, 330))} FROM medications m WHERE m.name = {q(m)};")
+        for amount, day in ((first, FIRST - 3), (total - first, -46)):
+            select('stock_movements', dict(batch_id=Raw('b.id'), type='RECEIVED', quantity=amount, user_id=Raw('u.id'), note='Delivery from the pharmacy wholesaler', created_at=TS(day, '09:20')),
+                   f"medication_batches b JOIN medications m ON m.id = b.medication_id, users u WHERE m.name = {q(m)} AND b.batch_number = {q(code)} AND u.username = 'nurse'")
 batch_list = ', '.join(q(c) for c in codes.values())
 w(f"""INSERT INTO stock_movements (batch_id, type, quantity, user_id, prescription_id, note, created_at)
 SELECT b.id, 'DISPENSED', -r.quantity, e.doctor_id, r.id, 'Prescription', e.visit_datetime FROM encounters e
 JOIN prescriptions r ON r.encounter_id = e.id JOIN medication_batches b ON b.medication_id = r.medication_id AND b.batch_number IN ({batch_list})
-WHERE e.submission_id LIKE 'history-%';
-INSERT INTO stock_movements (batch_id, type, quantity, user_id, note, created_at)
+WHERE e.submission_id LIKE 'history-%';""")
+if not LIVE:
+    w(f"""INSERT INTO stock_movements (batch_id, type, quantity, user_id, note, created_at)
 SELECT b.id, 'ADJUSTED', -SUM(s.quantity), MAX(s.user_id), 'Stock count: opened and damaged packs removed', CAST(CURRENT_DATE - 1 AS TIMESTAMP) + INTERVAL '690' MINUTE
 FROM medication_batches b JOIN stock_movements s ON s.batch_id = b.id WHERE b.batch_number IN ({batch_list}) GROUP BY b.id HAVING SUM(s.quantity) <> 0;
-
-DROP TABLE demo_history_day0;""")
+""")
+w(('\n' if LIVE else '') + 'DROP TABLE demo_history_day0;')
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
     f.write('\n'.join(out) + '\n')
 if __name__ == '__main__':
