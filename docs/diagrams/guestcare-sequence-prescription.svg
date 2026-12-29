@@ -45,8 +45,10 @@
 <text x="885.0" y="30.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Sequence diagram: the prescription document is issued and sent</text>
 <text x="885.0" y="58.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Saving a visit publishes nothing. Issuing and sending are separate steps of the doctor; neither changes the stock.</text>
 <circle cx="120" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M120,105 L120,127 M104,113 L136,113 M120,127 L107,149 M120,127 L133,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<rect x="96.0" y="154" width="48" height="16" fill="#fff"/>
 <text x="120.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Doctor</text>
 <circle cx="1530" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M1530,105 L1530,127 M1514,113 L1546,113 M1530,127 L1517,149 M1530,127 L1543,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<rect x="1467.5" y="154" width="125" height="16" fill="#fff"/>
 <text x="1530.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Patient (own PIN)</text>
 <text x="120.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
 <text x="355.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>

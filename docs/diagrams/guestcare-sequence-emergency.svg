@@ -52,8 +52,10 @@
 <text x="855.0" y="30.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Sequence diagram: an emergency report goes straight to the doctor</text>
 <text x="855.0" y="58.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">The portal first shows &quot;Call the doctor&quot; with the phone number; the written report is optional. Nurses see reports but do not triage them.</text>
 <circle cx="120" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M120,105 L120,127 M104,113 L136,113 M120,127 L107,149 M120,127 L133,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<rect x="99.5" y="154" width="41" height="16" fill="#fff"/>
 <text x="120.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Guest</text>
 <circle cx="1470" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M1470,105 L1470,127 M1454,113 L1486,113 M1470,127 L1457,149 M1470,127 L1483,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<rect x="1446.0" y="154" width="48" height="16" fill="#fff"/>
 <text x="1470.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Doctor</text>
 <text x="120.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
 <text x="345.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
