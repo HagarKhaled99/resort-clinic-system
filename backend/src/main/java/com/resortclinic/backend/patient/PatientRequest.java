@@ -2,10 +2,12 @@ package com.resortclinic.backend.patient;
 
 import java.time.LocalDate;
 
+import com.resortclinic.backend.validation.BirthDate;
+import com.resortclinic.backend.validation.Plausible;
+
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -14,8 +16,8 @@ import jakarta.validation.constraints.Size;
  * There is no "age" field on purpose (TA comment 3) – it comes from dateOfBirth.
  */
 public record PatientRequest(
-        @NotBlank @Size(max = 100) String fullName,
-        @NotNull @PastOrPresent(message = "Date of birth cannot be in the future") LocalDate dateOfBirth,
+        @NotBlank @Size(max = 100) @Pattern(regexp = Plausible.NAME, message = "Please check the name: it is written with letters, without digits.") String fullName,
+        @NotNull @BirthDate LocalDate dateOfBirth,
         @NotBlank @Pattern(regexp = "(?i)FEMALE|MALE", message = "Sex must be FEMALE or MALE") String sex,
         @NotBlank @Size(max = 60) String nationality,
         @Pattern(regexp = "^\\+\\d{1,4} \\d{6,12}$", message = "Phone must look like +20 1001234567")
@@ -30,11 +32,11 @@ public record PatientRequest(
         @Pattern(regexp = "en|ar|de|it|ru|pl", message = "Language must be en, ar, de, it, ru or pl") String language,
         LocalDate arrivalDate,
         LocalDate departureDate,
-        @Pattern(regexp = "^[A-Za-z0-9 -]{5,20}$", message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
+        @Pattern(regexp = Plausible.PASSPORT, message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
         @Size(max = 200) String noPassportReason,
         @Pattern(regexp = "(?i)UNKNOWN|NO_KNOWN_ALLERGIES|DOCUMENTED",
                 message = "Allergy status must be UNKNOWN, NO_KNOWN_ALLERGIES or DOCUMENTED") String allergyStatus,
-        @jakarta.validation.constraints.Email(message = "Please check the e-mail address") @Size(max = 120) String email,
+        @jakarta.validation.constraints.Email(regexp = Plausible.EMAIL, message = "Please check the e-mail address") @Size(max = 120) String email,
         Long guardianPatientId,
         @Size(max = 100) String travelCompany,
         @Pattern(regexp = "^\\+\\d{1,4} \\d{6,12}$", message = "The tour guide's phone must look like +20 1001234567")
@@ -87,9 +89,9 @@ public record PatientRequest(
         return passportOrException(passportNumber, noPassportReason, phone);
     }
 
-    /** A stay cannot end before it starts. */
-    @AssertTrue(message = "The departure date cannot be before the arrival date")
-    public boolean isStayInOrder() {
-        return arrivalDate == null || departureDate == null || !departureDate.isBefore(arrivalDate);
+    /** The stay in order, or the reason why it cannot be true (checked by PatientService; employees live here for years). */
+    public String stayProblem(LocalDate today) {
+        boolean employee = "STAFF".equalsIgnoreCase(patientType);
+        return employee ? null : Plausible.stayProblem(arrivalDate, departureDate, dateOfBirth, today);
     }
 }

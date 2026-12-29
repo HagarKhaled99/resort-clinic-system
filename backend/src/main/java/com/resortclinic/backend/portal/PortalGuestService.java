@@ -22,11 +22,12 @@ import com.resortclinic.backend.patient.PatientIdentityService;
 import com.resortclinic.backend.patient.PatientRepository;
 import com.resortclinic.backend.patient.PatientRequest;
 import com.resortclinic.backend.user.User;
+import com.resortclinic.backend.validation.BirthDate;
+import com.resortclinic.backend.validation.Plausible;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -48,13 +49,13 @@ public class PortalGuestService {
 
     /** What the patient tells the clinic. The name is not sent: it is the one the login belongs to. */
     public record Registration(
-            @NotNull @PastOrPresent(message = "Date of birth cannot be in the future") LocalDate dateOfBirth,
+            @NotNull @BirthDate LocalDate dateOfBirth,
             @NotBlank @Pattern(regexp = "(?i)FEMALE|MALE", message = "Sex must be FEMALE or MALE") String sex,
             @NotBlank @Size(max = 60) String nationality,
             @Pattern(regexp = "^\\+\\d{1,4} \\d{6,12}$", message = "Phone must look like +20 1001234567") String phone,
-            @Email(message = "Please check the e-mail address") @Size(max = 120) String email,
+            @Email(regexp = Plausible.EMAIL, message = "Please check the e-mail address") @Size(max = 120) String email,
             @Pattern(regexp = "en|ar|de|it|ru|pl", message = "Language must be en, ar, de, it, ru or pl") String language,
-            @Pattern(regexp = "^[A-Za-z0-9 -]{5,20}$", message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
+            @Pattern(regexp = Plausible.PASSPORT, message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
             @Size(max = 200) String noPassportReason,
             @Size(max = 200) String address,
             LocalDate arrivalDate,
@@ -138,9 +139,8 @@ public class PortalGuestService {
         if (!PatientRequest.passportOrException(r.passportNumber(), r.noPassportReason(), r.phone())) {
             throw status(HttpStatus.BAD_REQUEST, PatientRequest.PASSPORT_RULE);
         }
-        if (r.arrivalDate() != null && r.departureDate() != null && r.departureDate().isBefore(r.arrivalDate())) {
-            throw status(HttpStatus.BAD_REQUEST, "The departure date cannot be before the arrival date.");
-        }
+        String wrongStay = Plausible.stayProblem(r.arrivalDate(), r.departureDate(), r.dateOfBirth(), LocalDate.now());
+        if (wrongStay != null) throw status(HttpStatus.BAD_REQUEST, wrongStay);
         boolean employee = !account.isRoomAccount();
         Patient patient = new Patient(new PatientRequest(person.name(), r.dateOfBirth(), r.sex(), r.nationality(), r.phone(), r.address(),
                 employee ? "STAFF" : "GUEST", employee ? ResortPlaces.STAFF_HOUSING : person.hotel(), ResortPlaces.numberOf(person.room()),

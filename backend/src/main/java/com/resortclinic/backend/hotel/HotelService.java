@@ -26,6 +26,7 @@ import com.resortclinic.backend.stay.StayService;
 import com.resortclinic.backend.user.Role;
 import com.resortclinic.backend.user.User;
 import com.resortclinic.backend.user.UserRepository;
+import com.resortclinic.backend.validation.Plausible;
 
 /**
  * The hotel opens and closes the guests' room logins (owner: Menna). Doctors and nurses cannot.
@@ -76,7 +77,8 @@ public class HotelService {
         LocalDate today = LocalDate.now();
         if (r.arrivalDate().isAfter(today)) throw bad("The guest is checked in on the arrival day, not before.");
         if (r.departureDate().isBefore(today)) throw bad("The departure date is in the past.");
-        if (r.departureDate().isBefore(r.arrivalDate())) throw bad("The departure date cannot be before the arrival date.");
+        String wrongStay = Plausible.stayProblem(r.arrivalDate(), r.departureDate(), r.guest().dateOfBirth(), today);
+        if (wrongStay != null) throw bad(wrongStay);
         if (r.guest().phone() == null || r.guest().phone().isBlank()) {
             throw bad("The guest's phone number is needed: the guest uses it to get a new room password.");
         }
@@ -148,6 +150,8 @@ public class HotelService {
         LocalDate today = LocalDate.now();
         if (!room.canLogIn(today) || stays.inRoom(room).isEmpty()) throw conflict("Room " + roomId.toUpperCase() + " is empty.");
         if (departure.isBefore(today)) throw bad("The departure date is in the past.");
+        String wrongStay = Plausible.stayProblem(stays.inRoom(room).get(0).getArrivalDate(), departure, null, today);
+        if (wrongStay != null) throw bad(wrongStay);
         room.changeCheckOutDate(departure);
         List<GuestStay> changed = stays.changeDeparture(room, departure);
         return RoomDto.of(users.save(room), changed);
