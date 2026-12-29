@@ -8,6 +8,7 @@ Owner: Marvey
 |---|---|---|
 | FR-INT-1 | The intake form shall be available in English, Arabic (right-to-left), German, Italian, Russian and Polish, with 31 yes/no questions. | High |
 | FR-INT-2 | Every yes/no question is mandatory; "If yes, please specify" is required when Yes is chosen. Women-only questions are required only for women. | High |
+| FR-INT-9 | The signature date of a form cannot be in the future. | Medium |
 | FR-INT-3 | "Print blank form" shall print a professional paper form: clinic header, form number, sections, tick boxes, signature and date lines, page numbers, no menus or buttons. | High |
 | FR-INT-4 | "Enter answers" mode: the nurse chooses the patient and enters the ticked answers; the form cannot be saved until it is complete. | High |
 | FR-INT-5 | The form has no hotel name (one clinic, many hotels); the place of stay is kept in the patient record. | High |

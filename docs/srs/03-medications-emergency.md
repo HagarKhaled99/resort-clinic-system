@@ -11,6 +11,7 @@ Owner: Salma
 | FR-MED-3 | Each batch shall have a status: Valid, Expiring Soon (within 6 months), Expired, Low Stock (total below the minimum). | High |
 | FR-MED-4 | Dispensing (from prescriptions) shall take the earliest-expiring, non-expired batch first; stock never goes below zero. | High |
 | FR-MED-5 | Every stock change shall be recorded as a stock movement (received / dispensed / adjusted) with date and user. | High |
+| FR-MED-8 | A stock entry with a negative or far too large quantity, or with an expiry month that is over or more than 10 years away, is refused. | High |
 | FR-MED-6 | Medicines can be filtered by status and searched by name, type or batch. | Medium |
 | FR-MED-7 | The Medications page, the Dashboard and the Encounter page shall use the same inventory. | High |
 | FR-EM-1 | Nurse and patient shall report an emergency (the doctor only receives them): type and location mandatory, description and phone optional. | High |
