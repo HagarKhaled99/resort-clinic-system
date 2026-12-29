@@ -240,4 +240,17 @@ class MedicationSafetyTests {
         assertThat(typed("naproxen", null).result()).isEqualTo("CHECK_INCOMPLETE");
         assertThat(typed("Dicloxacillin", null).labelMatch()).isEqualTo("NO_LABEL");
     }
+
+    /** The drug-drug interaction of the demo: warfarin at home, ibuprofen from the clinic's stock. */
+    @Test
+    void aStockMedicineIsComparedWithTheMedicinesThePatientAlreadyTakes() {
+        approve("MED-09");
+        assertThat(codes(check(ibuprofen, null, null))).doesNotContain("MED-09");
+        jdbc.update("UPDATE patients SET current_medicines = 'Warfarin 5 mg, bisoprolol 2.5 mg' WHERE id = ?", patient);
+        entityManager.clear();
+        DssAlert alert = first(check(ibuprofen, null, null), "MED-09");
+        assertThat(alert.severity()).isEqualTo("WARNING");
+        assertThat(alert.message()).contains("warfarin", "bleeding");
+        assertThat(codes(check(paracetamol, null, null))).doesNotContain("MED-10");
+    }
 }

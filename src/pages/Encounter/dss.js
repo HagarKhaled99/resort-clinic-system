@@ -252,7 +252,9 @@ export function plainWords(a) {
 
 /** First sentence of a message – the short line on a card; the full text is in the details. */
 export const shortText = (text = "") => {
-  const m = String(text).match(/^.+?[.!?](\s|$)/);
-  const first = (m ? m[0] : String(text)).trim();
+  // "the U.S. label of X (oral), 2026-12-01, says: …" – "U.S." is no end of a sentence, and the reason has to fit on the card
+  const plain = String(text).replace(/the U\.S\. label of .*?, says: /, 'U.S. label: ').replace(/U\.S\./g, 'US');
+  const m = plain.match(/^.+?[.!?](\s|$)/);
+  const first = (m ? m[0] : plain).trim();
   return first.length > 160 ? `${first.slice(0, 157)}…` : first;
 };
