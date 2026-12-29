@@ -6,7 +6,9 @@ that check it. The QA results are from the final QA run of 17–18 December 2026
 **47 PASS, 5 PARTIAL** (TC-16, 21, 26, 27, 45), none failed. A requirement with "–" in the QA column is covered
 by automated tests only.
 
-Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not merged yet (Phase 2b).
+Later rounds: sections 7 and 8. The last full run of the automated tests is in the [QA report](QA-REPORT.md).
+
+Legend: *PR* = pull request on GitHub (`#` + number).
 
 ## 1. Authentication, roles, dashboard, patient portal (Hagar)
 
@@ -19,9 +21,9 @@ Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not m
 | FR-AUTH-4 Pages by role | Role-based access #27, #77 | TC-51 | `App.test.js`, `Layout.test.js` |
 | FR-AUTH-5 Session ends when the browser closes | #38 | – | `auth.test.js` |
 | FR-AUTH-7 Change password | #91 | TC-11 | `PasswordTests`, `password.test.js` |
-| FR-AUTH-8 / FR-AUTH-10 Forgot password | #91, reset by reception #97 | TC-11, TC-12, TC-13 | `PasswordTests`, `PasswordResetRequests.test.js`, `passwordSms.test.js` |
-| FR-AUTH-9 New login page and languages | Final login #71 (open) | TC-48 | `Login.test.js` |
-| FR-UI-1 Design-system theme | #91, #71 (open) | TC-48 | `Layout.test.js` |
+| FR-AUTH-8 / FR-AUTH-10 Forgot password | #91, reset by reception #97 | TC-11, TC-12, TC-13 | `PasswordTests`, `PasswordResetRequests.test.js`, `EmailReset.test.js` (e-mail code #114) |
+| FR-AUTH-9 New login page and languages | Final login #107 | TC-48 | `Login.test.js` |
+| FR-UI-1 Design-system theme | #91, #107 | TC-48 | `Layout.test.js` |
 | FR-DASH-1 / FR-DASH-2 Dashboard from shared data | Dashboard #28, #91 | TC-44 | `DashboardControllerTests`, `Dashboard.test.js`, `schedule.test.js` |
 | FR-DASH-3 Requests waiting for the nurse | #91 | TC-22 | `Dashboard.test.js` |
 | FR-DASH-4 Emergency banner | #91, emergencies to the doctor #102 | TC-20 | `Layout.test.js`, `EmergencyTracker.test.js` |
@@ -45,7 +47,7 @@ Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not m
 | FR-ENC-3 Only medicines in stock | Prescriptions linked to stock #90 | TC-40 | `Encounter.test.js` |
 | FR-ENC-4 Prescribing takes stock out (FEFO) | #90, #84 | TC-40, TC-41 | `EncounterControllerTests`, `MedicationControllerTests` |
 | FR-ENC-5 Prescription larger than the stock blocked | #90 | TC-42 | `MedicationControllerTests` |
-| FR-ENC-6 Allergy warning | #90, decision support #68 (open) | TC-35 | `MedicationSafetyTests`, `EncounterDss.test.js` |
+| FR-ENC-6 Allergy warning | #90, decision support #104 | TC-35 | `MedicationSafetyTests`, `EncounterDss.test.js` |
 | FR-ENC-7 Follow-up from the visit | #90, follow-up store #80 | TC-29, TC-31 | `followUpStore.test.js`, `FollowUpControllerTests` |
 | FR-ENC-8 One transaction (all or nothing) | #90 | TC-43 | `EncounterControllerTests` |
 | FR-ENC-9 Collapsible sections | #90 | TC-27 | `Encounter.test.js` |
@@ -92,11 +94,9 @@ Legend: *PR* = merged pull request; *(open)* = issue whose pull request is not m
 | FR-FU-6 Patients book a 30-minute slot in the clinic hours | #88, clinic hours #100 | TC-18 | `ClinicHoursTests`, `FollowUpControllerTests` |
 | FR-FU-7 / FR-FU-8 Missed: undo, reschedule, book again | #88 | TC-22 | `FollowUpControllerTests`, `FollowUps.test.js` |
 | FR-CI-1 Tests on every pull request | CI #43, #79 | TC-52 | GitHub Actions `ci.yml` (green on every merged PR) |
-| FR-CI-2 Deploy after green CI | Deployment #86 | – | GitHub Actions `deploy.yml` (skipped until the deploy secrets are set) |
+| FR-CI-2 Deploy after green CI | Deployment #86 | – | Live since 22 December: Vercel and Render deploy every merge into `main`; `deploy.yml` waits for green CI |
 
-## 6. Phase 2b features without an FR number yet
-
-These are added to the owners' SRS sections in the documentation step (issues #72–#76).
+## 6. More Phase 2b features
 
 | Feature | Feature / PR | QA test cases | Automated tests |
 |---|---|---|---|
@@ -104,14 +104,14 @@ These are added to the owners' SRS sections in the documentation step (issues #7
 | Personal PIN in the shared room login, lockout | #97 | TC-08, TC-10, TC-12, TC-13, TC-19 | `PortalIdentityTests`, `PatientIdentityTests`, `IdentityGate.test.js` |
 | Sila, the medical interpreter | #95 | TC-28 | `Interpreter.test.js`, `AiClientsTests`, `MeaningCheckTests` |
 | Nurse records vital signs before the visit | #103 | TC-25 | `NurseVitalSignsTests`, `EncounterNurse.test.js` |
-| Rule-based decision support (doctor only) | #68 (open) | TC-32 – TC-39 | `ClinicalDecisionTests`, `DssRuleTests`, `DssSubmitTests`, `DssPanel.test.js`, `DssRules.test.js` |
-| Health-questions chat with sources | #69 (open) | TC-21 (PARTIAL) | `HealthChatControllerTests`, `HealthChatServiceTests`, `HealthChat.test.js` |
-| Demo data, safe database errors and id counters | #70 (open) | TC-49, TC-50 | `DemoDataTests`, `DatabaseErrorAdviceTests`, `IdCounterRepairTests` |
+| Rule-based decision support (doctor only) | #104 | TC-32 – TC-39 | `ClinicalDecisionTests`, `DssRuleTests`, `DssSubmitTests`, `DssPanel.test.js`, `DssRules.test.js` |
+| Health-questions chat with sources | #105 | TC-21 (PARTIAL) | `HealthChatControllerTests`, `HealthChatServiceTests`, `HealthChat.test.js` |
+| Demo data, safe database errors and id counters | #106 | TC-49, TC-50 | `DemoDataTests`, `DatabaseErrorAdviceTests`, `IdCounterRepairTests` |
 | Walk-in patients | #96 | TC-24 | `RoomWalkIn.test.js` |
 
 ## 7. Doctor's feedback of 26 December 2026
 
-Code on the branch `feature/doctor-feedback`; no pull request yet. "Browser" = checked by hand in the running app on a
+Pull request #119, merged on 26 December. "Browser" = checked by hand in the running app on a
 local PostgreSQL database with made-up patients (see the [QA report](QA-REPORT.md)).
 
 | Requirement | Automated tests | Browser |
@@ -130,16 +130,43 @@ local PostgreSQL database with made-up patients (see the [QA report](QA-REPORT.m
 | FR-SEP-6, FR-PORTAL-8 Registration, PIN by e-mail | `PortalIdentityTests`, `ForgotPasswordTests`, `EmailSenderTests`, `IdentityGate.test.js`, `PortalRegistration.test.js` | yes, without a real e-mail |
 | FR-EM-10, 11 Position and written place | `EmergencyControllerTests`, `LocationPicker.test.js`, `Emergency.test.js` | yes |
 
-## 8. Non-functional requirements
+## 8. Doctor's feedback of 28 and 29 December 2026
+
+"Browser" = also tried by hand in a browser with made-up patients, as written in the pull request. Nothing was tested on the live site.
+
+| Requirement | PR | Automated tests | Browser |
+|---|---|---|---|
+| FR-DSS-5, 8 Clearer and more exact suggestions | #120, #121 | `SuggestionTests`, `ClinicalWordsTests`, `DrugLabelChoiceTests`, `SuggestionPanel.test.js` | – |
+| FR-SEP-4, FR-STAT-5 Monthly statistics for the hotel, counts only | #122, #125 | `hotel.HotelStatisticsTests`, `RoomStatisticsTests`, `HotelFrontDesk.test.js` | yes |
+| FR-PORTAL-8 PIN help by the nurse; PIN once for a guest alone | #122 | `PortalIdentityTests`, `PinRequests.test.js`, `PortalPinOnce.test.js` | nurse's steps yes; PIN once no |
+| FR-PORTAL-10 Registration details | #125 | `PortalRegistrationTests`, `PortalRegistration.test.js` | yes (demo mode) |
+| FR-REP-1 Medical report, doctor only | #126 | `MedicalReportTests`, `Patients.test.js` | – |
+| FR-REP-2 Refusal form | #126 | `Encounter.test.js` | yes |
+| FR-RX-6 The prescription ends with the medicines | #126 | `IssuedPrescriptionTests` | – |
+| FR-FU-10 Cancel an appointment | #126 | `FollowUpControllerTests`, `FollowUps.test.js`, `PatientPortal.test.js` | yes |
+| FR-PAT-7 Hide and restore a patient | #126 | `MedicalReportTests`, `Patients.test.js` | – |
+| FR-PAT-3, FR-MED-8, FR-INT-9, FR-FU-11 Wrong input refused | #127 | `PlausibleTests`, `WrongPersonInputTests`, `WrongClinicInputTests`, `plausible.test.js`, `FollowUps.test.js`, `medicationStore.test.js` | main messages |
+
+## 9. State diagrams and the tests of their transitions
+
+| Diagram | Tests |
+|---|---|
+| [Appointment](diagrams/guestcare-state-appointment.png) | `FollowUpControllerTests`, `EncounterControllerTests` (completed by a visit) |
+| [Emergency report](diagrams/guestcare-state-emergency.png) | `EmergencyControllerTests` |
+| [Prescription document](diagrams/guestcare-state-prescription.png) | `IssuedPrescriptionTests` |
+
+## 10. Non-functional requirements
 
 | Requirement | How it is checked | QA test cases |
 |---|---|---|
 | NFR-1 Security | JWT + `@PreAuthorize` on every endpoint, BCrypt, lockout | TC-10, TC-15, TC-51 |
 | NFR-2 Privacy | Patients see only their own data; synthetic data only | TC-05, TC-07, TC-09, TC-52 |
 | NFR-3 Session | sessionStorage, 8-hour tokens | `auth.test.js` |
-| NFR-4 Data integrity | Stock never below zero, no double booking, one transaction | TC-23, TC-42, TC-43 |
+| NFR-4 Data integrity | Stock never below zero, no double booking, one transaction, impossible values refused | TC-23, TC-42, TC-43; `PlausibleTests` |
 | NFR-5 Usability | Desktop and mobile widths, RTL Arabic, clean print | TC-47, TC-48 |
 | NFR-6 Performance | Emergency banner refresh every 5 seconds | TC-20 |
 | NFR-7 Maintainability | Tests on every pull request | TC-52, CI |
 | NFR-8 Availability | `GET /api/health` | `HealthControllerTests` |
 | NFR-9 One source of data | Data kept after a restart, no browser-only copies | TC-50 |
+| NFR-10 Clinical safety | Incomplete checks shown, unapproved rules only in the demo | `MedicationSafetyTests`, `DssRuleTests`, `IssuedPrescriptionTests` |
+| NFR-11 External services | The work goes on when a service does not answer | `MedicalUpdateTests`, `EmailSenderTests`, `LocationPicker.test.js` |
