@@ -60,7 +60,7 @@ const ar = {
     loading: 'جارٍ تحميل أرقام العيادة…', failed: 'تعذّر تحميل أرقام العيادة. حاول مرة أخرى بعد قليل.',
     report: {
       keyFigures: 'أرقام العيادة الرئيسية', totalCases: 'إجمالي الزيارات', differentPatients: 'مرضى مختلفون',
-      followUps: 'متابعات تمت', missed: 'فائتة', emergencies: 'الطوارئ', reportedThisMonth: 'بلاغات هذا الشهر',
+      emergencies: 'الطوارئ', reportedThisMonth: 'بلاغات هذا الشهر',
       guestsStaff: 'ضيوف / موظفون', casesByType: 'الزيارات حسب نوع المريض',
       perDay: 'زيارات العيادة كل يوم', perDayHint: 'كل زيارات العيادة هذا الشهر',
       byClassification: 'الزيارات حسب التصنيف', byClassificationHint: 'العدد والنسبة من كل الزيارات',

@@ -135,7 +135,9 @@ test('the hotel dashboard shows its own figures and the clinic\'s statistics, on
   renderPage({ desk: false });
   expect(await screen.findByRole('heading', { name: 'Hotel dashboard' })).toBeInTheDocument();
   await waitFor(() => expect(document.body).toHaveTextContent('SR-214'));
-  expect(screen.getByRole('region', { name: 'Clinic statistics' })).toHaveTextContent(/Total cases.*Follow-ups completed.*Emergencies/);
+  const clinic = screen.getByRole('region', { name: 'Clinic statistics' });
+  expect(clinic).toHaveTextContent(/Total cases.*Emergencies/);
+  expect(clinic).not.toHaveTextContent('Follow-ups completed'); // only the doctor sees this card
   expect(await screen.findByRole('article', { name: 'Statistics per room' })).toHaveTextContent('SR-214');
   expect(screen.queryByText(/^CB-|^DR-/)).not.toBeInTheDocument(); // another hotel's rooms
   expect(screen.queryByText(/Anna Müller/)).not.toBeInTheDocument();

@@ -17,15 +17,16 @@ const EN = {
   noVisits: 'No clinic visits in this month. The charts appear after the first visit.', noMedicines: 'No medicines given in this month.',
 };
 
-export default function MonthlyReport({ stats, t = EN }) {
+/** followUps = false: without the follow-ups card (the hotel does not see it, user decision). */
+export default function MonthlyReport({ stats, t = EN, followUps = true }) {
   const count = (label) => stats.byPatientType.find((g) => g.label === label)?.count || 0;
   const empty = stats.totalCases === 0;
 
   return (
     <>
-      <section className="metrics-grid" aria-label={t.keyFigures}>
+      <section className={`metrics-grid${followUps ? '' : ' three'}`} aria-label={t.keyFigures}>
         <MetricCard title={t.totalCases} value={stats.totalCases} caption={`${stats.patientsSeen} ${t.differentPatients}`} tone="blue" />
-        <MetricCard title={t.followUps} value={stats.followUpsCompleted} caption={`${stats.followUpsMissed} ${t.missed}`} tone="green" />
+        {followUps && <MetricCard title={t.followUps} value={stats.followUpsCompleted} caption={`${stats.followUpsMissed} ${t.missed}`} tone="green" />}
         <MetricCard title={t.emergencies} value={stats.emergencies} caption={t.reportedThisMonth} tone="orange" />
         <MetricCard title={t.guestsStaff} value={`${count('Guest')} / ${count('Staff')}`} caption={t.casesByType} tone="purple" />
       </section>
