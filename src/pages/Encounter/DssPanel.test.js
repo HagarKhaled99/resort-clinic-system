@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DssPanel, { DssResults } from './DssPanel';
 import DssConfirmDialog from './DssConfirmDialog';
-import { fieldFlags, plainWords, summarize, unresolved } from './dss';
+import { fieldFlags, plainWords, shortText, summarize, unresolved } from './dss';
 import { encounterToApi } from '../../utils/encounterStore';
 import { uniqueAllergies } from '../../utils/allergyCheck';
 import * as api from '../../utils/api';
@@ -147,6 +147,12 @@ test('plain words: a possible match is never called certain, only a serious warn
   expect(plainWords({ ...a, match: 'POSSIBLE' }).heading).toBe('Ibuprofen 400mg may match an allergy in the record');
   expect(plainWords({ ...a, severity: 'HIGH' }).action).not.toMatch(/reason/);
   expect(plainWords({ ...a, ruleCode: 'NEW-01' })).toEqual({ heading: 'Allergy to an active ingredient', action: '' });
+});
+
+test('the short reason from a U.S. label says what the label says, not only "the U.S."', () => {
+  expect(shortText('Ciprofloxacin 500mg + warfarin: the U.S. label of CIPROFLOXACIN (oral), 2026-12-01, says: "Warfarin: the effect may be stronger." [Drug interactions]'))
+    .toBe('Ciprofloxacin 500mg + warfarin: US label: "Warfarin: the effect may be stronger." [Drug interactions]');
+  expect(shortText('First sentence. Second sentence.')).toBe('First sentence.');
 });
 
 test('allergies are shown once, keeping the clinical detail', () => {
