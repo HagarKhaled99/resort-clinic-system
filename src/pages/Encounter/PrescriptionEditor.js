@@ -112,9 +112,12 @@ export default function PrescriptionEditor({ lines, onLines, draft, onDraft, sto
     const dispensed = clinic && draft.dispensed;
     if (dispensed && quantity === "") return setError("Enter the quantity (units).");
     if (quantity !== "" && (!Number.isInteger(quantity) || quantity < 1)) return setError("The quantity must be a whole number.");
+    const days = draft.durationDays === "" || draft.durationDays == null ? 1 : Number(draft.durationDays);
+    if (!Number.isInteger(days) || days < 1 || days > 365) return setError("The number of days must be between 1 and 365.");
     // units this visit already took (a corrected visit) can be used again
     const available = med ? med.available + (draft.alreadyTaken || 0) : 0;
     if (dispensed && quantity + usedElsewhere(med.id) > available) return setError(`Only ${available} units of ${med.name} in stock.`);
+    if (quantity > 10000) return setError("Please check the quantity: at most 10000 units.");
     const line = {
       ...draft, name: clinic ? med.name : draft.name.trim(), quantity, dispensed, key: editingKey || draft.key,
       durationDays: draft.durationDays ? Number(draft.durationDays) : "",

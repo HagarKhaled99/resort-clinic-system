@@ -13,6 +13,7 @@ import { addFollowUp, completeFollowUp, getFollowUp, isSlotTaken, syncFollowUps 
 import SlotSelect from "../../components/SlotSelect";
 import { allergyWarning, hasAllergy, uniqueAllergies } from "../../utils/allergyCheck";
 import { formatAge } from "../../utils/age";
+import { measurementsMessage, plannedDayMessage } from "../../utils/plausible";
 import { getCurrentUser, isDoctor } from "../../utils/auth";
 import {
   examinationOptions,
@@ -412,6 +413,8 @@ function Encounter() {
     }
     if (form.symptoms.length === 0) return fail("Choose or add at least one main complaint.");
     if (!buildVisit().disposition) return fail(form.disposition === OTHER ? "Write the management." : "Choose the management.");
+    const mistake = measurementsMessage(form);
+    if (mistake) return fail(mistake);
     setMessage({ text: "", type: "" }); // an earlier "please choose …" is answered now
 
     const followUp = form.needsFollowUp === "yes";
@@ -419,6 +422,8 @@ function Encounter() {
       if (!form.followUpDate || !form.followUpTime || !form.followUpReason.trim()) {
         return fail("Follow-up: enter the date, time and reason.");
       }
+      const wrongDay = plannedDayMessage(form.followUpDate);
+      if (wrongDay) return fail(`Follow-up: ${wrongDay}`);
       if (isSlotTaken(form.followUpDate, form.followUpTime)) {
         return fail(`The follow-up time ${form.followUpDate} ${form.followUpTime} is already booked. Choose another time.`);
       }
