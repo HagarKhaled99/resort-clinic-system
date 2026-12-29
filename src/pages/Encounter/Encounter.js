@@ -72,7 +72,7 @@ const emptyForm = {
   durationCustom: "",
   painSeverity: "",
   historyExtra: "",
-  classification: caseClassifications[0],
+  classification: "", // optional: a visit without one is saved as "Other", never as the first of the list
   systolic: "",
   diastolic: "",
   pulse: "",
@@ -349,7 +349,7 @@ function Encounter() {
     history: buildHistory(form),
     vitals: pickVitals(form),
     examination: buildExamination(form),
-    classification: form.classification,
+    classification: form.classification || "Other",
     diagnoses: form.diagnoses,
     suspectedDiagnoses: form.suspected,
     diagnosis: (form.diagnoses.length ? form.diagnoses : form.suspected).join("; "),
@@ -402,8 +402,7 @@ function Encounter() {
       return fail(`${selectedMed.name} is chosen but not added to the prescription. Press "${replacesLine ? "Save medicine" : "Add medicine"}" (or clear the choice) before saving.`);
     }
     if (form.symptoms.length === 0) return fail("Choose or add at least one main complaint.");
-    if (!form.classification) return fail("Choose the case classification.");
-    if (form.diagnoses.length + form.suspected.length === 0) return fail("Choose or add at least one confirmed or suspected diagnosis.");
+    if (!buildVisit().disposition) return fail(form.disposition === OTHER ? "Write the management." : "Choose the management.");
     setMessage({ text: "", type: "" }); // an earlier "please choose …" is answered now
 
     const followUp = form.needsFollowUp === "yes";
@@ -685,6 +684,7 @@ function Encounter() {
                         category="MAIN_COMPLAINT" otherLabel="Other complaint" searchable />
           </Section>
 
+            <span className="enc-hint enc-required-note">Required: main complaint and management. Everything else is optional.</span>
           {/* ---------- 2. History ---------- */}
           <Section title="History of present illness" open={!closed.has("History of present illness")} onToggle={() => toggleSection("History of present illness")}>
             <div className="enc-grid enc-grid-2">
@@ -851,9 +851,11 @@ function Encounter() {
             </label>
 
             <ChipPicker label="Diagnosis (confirmed by the doctor)" options={diagnosisOptions} value={form.diagnoses} onChange={setList("diagnoses")}
-                        category="DIAGNOSIS" otherLabel="Other diagnosis" searchable />
+                        category="DIAGNOSIS" otherLabel="Other diagnosis" searchable
+                        hint={form.classification ? undefined : "Choose a classification to see its usual diagnoses, or add one below."} />
             {form.suspected.length > 0 && (
               <div className="enc-confirm-suspected">
+                <option value="">Not chosen</option>
                 <span className="enc-hint">Still suspected:</span>
                 {form.suspected.map((d) => (
                   <button key={d} type="button" className="enc-link" onClick={() => setForm((f) => ({ ...f, suspected: f.suspected.filter((x) => x !== d),
@@ -870,7 +872,7 @@ function Encounter() {
 
             <div className="enc-grid enc-grid-2">
               <label>
-                Management
+                <span>Management <span className="required" aria-hidden="true">*</span></span>
                 <select name="disposition" value={form.disposition} onChange={handleChange}>
                   <option value="">Select…</option>
                   {[...dispositionOptions.filter((o) => o !== OTHER), ...storedOptions("DISPOSITION"),
@@ -1000,7 +1002,7 @@ function Encounter() {
                           {(v.diagnoses?.length > 0 || (!v.diagnoses && v.diagnosisStatus === "Confirmed")) && (
                             <p><b>Diagnosis:</b> {v.diagnoses?.join("; ") || v.diagnosis}</p>
                           )}
-                          {(v.suspectedDiagnoses?.length > 0 || (!v.suspectedDiagnoses && v.diagnosisStatus !== "Confirmed")) && (
+                          {(v.suspectedDiagnoses?.length > 0 || (!v.suspectedDiagnoses && v.diagnosis && v.diagnosisStatus !== "Confirmed")) && (
                             <p><b>Suspected:</b> {v.suspectedDiagnoses?.join("; ") || v.diagnosis}</p>
                           )}
                           {v.investigation && <p><b>Investigations:</b> {v.investigation}</p>}

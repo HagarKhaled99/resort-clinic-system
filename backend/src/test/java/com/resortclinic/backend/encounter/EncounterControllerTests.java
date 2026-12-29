@@ -126,10 +126,15 @@ class EncounterControllerTests {
     }
 
     @Test
-    void diagnosisAndClassificationAreMandatory() throws Exception {
+    void onlyThePatientAndTheMainComplaintAreMandatory() throws Exception {
         mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"patientId\":%d,\"complaint\":\"Cough\"}".formatted(anna)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.classification").value("Other"))
+                .andExpect(jsonPath("$.diagnosis").value(""));
+        mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"patientId\":%d,\"diagnosis\":\"Cough\"}".formatted(anna)))
                 .andExpect(status().isBadRequest());
     }
 

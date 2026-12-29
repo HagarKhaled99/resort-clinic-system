@@ -589,3 +589,5 @@
 @media (max-width: 600px) {
   .enc-rx-form .enc-rx-grid { grid-template-columns: 1fr; }
 }
+.enc-required-note { margin-right: auto; }
+.enc-sections-bar .enc-link { white-space: nowrap; flex-shrink: 0; }

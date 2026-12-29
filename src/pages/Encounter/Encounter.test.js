@@ -26,10 +26,12 @@ const group = (name) => within(screen.getByRole('group', { name }));
 const choose = (list, ...values) => values.forEach((v) => fireEvent.click(group(list).getByRole('button', { name: v })));
 const DIAGNOSIS = 'Diagnosis (confirmed by the doctor)';
 
-/** Fills the mandatory parts: a complaint and a diagnosis. */
+const pick = (name, value) => fireEvent.change(document.querySelector(`select[name="${name}"]`), { target: { value } });
+
+/** Fills the mandatory parts: a complaint and the management. */
 function fillMinimum() {
   choose('Main Complaints', 'Fever');
-  choose(DIAGNOSIS, 'Gastritis / dyspepsia');
+  pick('disposition', 'Treated and discharged');
 }
 
 function prescribe(container, medicineName, quantity) {
@@ -171,6 +173,8 @@ test('a value typed under "Other" is offered again, once, and patient details ar
   renderAt('/encounter?patient=1');
   fireEvent.click(group('Main Complaints').getByRole('button', { name: 'Show added by me (1)' })); // folded: the list stays short
   expect(group('Main Complaints').getByRole('button', { name: 'Ear ache' })).toHaveAttribute('aria-pressed', 'false');
+  pick('disposition', 'Treated and discharged');
+  pick('classification', 'Gastrointestinal');
   expect(group('Main Complaints').queryByRole('button', { name: /room 14/ })).not.toBeInTheDocument();
 });
 

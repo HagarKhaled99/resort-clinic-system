@@ -140,6 +140,8 @@ test('backend on: an added medicine is sent with the visit – also after "Save 
   render(<MemoryRouter initialEntries={['/encounter?patient=2']}><Encounter /></MemoryRouter>);
   await act(async () => { jest.advanceTimersByTime(700); });
   fireEvent.click(screen.getByRole('button', { name: 'Fever' }));
+  fireEvent.change(document.querySelector('select[name="disposition"]'), { target: { value: 'Treated and discharged' } });
+  fireEvent.change(screen.getByLabelText('Classification'), { target: { value: 'Gastrointestinal' } });
   fireEvent.click(screen.getByRole('button', { name: 'Constipation' }));
   const select = screen.getByLabelText('Medicine');
   const option = [...select.options].find((o) => o.textContent.startsWith('Paracetamol'));
@@ -237,6 +239,8 @@ test('suggestions stay suggestions until the doctor accepts, changes or rejects 
   expect(within(screen.getByRole('list', { name: 'Requested investigations' })).getAllByRole('listitem')).toHaveLength(1);
 
   fireEvent.click(screen.getByRole('button', { name: 'Fever' }));
+  fireEvent.change(document.querySelector('select[name="disposition"]'), { target: { value: 'Treated and discharged' } });
+  fireEvent.change(screen.getByLabelText('Classification'), { target: { value: 'Gastrointestinal' } });
   fireEvent.click(screen.getByRole('button', { name: 'Constipation' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
   await act(async () => { jest.advanceTimersByTime(700); });

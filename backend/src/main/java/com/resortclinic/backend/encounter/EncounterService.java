@@ -222,7 +222,8 @@ public class EncounterService {
     /** The joined texts for reports and statistics. A diagnosis counts as confirmed only when the doctor confirmed one. */
     private static Texts texts(CreateRequest r) {
         List<String> confirmed = confirmed(r);
-        return new Texts(join(complaints(r), ", "), join(confirmed.isEmpty() ? suspected(r) : confirmed, "; "),
+        String diagnosis = join(confirmed.isEmpty() ? suspected(r) : confirmed, "; ");
+        return new Texts(join(complaints(r), ", "), diagnosis == null ? "" : diagnosis, // not required (Dec 29, 2026)
                 confirmed.isEmpty() ? Encounter.DiagnosisStatus.PROVISIONAL : Encounter.DiagnosisStatus.CONFIRMED,
                 join(list(r.treatments(), r.treatment()), "; "), join(list(r.furtherInstructions(), r.instructions()), "; "));
     }
@@ -276,13 +277,13 @@ public class EncounterService {
     }
 
     private Classification classification(CreateRequest r) {
-        return classifications.findByNameIgnoreCase(r.classification().trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown classification: " + r.classification()));
+        String name = r.classification() == null || r.classification().isBlank() ? "Other" : r.classification().trim();
+        return classifications.findByNameIgnoreCase(name)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown classification: " + name));
     }
 
     private static void validate(CreateRequest r) {
         if (complaints(r).isEmpty()) throw bad("Enter at least one main complaint.");
-        if (confirmed(r).isEmpty() && suspected(r).isEmpty()) throw bad("Enter at least one confirmed or suspected diagnosis.");
         Texts t = texts(r);
         if (t.complaint().length() > 2000 || t.diagnosis().length() > 2000) throw bad("The complaints or diagnoses are too long.");
         for (List<String> texts : List.of(list(r.treatments(), r.treatment()), list(r.furtherInstructions(), r.instructions()))) {
