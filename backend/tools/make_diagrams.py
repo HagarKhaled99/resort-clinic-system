@@ -1481,6 +1481,51 @@ def state_prescription():
     return d
 
 
+def dss_components():
+    """The parts of the rule-based decision support, with the classes that are each part."""
+    d = D(1700, 1010)
+    d.text('GuestCare – Components of the clinical decision support system', 850, 32, 21, True, w=1300, h=30)
+    d.text('Knowledge-based (rules from published sources). It supports the doctor and never decides.', 850, 62, 13, w=1300, color='#555555')
+
+    def part(title, lines, code, x, y, w, h, fill, stroke):
+        b = d.box(x, y, w, h, title, fill=fill, stroke=stroke, size=15)
+        b['cx'], b['cy'] = x + w / 2, y + h / 2
+        for i, l in enumerate(lines):
+            d.text(l, x + w / 2, y + 48 + i * 21, 13, w=w - 16)
+        for i, l in enumerate(code):
+            d.text(l, x + w / 2, y + 56 + (len(lines) + i) * 21, 11, w=w - 16, color='#555555')
+        return b
+    d.actor('Doctor', 90, 200)
+    part('1. User interface', ['alerts beside the medicine,', 'suggestions, confirm dialog, rules page'], ['DssPanel, SuggestionPanel,', 'DssConfirmDialog, DssRules'], 230, 110, 340, 170, '#e1d5e7', '#9673a6')
+    part('2. Patient data (facts)', ['age, sex, pregnancy, allergies, diseases,', 'current medicines, vital signs, symptoms'], ['patients, vital_signs, intake_forms;', 'ClinicalWords finds the medical words'], 230, 420, 340, 170, '#fff2cc', '#d6b656')
+    part('3. Inference engine', ['compares the facts with the rules'],
+         ['ClinicalDecisionService, News2: vital signs', 'MedicationSafetyService: allergies, interactions,', 'pregnancy, duplicates', 'SuggestionService: diagnoses and tests to consider', 'SurveillanceService: outbreaks'], 690, 380, 400, 230, '#dae8fc', '#6c8ebf')
+    part('4. Knowledge base', ['86 rules with source, version and status;', 'facts from the medicine labels'], ['DssKnowledgeBase, dss_rules,', 'drug_label_facts, drug_label_texts'], 1220, 410, 400, 180, '#d5e8d4', '#82b366')
+    part('5. Explanation', ['rule number, the values that matched,', 'source, date and limits'], ['part of every alert (DssAlert)'], 690, 110, 400, 150, '#fde9d9', '#e6b8a2')
+    part('6. Alert log', ['what was shown, and the reason', 'when the doctor continues anyway'], ['DssAlertLog, dss_alert_log,', 'dss_suggestion_decisions'], 690, 720, 400, 160, '#f5f5f5', '#666666')
+    part('Outside medicine sources', ['names, active ingredients', 'and product labels'], ['RxNav, openFDA, DailyMed'], 1220, 720, 400, 150, '#ffffff', '#666666')
+    part('Physician review', ['approves or rejects each rule'], ['DssRuleController'], 1220, 120, 400, 120, '#f8cecc', '#b85450')
+
+    def go(p, q, label=None, lx=0, ly=0, pts=None):
+        d.line(_pt(d, *p), _pt(d, *q), end='arrow', color='#333333', pts=pts or [])
+        if label:
+            d.text(label, lx, ly, 12, w=int(len(label) * 7) + 10, color='#333333')
+    go((125, 195), (230, 195), 'visit form', 178, 178)
+    go((400, 280), (400, 420), 'the visit as typed', 465, 350)
+    go((570, 505), (690, 505), 'facts', 630, 490)
+    go((1220, 500), (1090, 500), 'rules', 1155, 485)
+    go((890, 380), (890, 260), 'rules that matched', 965, 320)
+    go((690, 185), (570, 185), 'alert', 630, 170)
+    go((890, 610), (890, 720), 'when the visit is saved', 975, 665)
+    go((1420, 720), (1420, 590), 'label text', 1465, 655)
+    go((1420, 240), (1420, 410), 'approved rules', 1480, 325)
+    go((230, 255), (690, 800), 'reason of the doctor', 370, 785, pts=[(180, 255), (180, 800)])
+    d.note(['Limits', 'The rules wait for the approval of a physician; until then they run only with made-up patients (demo mode).',
+            'The system never confirms a diagnosis, prescribes or orders a test. "Check incomplete" is shown when data is missing.'], 40, 910, 1000, 76)
+    _ltext(d, 'Source: package com.resortclinic.backend.dss, docs/DSS-PROPOSAL.md', 1090, 965, 11, False, '#777777')
+    return d
+
+
 def write(d, name):
     os.makedirs(OUT, exist_ok=True)
     base = os.path.join(OUT, name)
@@ -1495,7 +1540,7 @@ def write(d, name):
 
 
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['eer', 'use', 'class', 'pipeline', 'flow', 'seq', 'activity', 'state']
+    which = sys.argv[1:] or ['eer', 'use', 'class', 'pipeline', 'flow', 'seq', 'activity', 'state', 'dss']
     if 'eer' in which:
         write(eer(), 'guestcare-eer')
     if 'use' in which:
@@ -1518,3 +1563,5 @@ if __name__ == '__main__':
         write(state_appointment(), 'guestcare-state-appointment')
         write(state_emergency(), 'guestcare-state-emergency')
         write(state_prescription(), 'guestcare-state-prescription')
+    if 'dss' in which:
+        write(dss_components(), 'guestcare-dss-components')

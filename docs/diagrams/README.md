@@ -17,6 +17,7 @@ Every diagram has a `.png` to look at and a `.drawio` to edit (open it on app.di
 | Sequence: patient session | `guestcare-sequence-patient-session` | login, PIN, logout | Hagar |
 | Sequence: visit | `guestcare-sequence-visit-prescription` | saving a visit | Menna |
 | Sequence: prescription | `guestcare-sequence-prescription` | issuing and sending | Menna |
+| Decision support components | `guestcare-dss-components` | the parts of the decision support | Menna |
 | Activity | `guestcare-activity-checkin-to-visit` | the whole stay of a guest | Menna |
 | EER | `guestcare-eer` | the data and its relationships | Marvey |
 | Database | `../database-diagram.drawio` | the main tables | Marvey |
@@ -57,6 +58,13 @@ Every diagram has a `.png` to look at and a `.drawio` to edit (open it on app.di
 - **Patient session:** the room login is shared by a family, so each person also has a PIN. It ends with the logout.
 - **Visit:** the visit, the stock and the follow-up are saved in one transaction: all or nothing.
 - **Prescription:** issuing and sending are two separate steps of the doctor.
+
+## Decision support components
+
+- **Why:** the teaching team asked for the components of the decision support system.
+- **What it models:** the visit form, the patient data, the inference engine, the knowledge base with 86 rules, the explanation and the log.
+- **How to explain it:** follow one example. The patient takes warfarin and the doctor adds ibuprofen. The engine compares both with the label facts and finds an interaction (rule MED-09). The doctor sees the alert with its source beside the medicine.
+- **Drug-drug interactions:** each medicine is compared with the other medicines of the prescription and with the patient's current medicines. It is part of the prescription; there is no separate search page.
 
 ## Activity diagram
 
