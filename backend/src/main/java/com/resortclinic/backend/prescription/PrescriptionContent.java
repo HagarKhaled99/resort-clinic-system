@@ -6,6 +6,7 @@ import java.util.List;
 /**
  * Everything that is printed on a prescription – and nothing else. Frozen as JSON when the doctor issues it. Suspected
  * diagnoses, notes, decision-support warnings, scores and override reasons have no field here, so they cannot get out.
+ * requests, treatments, instructions and followUp: only in prescriptions issued before Dec 29, 2026, which stay as they were.
  */
 public record PrescriptionContent(String clinicName, String clinicAddress, String clinicPhone, String doctorName,
                                   String doctorTitle, String registrationNumber, String patientName, LocalDate visitDate,
@@ -21,6 +22,6 @@ public record PrescriptionContent(String clinicName, String clinicAddress, Strin
     }
 
     boolean isEmpty() {
-        return medicines.isEmpty() && requests.isEmpty() && treatments.isEmpty() && instructions.isEmpty();
+        return medicines.isEmpty();
     }
 }

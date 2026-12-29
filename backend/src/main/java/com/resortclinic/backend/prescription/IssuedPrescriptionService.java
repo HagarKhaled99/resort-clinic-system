@@ -6,7 +6,6 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,8 +22,6 @@ import com.resortclinic.backend.encounter.EncounterItem;
 import com.resortclinic.backend.encounter.EncounterService;
 import com.resortclinic.backend.encounter.EncounterService.Checked;
 import com.resortclinic.backend.encounter.Prescription;
-import com.resortclinic.backend.followup.FollowUp;
-import com.resortclinic.backend.followup.FollowUpService;
 import com.resortclinic.backend.medication.MedicationService;
 import com.resortclinic.backend.patient.PatientService;
 
@@ -40,12 +37,6 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class IssuedPrescriptionService {
-
-    private static final Map<EncounterItem.Category, String> TYPES = new LinkedHashMap<>(Map.of(
-            EncounterItem.Category.LAB_BLOOD, "Blood tests", EncounterItem.Category.LAB_URINE, "Urine tests",
-            EncounterItem.Category.LAB_OTHER, "Other laboratory tests", EncounterItem.Category.XRAY, "X-ray",
-            EncounterItem.Category.ULTRASOUND, "Ultrasound", EncounterItem.Category.CT, "CT", EncounterItem.Category.MRI, "MRI",
-            EncounterItem.Category.OTHER, "Other imaging and tests"));
 
     public record Issued(Long id, String number, Long encounterId, Long patientId, int revision, int visitRevision, String status,
                          String doctorName, String revisionReason, LocalDateTime issuedAt, LocalDateTime sentAt,
@@ -70,19 +61,17 @@ public class IssuedPrescriptionService {
     private final EncounterService encounters;
     private final PatientService patients;
     private final MedicationService medications;
-    private final FollowUpService followUps;
     private final DoctorProfileService profiles;
     private final PrescriptionDocument document;
 
     public IssuedPrescriptionService(JdbcTemplate jdbc, ObjectMapper json, EncounterService encounters, PatientService patients,
-                                     MedicationService medications, FollowUpService followUps, DoctorProfileService profiles,
+                                     MedicationService medications, DoctorProfileService profiles,
                                      PrescriptionDocument document) {
         this.jdbc = jdbc;
         this.json = json;
         this.encounters = encounters;
         this.patients = patients;
         this.medications = medications;
-        this.followUps = followUps;
         this.profiles = profiles;
         this.document = document;
     }
@@ -101,7 +90,7 @@ public class IssuedPrescriptionService {
 
     private static List<String> problems(PrescriptionContent c) {
         List<String> problems = new ArrayList<>();
-        if (c.isEmpty()) problems.add("The visit has no medicine, request, treatment or instruction to print.");
+        if (c.isEmpty()) problems.add("The visit has no medicine to print.");
         return problems;
     }
 
@@ -209,17 +198,10 @@ public class IssuedPrescriptionService {
     private PrescriptionContent content(Encounter e, Long doctorId) {
         DoctorProfileService.Profile p = profiles.get(doctorId);
         List<PrescriptionContent.Medicine> medicines = e.getPrescriptions().stream().map(this::medicine).toList();
-        List<PrescriptionContent.Request> requests = e.getItems().stream().filter(i -> i.getKind() == EncounterItem.Kind.INVESTIGATION)
-                .sorted(java.util.Comparator.comparing(EncounterItem::getCategory))
-                .map(i -> new PrescriptionContent.Request(TYPES.get(i.getCategory()), i.getLabel())).toList();
-        String followUp = followUps.forPatient(e.getPatientId()).stream()
-                .filter(f -> e.getId().equals(f.getEncounterId()) && f.getSource() == FollowUp.Source.ENCOUNTER).findFirst()
-                .map(f -> PrescriptionDocument.day(f.getDate()) + (f.getTime() == null ? "" : ", " + f.getTime())
-                        + (f.getReason() == null ? "" : " – " + f.getReason())).orElse(null);
         return new PrescriptionContent(p.clinicName(), p.clinicAddress(), p.clinicPhone(), p.doctorName(), p.professionalTitle(),
                 p.registrationNumber(), patients.get(e.getPatientId()).getFullName(), e.getVisitDateTime().toLocalDate(),
-                e.labels(EncounterItem.Kind.DIAGNOSIS), medicines, requests, e.labels(EncounterItem.Kind.TREATMENT),
-                e.labels(EncounterItem.Kind.INSTRUCTION), followUp);
+                // the prescription ends with the medicines (doctor, Dec 29, 2026); the rest is in the medical report
+                e.labels(EncounterItem.Kind.DIAGNOSIS), medicines, List.of(), List.of(), List.of(), null);
     }
 
     private PrescriptionContent.Medicine medicine(Prescription p) {
