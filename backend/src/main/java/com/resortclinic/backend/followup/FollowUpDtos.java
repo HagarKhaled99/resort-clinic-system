@@ -3,6 +3,7 @@ package com.resortclinic.backend.followup;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -13,7 +14,7 @@ public final class FollowUpDtos {
     }
 
     /** POST /api/follow-ups (staff). */
-    public record CreateRequest(@NotNull Long patientId, @NotNull LocalDate date, @NotNull LocalTime time,
+    public record CreateRequest(@NotNull Long patientId, @NotNull @FutureOrPresent(message = "The date is in the past.") LocalDate date, @NotNull LocalTime time,
                                 @NotBlank @Size(max = 300) String reason) {
     }
 
