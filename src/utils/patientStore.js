@@ -77,6 +77,7 @@ export const patientFromApi = (d) => ({
   currentMedicines: d.currentMedicines || '', language: d.language || '', arrivalDate: d.arrivalDate || '',
   departureDate: d.departureDate || '', passport: d.passportNumber || '',
   noPassportReason: d.noPassportReason || '', email: d.email || '', guardianPatientId: d.guardianPatientId ?? null,
+  travelCompany: d.travelCompany || '', guidePhone: d.tourGuidePhone || '',
 });
 
 const empty = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : v);
@@ -92,6 +93,7 @@ export const patientToApi = (p) => ({
   noPassportReason: p.passport ? null : empty(p.noPassportReason),
   email: p.email === undefined ? null : String(p.email || '').trim(), // '' removes it, null keeps it
   guardianPatientId: p.guardianPatientId ? Number(p.guardianPatientId) : null,
+  travelCompany: empty(p.travelCompany), tourGuidePhone: empty(p.guidePhone),
 });
 
 function upsert(patient) {

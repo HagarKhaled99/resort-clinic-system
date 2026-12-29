@@ -92,6 +92,13 @@ describe('with the backend', () => {
     expect(getPatient(42).name).toBe('Omar Test');
   });
 
+  test('travel company and tour guide phone are saved in the database', async () => {
+    api = fakeBackend({ 'GET /api/patients': [anna], 'PUT /api/patients/41': (body) => ({ ...anna, ...body, id: 41 }) });
+    await syncPatients('nurse');
+    await persistPatient({ id: 41, travelCompany: 'Sun Tours', guidePhone: '+20 1001234567' });
+    expect(getPatient(41)).toEqual(expect.objectContaining({ travelCompany: 'Sun Tours', guidePhone: '+20 1001234567' }));
+  });
+
   test('an edit is sent with PUT; an error from the backend is passed on', async () => {
     api = fakeBackend({
       'GET /api/patients': [anna],

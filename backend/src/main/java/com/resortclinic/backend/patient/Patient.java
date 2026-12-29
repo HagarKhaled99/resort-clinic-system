@@ -121,6 +121,10 @@ public class Patient {
     @Column(name = "departure_date")
     private LocalDate departureDate;
 
+    /** Travel company and tour guide telephone (V51). */
+    private String travelCompany;
+    private String tourGuidePhone;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -151,6 +155,8 @@ public class Patient {
         this.language = r.language();
         this.arrivalDate = r.arrivalDate();
         this.departureDate = r.departureDate();
+        this.travelCompany = r.travelCompany();
+        this.tourGuidePhone = r.tourGuidePhone();
         this.passportNumber = normalPassport(r.passportNumber());
         this.noPassportReason = passportNumber != null || r.noPassportReason() == null || r.noPassportReason().isBlank()
                 ? null : r.noPassportReason().trim();
@@ -238,5 +244,7 @@ public class Patient {
     public String getNoPassportReason() { return noPassportReason; }
     public LocalDate getArrivalDate() { return arrivalDate; }
     public LocalDate getDepartureDate() { return departureDate; }
+    public String getTravelCompany() { return travelCompany; }
+    public String getTourGuidePhone() { return tourGuidePhone; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
