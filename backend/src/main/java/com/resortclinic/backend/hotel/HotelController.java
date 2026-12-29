@@ -3,6 +3,7 @@ package com.resortclinic.backend.hotel;
 import java.time.YearMonth;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -68,9 +69,9 @@ public class HotelController {
 
     /** The hotel's own month: guests, arrivals, departures, nights per room. No clinic figures. */
     @GetMapping("/statistics")
-    public HotelStatistics.Report statistics(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
+    public HotelStatistics.Report statistics(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         String code = scope(jwt);
-        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month), code == null ? null : Hotels.NAMES.get(code));
+        return statistics.report(month == null ? YearMonth.now() : month, code == null ? null : Hotels.NAMES.get(code));
     }
 
     @PostMapping("/check-in")
