@@ -22,6 +22,7 @@ import com.resortclinic.backend.user.User;
 import com.resortclinic.backend.user.UserRepository;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -63,6 +64,11 @@ public class NurseVitalSignsController {
             Boolean onOxygen,
             @Pattern(regexp = "(?i)[ACVPU]", message = "Consciousness must be A, C, V, P or U") String consciousness,
             @DecimalMin("1.0") @DecimalMax("300.0") BigDecimal weight) {
+
+        @AssertTrue(message = EncounterDtos.PRESSURE_ORDER)
+        public boolean isPressureInOrder() {
+            return EncounterDtos.pressureInOrder(systolic, diastolic);
+        }
 
         boolean isEmpty() {
             return systolic == null && diastolic == null && pulse == null && temperature == null && respiratoryRate == null

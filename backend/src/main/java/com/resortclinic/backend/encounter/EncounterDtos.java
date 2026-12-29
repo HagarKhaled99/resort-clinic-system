@@ -6,7 +6,13 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -16,17 +22,23 @@ import jakarta.validation.constraints.Size;
 
 public final class EncounterDtos {
 
+    static final String PRESSURE_ORDER = "Please check the blood pressure: the upper value must be higher than the lower one.";
+
     private EncounterDtos() {
     }
 
+    static boolean pressureInOrder(Integer systolic, Integer diastolic) {
+        return systolic == null || diastolic == null || systolic > diastolic;
+    }
+
     public record VitalSignsDto(
-            BigDecimal temperature,
+            @DecimalMin("30") @DecimalMax("44") BigDecimal temperature,
             @Min(50) @Max(260) Integer systolic,
             @Min(30) @Max(160) Integer diastolic,
             @Min(20) @Max(250) Integer pulse,
             @Min(5) @Max(60) Integer respiratoryRate,
             @Min(50) @Max(100) Integer spo2,
-            BigDecimal weight,
+            @DecimalMin("1") @DecimalMax("300") BigDecimal weight,
             @Pattern(regexp = "(?i)[ACVPU]", message = "Consciousness must be A, C, V, P or U") String consciousness,
             Boolean onOxygen,
             @Min(1) @Max(2) Integer spo2Scale,
@@ -37,6 +49,13 @@ public final class EncounterDtos {
                              Integer respiratoryRate, Integer spo2, BigDecimal weight) {
             this(temperature, systolic, diastolic, pulse, respiratoryRate, spo2, weight, null, null, null, List.of());
         }
+
+        /** The two numbers of one measurement written the wrong way round (80 / 120). */
+        @JsonIgnore
+        @AssertTrue(message = PRESSURE_ORDER)
+        public boolean isPressureInOrder() {
+            return pressureInOrder(systolic, diastolic);
+        }
     }
 
     /**
@@ -46,7 +65,7 @@ public final class EncounterDtos {
      */
     public record PrescriptionRequest(Long id, Long medicationId, @Size(max = 100) String name,
                                       @Size(max = 300) String activeIngredient, @Size(max = 60) String strength,
-                                      @Min(1) Integer quantity, @Size(max = 100) String dose, @Size(max = 100) String frequency,
+                                      @Min(1) @Max(10_000) Integer quantity, @Size(max = 100) String dose, @Size(max = 100) String frequency,
                                       @Min(1) @Max(365) Integer durationDays, @Size(max = 40) String route,
                                       @Size(max = 500) String instructions, Boolean dispensed, @Size(max = 20) String rxcui) {
     }
@@ -64,7 +83,7 @@ public final class EncounterDtos {
     }
 
     /** "Follow-up: Yes" in the encounter form. Saved once, in the shared follow-up list. */
-    public record FollowUpRequest(@NotNull LocalDate date, @NotNull LocalTime time,
+    public record FollowUpRequest(@NotNull @FutureOrPresent(message = "Follow-up: the date is in the past.") LocalDate date, @NotNull LocalTime time,
                                   @NotBlank @Size(max = 300) String reason) {
     }
 

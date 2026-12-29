@@ -78,7 +78,7 @@ class EncounterControllerTests {
         long encountersBefore = jdbc.queryForObject("SELECT COUNT(*) FROM encounters", Long.class);
         mockMvc.perform(post("/api/encounters").header("Authorization", tokens.doctor())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(encounterJson(", \"prescriptions\":[{\"medicationId\":" + paracetamol + ",\"quantity\":99999}]")))
+                        .content(encounterJson(", \"prescriptions\":[{\"medicationId\":" + paracetamol + ",\"quantity\":9999}]")))
                 .andExpect(status().isConflict());
         // the transaction was rolled back: no encounter row was kept
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM encounters", Long.class)).isEqualTo(encountersBefore);
