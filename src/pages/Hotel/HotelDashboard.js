@@ -80,7 +80,7 @@ export default function HotelDashboard({ t }) {
         <p className="page-subtitle">{t.clinic.intro}</p>
         {clinic === undefined && <p className="empty-note">{t.clinic.loading}</p>}
         {clinic === null && <p className="form-error" role="alert">{t.clinic.failed}</p>}
-        {clinic && <MonthlyReport stats={clinic} t={t.clinic.report} />}
+        {clinic && <MonthlyReport stats={clinic} t={t.clinic.report} followUps={false} />}
         <RoomStats month={month} t={t.clinic.rooms} />
         <OutbreakSignals />
       </section>

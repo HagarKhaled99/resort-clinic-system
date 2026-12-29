@@ -143,7 +143,7 @@ const register = (name, details) => {
   const form = screen.getByRole('region', { name: `Register ${name} at the clinic` });
   const set = (label, value) => fireEvent.change(within(form).getByLabelText(label), { target: { value } });
   set(/Date of birth/, details.dateOfBirth);
-  set(/Sex/, details.sex);
+  set(/Gender/, details.sex);
   set(/Nationality/, 'German');
   set(/^Passport/, details.passport);
   fireEvent.click(within(form).getByRole('button', { name: 'Register' }));

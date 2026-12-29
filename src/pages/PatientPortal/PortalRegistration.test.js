@@ -9,7 +9,7 @@ const guest = { ref: 'g-7', name: 'Nora Lind' };
 const set = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const fill = () => {
   set(/Date of birth/, '1977-12-01');
-  set(/Sex/, 'Female');
+  set(/Gender/, 'Female');
   set(/Nationality/, 'German');
   set(/^Passport/, 'C7654321');
 };
@@ -41,6 +41,37 @@ test('the e-mail cannot be sent: the person chooses the PIN here and is not stuc
   set('Repeat the PIN', '4826');
   save();
   await waitFor(() => expect(roomGuests.registerForCare).toHaveBeenLastCalledWith(guest, expect.objectContaining({ pin: '4826' })));
+});
+
+test('a hotel guest fills in the personal part of the paper form; travel company and guide are optional', async () => {
+  roomGuests.registerForCare.mockResolvedValue({ patientId: 3, identity: null, codeSent: true });
+  render(<PortalRegistration guest={{ ...guest, room: 'SR-7015', hotel: 'Sunrise Resort' }} onRegistered={jest.fn()} />);
+  expect(screen.getByLabelText('Room number')).toHaveValue('SR-7015');
+  fill();
+  set(/^E-mail/, 'nora@example.com');
+  save();
+  expect(screen.getByRole('alert')).toHaveTextContent('Please fill in the marked fields.');
+  ['Phone, with country code *', 'Home address *', 'Date of arrival *', 'Date of departure *'].forEach((label) =>
+    expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true'));
+  expect(roomGuests.registerForCare).not.toHaveBeenCalled();
+  set(/^Phone/, '+49 15122334455');
+  set(/Home address/, 'Lindenweg 4, Berlin');
+  set(/Date of arrival/, '2026-12-25');
+  set(/Date of departure/, '2026-12-20');
+  save();
+  expect(screen.getByRole('alert')).toHaveTextContent('cannot be before the arrival day');
+  set(/Date of departure/, '2027-01-05');
+  set(/Travel company/, 'Sun Tours');
+  save();
+  await waitFor(() => expect(roomGuests.registerForCare).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    phone: '+49 15122334455', address: 'Lindenweg 4, Berlin', arrivalDate: '2026-12-25', departureDate: '2027-01-05', travelCompany: 'Sun Tours', guidePhone: '',
+  })));
+});
+
+test('a resort employee is not asked for a trip', () => {
+  render(<PortalRegistration guest={{ ...guest, room: '305', hotel: null }} onRegistered={jest.fn()} />);
+  expect(screen.getByLabelText(/Home address/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Date of arrival|Travel company|Tour guide/)).not.toBeInTheDocument();
 });
 
 test('every portal language has every text', () => {

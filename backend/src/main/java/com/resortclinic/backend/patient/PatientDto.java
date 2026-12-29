@@ -8,7 +8,8 @@ public record PatientDto(
         String phone, String address, String patientType, String placeOfStay, String room,
         String allergies, String chronicDiseases, String currentMedicines,
         String language, LocalDate arrivalDate, LocalDate departureDate, String passportNumber,
-        String noPassportReason, String allergyStatus, String email, Long guardianPatientId) {
+        String noPassportReason, String allergyStatus, String email, Long guardianPatientId,
+        String travelCompany, String tourGuidePhone) {
 
     public static PatientDto from(Patient p) {
         return new PatientDto(p.getId(), p.getFullName(), p.getDateOfBirth(), p.ageOn(LocalDate.now()),
@@ -16,6 +17,7 @@ public record PatientDto(
                 p.getPatientType().name(), p.getPlaceOfStay(), p.getRoom(),
                 p.getAllergies(), p.getChronicDiseases(), p.getCurrentMedicines(),
                 p.getLanguage(), p.getArrivalDate(), p.getDepartureDate(), p.getPassportNumber(),
-                p.getNoPassportReason(), p.getAllergyStatus().name(), p.getEmail(), p.getGuardianPatientId());
+                p.getNoPassportReason(), p.getAllergyStatus().name(), p.getEmail(), p.getGuardianPatientId(),
+                p.getTravelCompany(), p.getTourGuidePhone());
     }
 }

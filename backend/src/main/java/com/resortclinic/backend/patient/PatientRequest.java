@@ -35,15 +35,18 @@ public record PatientRequest(
         @Pattern(regexp = "(?i)UNKNOWN|NO_KNOWN_ALLERGIES|DOCUMENTED",
                 message = "Allergy status must be UNKNOWN, NO_KNOWN_ALLERGIES or DOCUMENTED") String allergyStatus,
         @jakarta.validation.constraints.Email(message = "Please check the e-mail address") @Size(max = 120) String email,
-        Long guardianPatientId) {
+        Long guardianPatientId,
+        @Size(max = 100) String travelCompany,
+        @Pattern(regexp = "^\\+\\d{1,4} \\d{6,12}$", message = "The tour guide's phone must look like +20 1001234567")
+        String tourGuidePhone) {
 
-    /** Without e-mail and guardian (V38). */
+    /** Without e-mail, guardian and travel details. */
     public PatientRequest(String fullName, LocalDate dateOfBirth, String sex, String nationality, String phone, String address,
                           String patientType, String placeOfStay, String room, String allergies, String chronicDiseases,
                           String currentMedicines, String language, LocalDate arrivalDate, LocalDate departureDate,
                           String passportNumber, String noPassportReason, String allergyStatus) {
         this(fullName, dateOfBirth, sex, nationality, phone, address, patientType, placeOfStay, room, allergies, chronicDiseases,
-                currentMedicines, language, arrivalDate, departureDate, passportNumber, noPassportReason, allergyStatus, null, null);
+                currentMedicines, language, arrivalDate, departureDate, passportNumber, noPassportReason, allergyStatus, null, null, null, null);
     }
 
     /** Without an allergy status (derived from the allergies text). */

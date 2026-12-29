@@ -47,6 +47,7 @@ GRANT SELECT, INSERT, UPDATE ON users, login_codes, password_reset_requests TO h
 | V952 | list entries for visits saved before V40; the text is taken over unchanged |
 | V49 | the doctor's name |
 | V50 | `patients.pin_help_requested_at` (forgot the PIN, no e-mail: waits for the nurse) |
+| V51 | `patients.travel_company`, `patients.tour_guide_phone` (from the paper intake form; the guest fills them in) |
 | demo V951 | demo PIN code for the made-up patients |
 
 V950 and V952 have high numbers because they must run after the demo data (V900–V911), which still writes the old table.

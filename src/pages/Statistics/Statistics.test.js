@@ -57,6 +57,7 @@ describe('page', () => {
     expect(screen.getByRole('img', { name: /bar chart/i })).toBeInTheDocument();
     expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole('button', { name: /print report/i })).toBeInTheDocument();
+    expect(screen.getByText('Follow-ups completed')).toBeInTheDocument(); // the doctor keeps this card; the hotel has none
   });
 
   test('changing the month recalculates', () => {

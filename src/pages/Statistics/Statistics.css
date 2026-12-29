@@ -102,3 +102,6 @@
 .dss-rules-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .dss-rules-table th, .dss-rules-table td { text-align: left; padding: 0.45rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
 .dss-rules-table small { color: #64748b; }
+
+/* the hotel's version of the clinic figures has three cards */
+@media print, (min-width: 1051px) { .metrics-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
