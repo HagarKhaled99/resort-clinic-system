@@ -22,7 +22,7 @@ class ArchitectureBoundaryTests {
 
     private static final Path SOURCES = Path.of("src/main/java/com/resortclinic/backend");
     private static final List<String> HOTEL = List.of("hotel", "stay");
-    private static final List<String> SHARED = List.of("exchange", "auth", "config", "health", "mail", "user");
+    private static final List<String> SHARED = List.of("exchange", "auth", "config", "health", "mail", "user", "validation");
 
     /** Hotel classes and tables a clinic package must never name. */
     private static final Pattern HOTEL_THINGS = Pattern.compile("backend\\.(hotel|stay)\\.|hotel\\.(guest_stays|employees)|\\bguest_stays\\b");
