@@ -151,6 +151,7 @@ Database: every table and how they connect – [`docs/DATABASE.md`](docs/DATABAS
 | [`docs/SRS.md`](docs/SRS.md) | Requirements (functional per module, non-functional) |
 | [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) | Requirement → feature (pull request) → test case |
 | [`docs/QA-REPORT.md`](docs/QA-REPORT.md) | Test cases TC-01 – TC-52 and their results |
+| [`docs/INPUT-CHECKS.md`](docs/INPUT-CHECKS.md) | Wrong input: what is refused, the limits and the tests |
 | [`docs/diagrams/`](docs/diagrams/) | draw.io diagrams with PNG previews: use case, class, EER, pipeline, data flow and architecture, sequence (booking, emergency, visit, prescription document, patient session), activity (check-in → visit) |
 | [`docs/CLINICAL-FEEDBACK-2026-12-26.md`](docs/CLINICAL-FEEDBACK-2026-12-26.md) | Latest round of the doctor's feedback: rules, permissions, data flow, external services, open points |
 | [`docs/scrum/`](docs/scrum/) | Sprint records (`SPRINTS.md`) and Scrum meeting minutes |
