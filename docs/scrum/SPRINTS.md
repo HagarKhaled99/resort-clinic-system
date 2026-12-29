@@ -149,6 +149,15 @@ there are no issue numbers. The pull requests were opened from Hagar's account; 
 | #125 | 29 Dec | More details at registration, hotel statistics without follow-ups | Marvey |
 | #126 | 29 Dec | Medical report, refusal form, cancel a visit | Marvey, Menna |
 | #127 | 29 Dec | Refuse wrong input with clear messages | Menna |
+| #128 | 29 Dec | State diagrams, all diagrams and documents updated for the final discussion | Menna |
+
+**The teaching team's three points (29 December).**
+
+| Point | What we did |
+|---|---|
+| Components of the decision support system | new diagram [guestcare-dss-components](../diagrams/guestcare-dss-components.png) with the six parts and their classes |
+| No dummy data | about three months of realistic clinic history (invented patients; real patient records may not be used) |
+| Alert for drug-drug interactions | already part of the prescription since #119: a medicine is compared with the allergies, the current medicines and the other medicines of the prescription as soon as it is chosen. Checked again on the visit page; the reason text of one kind of alert was cut off and is corrected |
 
 **Difficulties and how we solved them.**
 - Free SMS and WhatsApp were not reliable and opened other apps → replaced by codes sent by e-mail (Brevo).
@@ -157,6 +166,9 @@ there are no issue numbers. The pull requests were opened from Hagar's account; 
 - The approval of #126 disappeared because `main` had changed in the meantime → we update the branch first, ask for the
   approval, and merge right after it.
 - No clinical rule is approved by a physician yet → the rules run only in trial mode with made-up patients.
+
+- The test with PostgreSQL showed that a new hotel check-in could fail with "duplicate key": the id counter had not moved
+  when the hotel tables were separated → the counter is now corrected at every start of the server.
 
 **What changed compared with Sprint 3.** Fewer new features, more corrections: the system was online, the doctor sent comments, and each
 comment became a requirement (see [SRS §5](../SRS.md)) with its own tests.
