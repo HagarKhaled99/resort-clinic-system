@@ -53,6 +53,7 @@ public class ClinicSettingsService {
 
     static void check(ClinicSettings s) {
         if (s.doctorName() == null || s.doctorName().isBlank()) throw bad("Enter the doctor's name.");
+        if (s.doctorName().trim().length() > 100) throw bad("The doctor's name is too long (at most 100 characters).");
         if (s.doctorPhone() == null || !s.doctorPhone().trim().matches("\\+\\d{1,4} ?\\d{6,12}")) {
             throw bad("The doctor's phone must look like +20 1001234567.");
         }
