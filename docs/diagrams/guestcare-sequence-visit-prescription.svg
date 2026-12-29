@@ -54,6 +54,7 @@
 <text x="885.0" y="30.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – Sequence diagram: a visit with a prescription is saved</text>
 <text x="885.0" y="58.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">The visit, the stock taken out and the planned follow-up are saved in one database transaction: all or nothing.</text>
 <circle cx="120" cy="96" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M120,105 L120,127 M104,113 L136,113 M120,127 L107,149 M120,127 L133,149" stroke="#000" stroke-width="1.4" fill="none"/>
+<rect x="96.0" y="154" width="48" height="16" fill="#fff"/>
 <text x="120.0" y="162.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Doctor</text>
 <text x="120.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
 <text x="355.0" y="205.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>

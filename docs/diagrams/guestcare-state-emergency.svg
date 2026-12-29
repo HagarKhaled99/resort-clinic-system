@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="800" viewBox="0 0 1500 800" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="800" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<path d="M83.0,220.0 L220.0,220.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="113.4" y="211.0" width="76.2" height="18" fill="#fff"/>
+<text x="151.5" y="220.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">report sent</text>
+<path d="M440.0,220.0 L570.0,220.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="460.7" y="211.0" width="88.6" height="18" fill="#fff"/>
+<text x="505.0" y="220.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">doctor saw it</text>
+<path d="M770.0,220.0 L890.0,220.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="785.7" y="211.0" width="88.6" height="18" fill="#fff"/>
+<text x="830.0" y="220.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">doctor leaves</text>
+<path d="M1090.0,220.0 L1230.0,220.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="1121.9" y="211.0" width="76.2" height="18" fill="#fff"/>
+<text x="1160.0" y="220.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">case closed</text>
+<path d="M330.0,252.0 L330.0,404.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="251.6" y="319.0" width="156.8" height="18" fill="#fff"/>
+<text x="330.0" y="328.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">doctor declines + advice</text>
+<path d="M1320.0,252.0 L1320.0,425.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M460.0,440.0 L1305.0,440.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="750.0" y="32.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – State diagram: an emergency report</text>
+<text x="750.0" y="60.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Class EmergencyAlert, column emergency_alerts.status. Only the doctor changes the status.</text>
+<circle cx="70" cy="220" r="13.0" fill="#000000" stroke="#000" stroke-width="1.3"/>
+<text x="70.0" y="220.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<rect x="220.0" y="188.0" width="220" height="64" rx="16" ry="16" fill="#f8cecc" stroke="#b85450" stroke-width="1.3"/>
+<text x="330.0" y="212.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">SENT</text>
+<text x="330.0" y="229.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">alarm rings for the doctor</text>
+<rect x="570.0" y="188.0" width="200" height="64" rx="16" ry="16" fill="#fff2cc" stroke="#d6b656" stroke-width="1.3"/>
+<text x="670.0" y="212.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">ACKNOWLEDGED</text>
+<text x="670.0" y="229.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the alarm stops</text>
+<rect x="890.0" y="188.0" width="200" height="64" rx="16" ry="16" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="990.0" y="212.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">ON_THE_WAY</text>
+<text x="990.0" y="229.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the patient sees it</text>
+<rect x="1230.0" y="188.0" width="180" height="64" rx="16" ry="16" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="1320.0" y="220.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">COMPLETED</text>
+<rect x="200.0" y="404.0" width="260" height="72" rx="16" ry="16" fill="#f5f5f5" stroke="#666666" stroke-width="1.3"/>
+<text x="330.0" y="425.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">DECLINED</text>
+<text x="330.0" y="442.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">not an emergency;</text>
+<text x="330.0" y="457.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the patient reads the doctor&#x27;s advice</text>
+<circle cx="1320" cy="440" r="15.0" fill="#ffffff" stroke="#000" stroke-width="1.3"/>
+<text x="1320.0" y="440.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<circle cx="1320" cy="440" r="9.0" fill="#000000" stroke="#000" stroke-width="1.3"/>
+<text x="1320.0" y="440.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<path d="M40,560 L886,560 L900,574 L900,668 L40,668 z" fill="#fffde7" stroke="#999"/>
+<text x="50.0" y="575.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Rules</text>
+<text x="50.0" y="590.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">The report can come from a guest without login, a patient or the nurse. It goes straight to the doctor.</text>
+<text x="50.0" y="605.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">The steps go forward only, one at a time. Each step stores the time.</text>
+<text x="50.0" y="620.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Declining needs a written advice; without it the answer is 400 Bad Request.</text>
+<text x="50.0" y="635.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">A report that was already answered cannot be declined (409 Conflict). Reports are never deleted.</text>
+<text x="50.0" y="650.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">PENDING_REVIEW exists only for very old rows (the nurse once checked reports first); Flyway V19 moved them to SENT.</text>
+<text x="40.0" y="720.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#777777" xml:space="preserve">Source: EmergencyAlert.java, EmergencyController.java (Flyway V6, V19)</text>
+</svg>

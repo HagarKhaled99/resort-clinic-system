@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1010" viewBox="0 0 1640 1010" font-family="Helvetica, Arial, sans-serif">
+<rect width="1640" height="1010" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<path d="M627.9,174.7 L420.4,255.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="479.8" y="205.8" width="88.6" height="18" fill="#fff"/>
+<text x="524.1" y="214.8" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">patient books</text>
+<path d="M652.1,174.7 L859.6,255.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="705.4" y="205.8" width="101.0" height="18" fill="#fff"/>
+<text x="755.9" y="214.8" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">clinic plans it</text>
+<path d="M455.0,290.0 L815.0,290.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="590.7" y="281.0" width="88.6" height="18" fill="#fff"/>
+<text x="635.0" y="290.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">staff confirm</text>
+<path d="M1085.0,290.0 L1330.0,290.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="1169.4" y="281.0" width="76.2" height="18" fill="#fff"/>
+<text x="1207.5" y="290.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">visit saved</text>
+<path d="M330.0,255.0 L330.0,105.0 L1440.0,105.0 L1440.0,260.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="775.0" y="96.0" width="225.0" height="18" fill="#fff"/>
+<text x="887.5" y="105.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">visit saved before it was confirmed</text>
+<path d="M313.0,325.0 L184.5,590.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="204.5" y="448.5" width="88.6" height="18" fill="#fff"/>
+<text x="248.8" y="457.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">staff decline</text>
+<path d="M362.9,325.0 L607.1,585.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="403.5" y="446.0" width="163.0" height="18" fill="#fff"/>
+<text x="485.0" y="455.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">patient or clinic cancels</text>
+<path d="M917.1,325.0 L672.9,585.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="713.5" y="446.0" width="163.0" height="18" fill="#fff"/>
+<text x="795.0" y="455.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">patient or clinic cancels</text>
+<path d="M989.4,325.0 L1130.0,450.0 L1113.5,590.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="1049.5" y="425.3" width="125.8" height="18" fill="#fff"/>
+<text x="1112.4" y="434.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">staff: did not come</text>
+<path d="M1072.5,590.0 L960.0,500.0 L951.7,325.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="902.6" y="475.5" width="113.4" height="18" fill="#fff"/>
+<text x="959.3" y="484.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">undo, or new time</text>
+<path d="M248.3,650.0 L626.0,794.6" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M640.0,655.0 L640.0,785.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1031.7,650.0 L654.0,794.6" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M1440.0,320.0 L1440.0,800.0 L655.0,800.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="820.0" y="32.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – State diagram: an appointment (follow-up)</text>
+<text x="820.0" y="60.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Class FollowUp, column follow_ups.status. Every other change is refused with 409 Conflict.</text>
+<circle cx="640" cy="170" r="13.0" fill="#000000" stroke="#000" stroke-width="1.3"/>
+<text x="640.0" y="170.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<rect x="205.0" y="255.0" width="250" height="70" rx="16" ry="16" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="330.0" y="275.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">REQUESTED</text>
+<text x="330.0" y="292.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the slot is kept;</text>
+<text x="330.0" y="307.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">staff may move it to another time</text>
+<rect x="815.0" y="255.0" width="270" height="70" rx="16" ry="16" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="950.0" y="275.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">UPCOMING</text>
+<text x="950.0" y="292.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">shown as Upcoming, Today or Overdue;</text>
+<text x="950.0" y="307.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">staff may move it to another time</text>
+<rect x="1330.0" y="260.0" width="220" height="60" rx="16" ry="16" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="1440.0" y="282.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">COMPLETED</text>
+<text x="1440.0" y="299.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">linked to the saved visit</text>
+<rect x="65.0" y="590.0" width="210" height="60" rx="16" ry="16" fill="#f8cecc" stroke="#b85450" stroke-width="1.3"/>
+<text x="170.0" y="612.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">DECLINED</text>
+<text x="170.0" y="629.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the slot is free again</text>
+<rect x="525.0" y="585.0" width="230" height="70" rx="16" ry="16" fill="#f8cecc" stroke="#b85450" stroke-width="1.3"/>
+<text x="640.0" y="605.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">CANCELLED</text>
+<text x="640.0" y="622.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the slot is free again;</text>
+<text x="640.0" y="637.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">stored: by patient or clinic</text>
+<rect x="990.0" y="590.0" width="240" height="60" rx="16" ry="16" fill="#fff2cc" stroke="#d6b656" stroke-width="1.3"/>
+<text x="1110.0" y="612.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">MISSED</text>
+<text x="1110.0" y="629.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the patient may book again once</text>
+<circle cx="640" cy="800" r="15.0" fill="#ffffff" stroke="#000" stroke-width="1.3"/>
+<text x="640.0" y="800.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<circle cx="640" cy="800" r="9.0" fill="#000000" stroke="#000" stroke-width="1.3"/>
+<text x="640.0" y="800.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<path d="M40,870 L826,870 L840,884 L840,978 L40,978 z" fill="#fffde7" stroke="#999"/>
+<text x="50.0" y="885.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Rules</text>
+<text x="50.0" y="900.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">REQUESTED = asked for by the patient in the portal. UPCOMING = confirmed, or planned by the doctor or nurse.</text>
+<text x="50.0" y="915.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Today and Overdue are calculated from the date; they are not stored.</text>
+<text x="50.0" y="930.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">The patient can cancel only before the visit starts.</text>
+<text x="50.0" y="945.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">&quot;Book again&quot; makes a new REQUESTED booking; the old one stays MISSED and points to it (rebooked_as).</text>
+<text x="50.0" y="960.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">A missed appointment that was booked again cannot be undone or moved.</text>
+<text x="880.0" y="968.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#777777" xml:space="preserve">Source: FollowUp.java, FollowUpService.java (Flyway V7, V15, V52); tests: FollowUpControllerTests</text>
+</svg>

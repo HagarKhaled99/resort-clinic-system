@@ -46,6 +46,9 @@ Errors come back as JSON with a readable `message`, e.g. `{"status":409,"message
 | GET | `/api/patients?q=` | doctor, nurse | search by name, room, nationality | Menna |
 | GET | `/api/patients/{id}` | doctor, nurse | one patient (with calculated `age`) | Menna |
 | POST / PUT | `/api/patients`, `/api/patients/{id}` | doctor, nurse | register / edit (no age field; DOB not in the future; phone `+code number`; `language` en/ar/de/it/ru/pl, `arrivalDate`, `departureDate` – departure not before arrival) | Menna |
+| POST | `/api/patients/{id}/hide` | doctor, nurse | `{reason}` – a record added by mistake leaves the lists, nothing is deleted. 409 when it is in use (e.g. it has a visit) | Menna |
+| POST / GET | `/api/patients/{id}/restore` · `/api/patients/hidden` | doctor, nurse | bring a hidden record back · list of hidden records | Menna |
+| GET | `/api/patients/{id}/medical-report/html` · `/pdf` | doctor | report with every visit from arrival to departure, made from the saved visits each time | Menna |
 | GET | `/api/patients/me` | patient | own record (the person in `X-Patient-Id`, with the identity token) | Menna |
 | GET | `/api/patients/mine` | patient | the records of everybody in my room who uses the clinic (an employee: one) | Hagar |
 | GET | `/api/classifications` | doctor, nurse | dropdown values | Menna |
@@ -93,6 +96,8 @@ Every emergency in the answers has `reportedBy` (the reporter's name, "Guest" wi
 | POST | `/api/follow-ups` | doctor, nurse | new follow-up (409 if the slot is taken) | Ahmed |
 | PATCH | `/api/follow-ups/{id}/confirm` · `/decline` · `/missed` · `/reschedule` | doctor, nurse | status changes; `reschedule` also moves a MISSED one back to UPCOMING | Ahmed |
 | PATCH | `/api/follow-ups/{id}/undo-missed` | doctor, nurse | MISSED → UPCOMING (409 if not missed or already booked again) | Ahmed |
+| PATCH | `/api/follow-ups/{id}/cancel` | doctor, nurse | REQUESTED or UPCOMING → CANCELLED, the slot is free again (409 otherwise) | Ahmed |
+| POST | `/api/appointments/{id}/cancel` | patient | cancel an own appointment before it starts (404 not own, 409 too late) | Ahmed |
 | GET | `/api/patients/{id}/follow-ups` | doctor, nurse | one patient's follow-ups | Ahmed |
 | GET | `/api/appointments/free-slots?date=` | any logged-in | free clinic slots inside the working hours, every 30 min – without the slots of **every** patient's active booking and of walk-in visits (a visit not started from a booking blocks the slot it started in), and without past times today. The patient portal always asks this (a patient's browser only knows her/his own bookings); `POST /api/appointments` refuses such a slot with 409 | Ahmed |
 | GET | `/api/clinic/settings` | **public** | working hours (1 or 2 periods), the doctor's name + phone (emergency "Call the doctor"), `slots` (V15) | Hagar |

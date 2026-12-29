@@ -20,7 +20,7 @@ Owner: Ahmed. Everything below is done once; after that every merge into `main` 
    | `JWT_SECRET` | a random text of **at least 32 characters** (not the one from `.env`) |
    | `CORS_ORIGINS` | the Vercel address from step 2, e.g. `https://resort-clinic.vercel.app` |
 
-3. First deploy: **Manual Deploy → Deploy latest commit**. Flyway creates all tables (V1 … V10).
+3. First deploy: **Manual Deploy → Deploy latest commit**. Flyway creates all tables.
 4. Check: `https://<render-name>.onrender.com/api/health` → `{"status":"UP","database":"UP"}`.
 5. **Settings → Deploy Hook** → copy the URL → GitHub repo → Settings → Secrets and variables → Actions →
    New secret `RENDER_DEPLOY_HOOK_URL`.
@@ -42,10 +42,10 @@ Owner: Ahmed. Everything below is done once; after that every merge into `main` 
 
 | Workflow | When | What |
 |---|---|---|
-| `.github/workflows/ci.yml` | every pull request to `main` + every merge | frontend tests + build, backend `mvn test` |
+| `.github/workflows/ci.yml` | every pull request to `main` + every merge | frontend tests + build, backend `mvn test`, backend image is built and started |
 | `.github/workflows/deploy.yml` | after CI succeeded on `main`, or "Run workflow" | Render deploy hook + Vercel production deploy |
 
-A pull request can only be merged when both CI jobs are green
+A pull request can only be merged when the required CI jobs are green
 (repo → Settings → Branches → rule for `main` → *Require status checks*: `Frontend – tests + build`, `Backend – mvn test`).
 
 ## 4. Run the backend in Docker locally (optional)
@@ -55,12 +55,12 @@ docker build -t resort-clinic-backend backend
 docker run -p 8080:8080 --env-file backend/.env resort-clinic-backend
 ```
 
-## 5. Live addresses (fill in after the first deploy)
+## 5. Live addresses (since 22 December 2026)
 
 | | URL |
 |---|---|
-| Frontend (Vercel) | `https://…vercel.app` |
-| Backend (Render) | `https://…onrender.com/api/health` |
+| Frontend (Vercel) | https://resort-clinic-system.vercel.app |
+| Backend (Render) | https://resort-clinic-backend.onrender.com/api/health |
 
 ## Optional settings (Dec 2026)
 | Variable | What it does |

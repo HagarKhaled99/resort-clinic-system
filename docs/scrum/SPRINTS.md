@@ -11,7 +11,8 @@ The dates below come from the GitHub history (issues, pull requests and mileston
 | 0 | – (first prototype) | 22 – 23 Oct 2026 | – | #1 – #5 |
 | 1 | Phase 1 – Working demo & GitHub workflow | 27 Nov – 30 Nov 2026 (evaluation 28 Nov – 3 Dec) | #7 – #45 | #6, #26 – #43 |
 | 2 | Phase 2 – Full system, backend & TA feedback | 1 Dec – 11 Dec 2026 planned, merged 18 – 20 Dec | #46 – #59 | #77 – #94 |
-| 3 | Phase 2b – New features after Phase 2 | 17 Dec 2026 – (open) | #60 – #76 | #95 – … |
+| 3 | Phase 2b – New features after Phase 2 | 17 – 21 Dec 2026 | #60 – #76 | #95 – #112 |
+| After Sprint 3 | – (deployment and the doctor's feedback) | 22 – 29 Dec 2026 | – | #113 – #127 |
 
 ---
 
@@ -92,13 +93,13 @@ personal PIN inside the shared room login, emergencies straight to the doctor, a
 
 ---
 
-## Sprint 3 – Phase 2b: new features after Phase 2 (17 December 2026 – open)
+## Sprint 3 – Phase 2b: new features after Phase 2 (17 – 21 December 2026)
 
 **Coordination meeting.** 20 December 2026 (online, team group chat), minutes in [2026-12-20.md](2026-12-20.md).
 
 **Goal.** The features from the clinical feedback, then the final documentation and deployment.
 
-| Order | Member | Planned (issue) | Status (21 Dec 2026) |
+| Order | Member | Planned (issue) | Result |
 |---|---|---|---|
 | 1 | Hagar | Sila, the medical interpreter #60 | merged #95 |
 | 2 | Menna | Hotel front desk, guest stays, families, passports #61 | merged #96 |
@@ -108,19 +109,56 @@ personal PIN inside the shared room login, emergencies straight to the doctor, a
 | 6 | Ahmed | Clinic hours and 30-minute slots #65 | merged #100 |
 | 7 | Salma | Emergencies straight to the doctor #66 | merged #102 |
 | 8 | Salma | Medicine label facts, nurse vital signs #67 | merged #103 |
-| 9 | Menna | Rule-based decision support (doctor only) #68 | to do |
-| 10 | Ahmed | Health-questions chat with sources #69 | to do |
-| 11 | Ahmed | Demo data, safe database errors #70 | to do |
-| 12 | Hagar | Final login, dashboard schedule and menu #71 | to do |
-| 13 | all | Documentation: README, API, SRS sections, diagrams, QA report, deployment guide #72 – #76 | to do |
+| 9 | Menna | Rule-based decision support (doctor only) #68 | merged #104 |
+| 10 | Ahmed | Health-questions chat with sources #69 | merged #105 |
+| 11 | Ahmed | Demo data, safe database errors #70 | merged #106 |
+| 12 | Hagar | Final login, dashboard schedule and menu #71 | merged #107 |
+| 13 | all | Documentation: README, API, SRS sections, diagrams, QA report, deployment guide #72 – #76 | merged #108 – #112 |
 
-**Difficulties so far and how we solved them.**
+**Difficulties and how we solved them.**
 - The TA asked for one idea per commit; some early pull requests (#84, #85, #99) had one or a few large commits →
   every remaining pull request comes with a list of small commits, one feature step each.
 - Some members started Phase 2b tasks while Phase 2 was still open → a warning was added to issues #60 – #76:
   Phase 2b starts only after every Phase 2 pull request is merged.
-- The deploy workflow skips because the deployment secrets are not set yet → the owner adds them in GitHub
-  Secrets, Render and Vercel at the end of the sprint (never in the code).
+- The deploy workflow skipped because the deployment secrets were not set → solved in the next step: Render and Vercel
+  deploy `main` themselves. Secrets are only in their settings, never in the code.
 
-**Next.** Finish #68 – #76 in the order above, check that `main` contains the complete project, deploy, close the
-milestone.
+**Where we ended up.** By 21 December everything from #60 to #76 was merged (#95 to #112), so `main` had the whole project.
+
+**Changes for the next step.** The system had to go online, and then the doctor had to try it.
+
+---
+
+## After Sprint 3 – deployment and the doctor's feedback (22–29 December 2026)
+
+This step had no milestone and no planning meeting. The work came from the deployment and from the doctor's comments, so
+there are no issue numbers. The pull requests were opened from Hagar's account; the reviewer is the teammate who approved.
+
+| Pull request | Merged | What | Reviewer |
+|---|---|---|---|
+| #113 | 22 Dec | Send room passwords by WhatsApp (removed again in #114) | Menna |
+| #114 | 24 Dec | Forgot password with a code by e-mail; SMS and WhatsApp removed | Menna |
+| #115 | 24 Dec | Emergency alarm on the doctor's phone, "keep me signed in" | Salma |
+| #116 | 24 Dec | Diagrams updated, new login-to-logout sequence | Marvey |
+| #117 | 24 Dec | Stronger emergency alarm | Menna |
+| #118 | 24 Dec | Sila: a false warning for Arabic questions fixed | Marvey |
+| #119 | 26 Dec | Doctor's feedback: hotel data separated, PIN by e-mail, prescriptions, decision support | Salma |
+| #120, #121 | 28 Dec | Clearer decision support, more exact rules | Menna |
+| #122 | 28 Dec | Monthly statistics for the hotel, PIN help by the nurse | Menna |
+| #123, #124 | 28 Dec | Login page picture | Marvey |
+| #125 | 29 Dec | More details at registration, hotel statistics without follow-ups | Marvey |
+| #126 | 29 Dec | Medical report, refusal form, cancel a visit | Marvey, Menna |
+| #127 | 29 Dec | Refuse wrong input with clear messages | Menna |
+
+**Difficulties and how we solved them.**
+- Free SMS and WhatsApp were not reliable and opened other apps → replaced by codes sent by e-mail (Brevo).
+- The doctor asked for hotel and clinic data to be separated → two database schemas and one small connection that passes
+  only the name and the room number. An automated test fails when code crosses the border.
+- The approval of #126 disappeared because `main` had changed in the meantime → we update the branch first, ask for the
+  approval, and merge right after it.
+- No clinical rule is approved by a physician yet → the rules run only in trial mode with made-up patients.
+
+**What changed compared with Sprint 3.** Fewer new features, more corrections: the system was online, the doctor sent comments, and each
+comment became a requirement (see [SRS §5](../SRS.md)) with its own tests.
+
+**Still open.** Close the milestone *Phase 2b* on GitHub (0 open issues), and the physician's review of the rules.

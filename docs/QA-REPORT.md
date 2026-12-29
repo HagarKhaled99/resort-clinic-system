@@ -1,7 +1,41 @@
 # GuestCare – QA Report
 
+- [Round of 29 December 2026](#round-of-29-december-2026-wrong-input-and-last-feedback): the newest numbers
 - [Round of 26 December 2026](#round-of-26-december-2026-doctors-feedback): the doctor's second feedback, branch `feature/doctor-feedback`
 - [Round of 17 December 2026](#final-qa-report-17-december-2026): the earlier version. Where hotel, PIN or prescriptions differ, the newer round is right.
+
+# Round of 29 December 2026 (wrong input and last feedback)
+
+Made-up patients only. State of the code: `main` with pull requests #126 and #127.
+
+## Automated tests
+
+| Check | Result |
+|---|---|
+| Backend, full suite (JUnit, H2) | **448 of 448 passed** (58 classes) |
+| Frontend, full suite (Jest) | **457 of 457 passed** (62 suites) |
+| Strict production build (`CI=true`) | **compiles** |
+| GitHub checks of #127 (frontend, backend, image builds and starts) | **all green** |
+
+## What is new and how it was checked
+
+| Feature | Automated | Browser |
+|---|---|---|
+| Wrong input refused: birth year 1700, departure 2199, follow-up 2199, temperature 386 | yes | yes, these four (demo mode) |
+| Refusal form, cancel an appointment | yes | yes (demo mode) |
+| Hotel statistics without appointments | yes | yes (demo mode) |
+| New registration fields appear on the intake form | yes | yes (demo mode) |
+| PIN help by the nurse | yes | yes, local copy |
+| PIN once for a guest who is alone | yes | – |
+| Medical report, doctor only | yes | – |
+| Hide and restore a patient added by mistake | yes | – |
+
+## Limits of this round
+
+- Not tested on the live site, on real phones or with a screen reader.
+- The medical report and hiding a record were not clicked through in a browser with a server.
+- The limits for wrong input catch typing mistakes. They are not clinical thresholds.
+- No decision-support rule is approved by a physician yet.
 
 # Round of 26 December 2026 (doctor's feedback)
 
