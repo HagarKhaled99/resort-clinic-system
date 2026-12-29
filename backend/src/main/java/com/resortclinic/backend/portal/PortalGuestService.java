@@ -56,7 +56,11 @@ public class PortalGuestService {
             @Pattern(regexp = "en|ar|de|it|ru|pl", message = "Language must be en, ar, de, it, ru or pl") String language,
             @Pattern(regexp = "^[A-Za-z0-9 -]{5,20}$", message = "Passport / ID number: 5 to 20 letters or digits") String passportNumber,
             @Size(max = 200) String noPassportReason,
+            @Size(max = 200) String address,
+            LocalDate arrivalDate,
             LocalDate departureDate,
+            @Size(max = 100) String travelCompany,
+            @Pattern(regexp = "^\\+\\d{1,4} \\d{6,12}$", message = "The tour guide's phone must look like +20 1001234567") String tourGuidePhone,
             @Pattern(regexp = "\\d{4,8}", message = "The PIN must have 4 to 8 digits.") String pin) {
     }
 
@@ -134,11 +138,14 @@ public class PortalGuestService {
         if (!PatientRequest.passportOrException(r.passportNumber(), r.noPassportReason(), r.phone())) {
             throw status(HttpStatus.BAD_REQUEST, PatientRequest.PASSPORT_RULE);
         }
+        if (r.arrivalDate() != null && r.departureDate() != null && r.departureDate().isBefore(r.arrivalDate())) {
+            throw status(HttpStatus.BAD_REQUEST, "The departure date cannot be before the arrival date.");
+        }
         boolean employee = !account.isRoomAccount();
-        Patient patient = new Patient(new PatientRequest(person.name(), r.dateOfBirth(), r.sex(), r.nationality(), r.phone(), null,
+        Patient patient = new Patient(new PatientRequest(person.name(), r.dateOfBirth(), r.sex(), r.nationality(), r.phone(), r.address(),
                 employee ? "STAFF" : "GUEST", employee ? ResortPlaces.STAFF_HOUSING : person.hotel(), ResortPlaces.numberOf(person.room()),
-                null, null, null, r.language(), null, r.departureDate(), r.passportNumber(), r.noPassportReason(), null,
-                r.email(), guardian));
+                null, null, null, r.language(), r.arrivalDate(), r.departureDate(), r.passportNumber(), r.noPassportReason(), null,
+                r.email(), guardian, r.travelCompany(), r.tourGuidePhone()));
         if (!child && r.pin() != null) patient.setPortalPinHash(passwordEncoder.encode(r.pin()));
         patient = patients.saveAndFlush(patient);
         links.saveAndFlush(new PatientStay(ref, patient.getId(), person.room(), employee ? ResortPlaces.STAFF_HOUSING : person.hotel(), r.departureDate()));

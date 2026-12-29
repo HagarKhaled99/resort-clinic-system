@@ -60,7 +60,7 @@ const verified = (res) => {
 
 /**
  * This person registers for care. details = { dateOfBirth, gender, nationality, phone, email, language, passport,
- * noPassportReason, departureDate, pin }. Returns { patientId, identity } – identity is null for a child (the guardian's
+ * noPassportReason, address, arrivalDate, departureDate, travelCompany, guidePhone, pin }. Returns { patientId, identity } – identity is null for a child (the guardian's
  * PIN opens the child's records), in demo mode, and when a verification code was sent by e-mail (codeSent).
  */
 export async function registerForCare(person, details) {
@@ -69,7 +69,8 @@ export async function registerForCare(person, details) {
       dateOfBirth: details.dateOfBirth, sex: String(details.gender).toUpperCase(), nationality: details.nationality,
       phone: details.phone || null, email: details.email || null, language: details.language || null,
       passportNumber: details.passport || null, noPassportReason: details.passport ? null : details.noPassportReason || null,
-      departureDate: details.departureDate || null, pin: details.pin || null,
+      address: details.address || null, arrivalDate: details.arrivalDate || null, departureDate: details.departureDate || null,
+      travelCompany: details.travelCompany || null, tourGuidePhone: details.guidePhone || null, pin: details.pin || null,
     } });
     return { patientId: res.patientId, identity: res.identity ? verified(res.identity) : null, codeSent: Boolean(res.codeSent) };
   }

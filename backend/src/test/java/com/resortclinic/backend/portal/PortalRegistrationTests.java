@@ -141,6 +141,17 @@ class PortalRegistrationTests {
     }
 
     @Test
+    void theGuestGivesTheTravelDetailsOfThePaperForm() throws Exception {
+        String details = Portal.details("1988-05-03", "IT8805031", "2719").replace("}", ",\"address\":\"Via Roma 1, Milano\",\"arrivalDate\":\"%s\",\"departureDate\":\"%s\",\"travelCompany\":\"Sun Tours\",\"tourGuidePhone\":\"+20 1001234567\"}");
+        portal.registerCall(room, "Sofia Bianchi", details.formatted(TODAY, TODAY.minusDays(1)), null).andExpect(status().isBadRequest());
+        String body = portal.registerCall(room, "Sofia Bianchi", details.formatted(TODAY.minusDays(2), TODAY.plusDays(3)), null)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        mockMvc.perform(get("/api/patients/" + JsonPath.read(body, "$.patientId")).header("Authorization", tokens.nurse()))
+                .andExpect(jsonPath("$.address").value("Via Roma 1, Milano")).andExpect(jsonPath("$.arrivalDate").value(TODAY.minusDays(2).toString()))
+                .andExpect(jsonPath("$.travelCompany").value("Sun Tours")).andExpect(jsonPath("$.tourGuidePhone").value("+20 1001234567"));
+    }
+
+    @Test
     void theNurseRegistersAWalkInAndConnectsTheRoom() throws Exception {
         String guests = mockMvc.perform(get("/api/rooms/SR-121/guests").header("Authorization", tokens.nurse()))
                 .andReturn().getResponse().getContentAsString();
