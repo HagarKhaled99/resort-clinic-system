@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isBackendEnabled } from "../../utils/api";
 import { recordNurseVitals } from "../../utils/encounterStore";
+import { measurementsMessage } from "../../utils/plausible";
 import VitalSignsFields from "./VitalSignsFields";
 
 const EMPTY = {
@@ -24,6 +25,8 @@ export default function NurseVitalsForm({ patient }) {
     if (Object.values(values).every((v) => v === "")) {
       return setMessage({ text: "Enter at least one measurement.", type: "error" });
     }
+    const mistake = measurementsMessage(values);
+    if (mistake) return setMessage({ text: mistake, type: "error" });
     setSaving(true);
     try {
       await recordNurseVitals(patient.id, values);

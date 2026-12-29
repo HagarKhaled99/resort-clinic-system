@@ -4,7 +4,8 @@ import { getPatients, persistPatient } from "../../utils/patientStore";
 import useClinicData from "../../utils/useClinicData";
 import { getEncountersForPatient } from "../../utils/encounterStore";
 import { getFollowUpsForPatient, displayStatus } from "../../utils/followUpStore";
-import { ageFromDob, formatAge, isFutureDate } from "../../utils/age";
+import { ageFromDob, formatAge } from "../../utils/age";
+import { birthDateMessage, earliestBirthDate, emailMessage, nameMessage, stayMessage } from "../../utils/plausible";
 import { hasAllergy } from "../../utils/allergyCheck";
 import { isDoctor } from "../../utils/auth";
 import PortalAccess from "./PortalAccess";
@@ -314,7 +315,10 @@ function Patients() {
     const stillMissing = missingPatientFields(form);
     setMissing(stillMissing);
     if (stillMissing.length) return setFormError(`Please fill in: ${stillMissing.join(", ")}.`);
-    if (isFutureDate(form.dateOfBirth)) return setFormError("The date of birth cannot be in the future.");
+    // typing mistakes the server would refuse too (an employee lives here: no limit for the stay)
+    const mistake = nameMessage(form.name) || birthDateMessage(form.dateOfBirth) || emailMessage(form.email)
+      || (form.patientType === "Staff" ? "" : stayMessage(form.arrivalDate, form.departureDate, form.dateOfBirth));
+    if (mistake) return setFormError(mistake);
     if (!form.noPassport && !isValidPassport(form.passport)) return setFormError("The passport / ID number must have 5 to 20 letters or digits.");
     if (!isValidPhone(form.phoneCode, form.phoneNumber)) {
       return setFormError(`The phone number does not match ${form.phoneCode || "the country code"} (${phoneHint(form.phoneCode)}).`);
@@ -388,13 +392,13 @@ function Patients() {
                 <input name="name" value={form.name} onChange={handleChange} required aria-invalid={missing.includes("Full name")} />
               </label>
               <label>Date of birth<Req />
-                <input name="dateOfBirth" type="date" max={today} value={form.dateOfBirth}
+                <input name="dateOfBirth" type="date" min={earliestBirthDate()} max={today} value={form.dateOfBirth}
                        onChange={handleChange} required aria-invalid={missing.includes("Date of birth")} />
               </label>
               <div className="pt-age-calculated">
                 <span>Age</span>
                 <strong aria-label="Calculated age">
-                  {form.dateOfBirth ? `${ageFromDob(form.dateOfBirth)} (calculated)` : "From the date of birth"}
+                  {birthDateMessage(form.dateOfBirth) ? "Please check the date" : form.dateOfBirth ? `${ageFromDob(form.dateOfBirth)} (calculated)` : "From the date of birth"}
                 </strong>
               </div>
               <label>Gender<Req />

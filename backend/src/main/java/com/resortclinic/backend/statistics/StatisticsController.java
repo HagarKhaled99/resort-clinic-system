@@ -3,6 +3,7 @@ package com.resortclinic.backend.statistics;
 import java.time.YearMonth;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -34,18 +35,18 @@ public class StatisticsController {
 
     @GetMapping("/api/statistics/monthly")
     @PreAuthorize("hasAnyRole('DOCTOR','HOTEL')")
-    public Report monthly(@RequestParam(required = false) String month) {
-        return statistics.report(month == null ? YearMonth.now() : YearMonth.parse(month));
+    public Report monthly(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        return statistics.report(month == null ? YearMonth.now() : month);
     }
 
     /** GET /api/statistics/rooms?month=2026-12 – only rooms whose guests used the clinic; no hotel guest counts. */
     @GetMapping("/api/statistics/rooms")
     @PreAuthorize("hasAnyRole('DOCTOR','HOTEL')")
-    public List<RoomStatistics.Room> rooms(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
+    public List<RoomStatistics.Room> rooms(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         var user = currentUser.require(jwt);
         String hotelCode = user.getHotelCode(); // null: the doctor and the central hotel account
         boolean doctor = user.getRole() == com.resortclinic.backend.user.Role.DOCTOR;
-        return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month)).stream()
+        return rooms.rooms(month == null ? YearMonth.now() : month).stream()
                 .filter(r -> hotelCode == null || r.room().startsWith(hotelCode + "-"))
                 .map(r -> doctor ? r : r.forHotel()).toList();
     }

@@ -98,6 +98,7 @@ public class PatientController {
     public PatientDto create(@Valid @RequestBody PatientRequest request,
                              @RequestParam(defaultValue = "false") boolean confirmNewPerson,
                              @AuthenticationPrincipal Jwt jwt) {
+        service.check(request, null); // impossible dates first, then "is this person already registered?"
         List<PatientIdentityService.Candidate> candidates = identity.candidates(request.fullName(), request.dateOfBirth(),
                 request.phone(), request.passportNumber(), null);
         if (!candidates.isEmpty() && !confirmNewPerson) throw new PossibleDuplicateException(candidates);

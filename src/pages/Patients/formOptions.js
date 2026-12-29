@@ -102,7 +102,7 @@ export function withNationality(person, nationality) {
 }
 
 /** Passport or national ID: 5 to 20 letters or digits (spaces and dashes allowed). Saved in capitals without spaces. */
-export const isValidPassport = (value = "") => /^[A-Za-z0-9 -]{5,20}$/.test(String(value).trim());
+export const isValidPassport = (value = "") => /^(?=(?:[ -]*[A-Za-z0-9]){5})[A-Za-z0-9 -]{5,20}$/.test(String(value).trim());
 export const normalPassport = (value = "") => String(value).replace(/[\s-]/g, "").toUpperCase();
 
 // Age is never typed (TA comment 3) – it is calculated from the date of birth (src/utils/age.js).

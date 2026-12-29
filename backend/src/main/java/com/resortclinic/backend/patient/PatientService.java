@@ -1,5 +1,6 @@
 package com.resortclinic.backend.patient;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,12 +76,26 @@ public class PatientService {
 
     @Transactional
     public Patient create(PatientRequest request) {
+        check(request, null);
         return patients.save(new Patient(request));
+    }
+
+    /** What the form's own rules cannot see: the dates of the stay together, and who the guardian is. */
+    void check(PatientRequest request, Long id) {
+        String problem = request.stayProblem(LocalDate.now());
+        if (problem != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, problem);
+        Long guardian = request.guardianPatientId();
+        if (guardian == null) return;
+        if (guardian.equals(id)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A patient cannot be their own guardian.");
+        if (get(guardian).isChildOn(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The guardian must be an adult (18 or older).");
+        }
     }
 
     /** The clinic edits its own record; the hotel's stay is hotel data and neither read nor changed here. */
     @Transactional
     public Patient update(Long id, PatientRequest request) {
+        check(request, id);
         Patient patient = get(id);
         patient.update(request);
         return patients.save(patient);

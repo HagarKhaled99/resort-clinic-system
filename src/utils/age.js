@@ -19,14 +19,3 @@ export function formatAge(dateOfBirth, today = new Date()) {
   if (age === '') return '-';
   return `${age} ${age === 1 ? 'year' : 'years'}`;
 }
-
-/** True when the date is after today (a date of birth cannot be in the future). */
-export function isFutureDate(isoDate, today = new Date()) {
-  if (!isoDate) return false;
-  const todayIso = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-');
-  return isoDate > todayIso;
-}

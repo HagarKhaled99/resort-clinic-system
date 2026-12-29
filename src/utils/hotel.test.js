@@ -158,3 +158,19 @@ describe('the no-passport exception', () => {
     expect(r.ok).toBe(true); // two people without passports are not "the same passport twice"
   });
 });
+
+test('the reception cannot check in with details that cannot be true', async () => {
+  await login('hotel', '1234', 'hotel');
+  const tryWith = async (person, dates = {}) => (await hotelCheckIn({ ...stay('DR-207', { ...lea, ...person }), ...dates })).message;
+  expect(await tryWith({ dateOfBirth: '1700-04-12' })).toMatch(/nobody is older than 120 years/);
+  expect(await tryWith({ dateOfBirth: localISOInDays(1) })).toMatch(/cannot be in the future/);
+  expect(await tryWith({ name: '12345' })).toMatch(/written with letters/);
+  expect(await tryWith({}, { departureDate: '2199-01-01' })).toMatch(/check the departure date/);
+  expect(await tryWith({}, { departureDate: localISOInDays(400) })).toMatch(/not longer than one year/);
+  expect(await tryWith({}, { arrivalDate: '1700-01-01' })).toMatch(/arrival date/);
+  expect(await tryWith({}, { email: 'lea@example' })).toMatch(/e-mail/);
+  expect((await hotelRooms()).find((r) => r.roomId === 'DR-207')?.occupied || false).toBe(false);
+
+  expect((await hotelCheckIn(stay('DR-207', lea))).ok).toBe(true);
+  expect((await hotelChangeDeparture('DR-207', '2199-01-01')).message).toMatch(/check the departure date/);
+});

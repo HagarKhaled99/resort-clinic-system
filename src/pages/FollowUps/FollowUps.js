@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { plannedDayMessage } from '../../utils/plausible';
 import { todayISO } from '../../data/mockData';
 import { getPatients, getPatient } from '../../utils/patientStore';
 import {
@@ -60,12 +61,15 @@ export default function FollowUps() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    const wrongDay = form.date ? plannedDayMessage(form.date) : ''; // an empty date has its own message
+    if (wrongDay) return show({ ok: false, message: wrongDay });
     const result = addFollowUp({ ...form, source: 'STAFF' });
     if (show(result, 'Follow-up added.')) {
       setShowForm(false);
       setForm(initialForm());
       setTab('All');
     }
+    return undefined;
   }
 
   function saveReschedule() {

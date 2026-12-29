@@ -7,6 +7,7 @@ import {
 } from '../../utils/hotel';
 import { HOTEL_LANGUAGES, HOTEL_TEXT } from './hotelText';
 import { localISO, localISOInDays } from '../../utils/dates';
+import { earliestBirthDate } from '../../utils/plausible';
 import { isChildOn } from '../../utils/stayStore';
 import { NATIONALITIES, bareDialCode, withNationality } from '../Patients/formOptions';
 import { ChartIcon, KeyIcon, LogoutIcon, PatientsIcon, UserIcon } from '../../components/Icons';
@@ -74,7 +75,7 @@ function PersonFields({ person, onChange, idPrefix, phoneRequired = false, withE
         No passport / ID – identify by name + phone number
       </label>
       <label>Date of birth
-        <input type="date" name="dateOfBirth" value={person.dateOfBirth} onChange={set} max={localISO()} required />
+        <input type="date" name="dateOfBirth" value={person.dateOfBirth} onChange={set} min={earliestBirthDate()} max={localISO()} required />
       </label>
       <label>Gender
         <select name="gender" value={person.gender} onChange={set} required>

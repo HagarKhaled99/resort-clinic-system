@@ -27,6 +27,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -43,7 +44,7 @@ public class IntakeFormController {
     public record SaveRequest(
             @NotBlank @Pattern(regexp = "en|ar|de|it|ru|pl") String language,
             @NotBlank @Pattern(regexp = "(?i)FEMALE|MALE") String sex,
-            @NotNull LocalDate signedDate,
+            @NotNull @PastOrPresent(message = "The date next to the signature cannot be in the future.") LocalDate signedDate,
             @NotEmpty Map<Integer, Answer> answers) {
     }
 

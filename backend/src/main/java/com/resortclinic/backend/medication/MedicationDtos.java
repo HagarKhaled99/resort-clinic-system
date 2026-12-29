@@ -5,13 +5,19 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 /** Request and response records of the medication API. */
 public final class MedicationDtos {
+
+    /** More units than this in one delivery is a typing mistake. */
+    static final int MOST_UNITS = 100_000;
 
     private MedicationDtos() {
     }
@@ -30,20 +36,28 @@ public final class MedicationDtos {
      * expiry is a month like "2027-05" (the batch expires at the end of that month).
      */
     public record ReceiveRequest(
-            @NotBlank String name,
+            @NotBlank @Size(max = 100) String name,
             @NotNull MedicationType type,
-            @Min(0) Integer minQuantity,
-            @NotBlank String batchNumber,
-            @NotNull @Min(1) Integer quantity,
-            @NotBlank @Pattern(regexp = "\\d{4}-\\d{2}", message = "expiry must look like 2027-05") String expiry) {
+            @Min(0) @Max(MOST_UNITS) Integer minQuantity,
+            @NotBlank @Size(max = 40) String batchNumber,
+            @NotNull @Min(1) @Max(MOST_UNITS) Integer quantity,
+            @NotBlank @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])", message = "The expiry month must look like 2027-05.") String expiry) {
 
         public LocalDate expiryDate() {
             return YearMonth.parse(expiry).atEndOfMonth();
         }
+
+        /** Stock that comes in today is not expired, and no medicine keeps for more than ten years (a wrong year). */
+        @AssertTrue(message = "Please check the expiry month: it is already over or more than ten years away.")
+        public boolean isExpiryPlausible() {
+            if (expiry == null || !expiry.matches("\\d{4}-(0[1-9]|1[0-2])")) return true; // has its own message
+            YearMonth month = YearMonth.parse(expiry);
+            return !month.isBefore(YearMonth.now()) && !month.isAfter(YearMonth.now().plusYears(10));
+        }
     }
 
     /** POST /api/medications/batches/{id}/adjust – e.g. -5 "broken", -20 "disposed (expired)". */
-    public record AdjustRequest(@NotNull Integer quantityChange, @NotBlank String reason) {
+    public record AdjustRequest(@NotNull @Min(-MOST_UNITS) @Max(MOST_UNITS) Integer quantityChange, @NotBlank @Size(max = 200) String reason) {
     }
 
     public record BatchDto(Long id, String batchNumber, int quantity, LocalDate expiryDate, String status) {

@@ -167,6 +167,7 @@ export default function PatientIntakeForm() {
       return;
     }
     const found = validateAnswers(answers, details, sex);
+    if (signedDate > localISO()) found.push({ index: -1, message: 'The date next to the signature cannot be in the future.' });
     const unchecked = openFlags
       .filter((index) => !found.some((p) => p.index === index))
       .map((index) => ({ index, message: `Question ${index + 1}: compare it with the scan, then correct it or press "Answer checked".` }));

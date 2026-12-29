@@ -1,4 +1,4 @@
-import { ageFromDob, formatAge, isFutureDate } from './age';
+import { ageFromDob, formatAge } from './age';
 
 const today = new Date(2026, 10, 30); // 30 November 2026
 
@@ -20,9 +20,4 @@ test('formats for display', () => {
   expect(formatAge('2025-11-01', today)).toBe('1 year');
   expect(formatAge('2017-06-18', today)).toBe('9 years');
   expect(formatAge('', today)).toBe('-');
-});
-
-test('recognises dates in the future', () => {
-  expect(isFutureDate('2026-12-01', today)).toBe(true);
-  expect(isFutureDate('2026-11-30', today)).toBe(false);
 });

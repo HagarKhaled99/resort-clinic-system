@@ -14,6 +14,7 @@
 // =============================================================
 import { apiFetch, isBackendEnabled, notifyDataChanged } from './api';
 import { localISO } from './dates';
+import { birthDateMessage, emailMessage, nameMessage, stayMessage } from './plausible';
 import {
   emptyRoom, getCurrentUser, getLocalPatientAccounts, loadRooms, normalRoom, publicRoom, saveLocalPatientAccounts, saveRooms,
   setMustChange, DEMO_USERS,
@@ -69,7 +70,8 @@ function checkPerson(p, phoneRequired = false) {
     if (!String(p.passport || '').trim()) return 'Enter the passport / ID number – or tick "No passport / ID".';
     if (!isValidPassport(p.passport)) return 'The passport / ID number must have 5 to 20 letters or digits.';
   }
-  if (p.dateOfBirth > localISO()) return 'The date of birth cannot be in the future.';
+  const mistake = nameMessage(p.name) || birthDateMessage(p.dateOfBirth) || emailMessage(p.email);
+  if (mistake) return mistake;
   if (p.phone && !/^\+\d{1,4} \d{6,12}$/.test(p.phone)) return 'The phone number must look like +20 1001234567.';
   if (phoneRequired && !p.phone) return 'The employee needs a phone number (it is the username).';
   return null;
@@ -116,7 +118,8 @@ export async function hotelCheckIn({ roomId, guest, companions = [], arrivalDate
   if (!arrivalDate || !departureDate) return fail('Enter the arrival and the departure date.');
   if (arrivalDate > today) return fail('The guest is checked in on the arrival day, not before.');
   if (departureDate < today) return fail('The departure date is in the past.');
-  if (departureDate < arrivalDate) return fail('The departure date cannot be before the arrival date.');
+  const wrongStay = stayMessage(arrivalDate, departureDate, guest.dateOfBirth) || emailMessage(email);
+  if (wrongStay) return fail(wrongStay);
   if (password && password.length < 4) return fail('The password needs at least 4 characters.');
   if (isChildOn(guest.dateOfBirth, arrivalDate)) {
     return fail('The main guest must be an adult (18 or older). Children are checked in with their parent.');
@@ -186,6 +189,7 @@ export async function hotelChangeDeparture(roomId, departureDate) {
   if (!departureDate) return fail('Enter the new departure date.');
   if (otherHotel(id)) return fail(otherHotel(id));
   if (departureDate < localISO()) return fail('The departure date is in the past.');
+  if (stayMessage('', departureDate)) return fail(stayMessage('', departureDate));
   if (isBackendEnabled()) {
     return call(() => apiFetch(`/api/hotel/rooms/${encodeURIComponent(id)}/departure`, { method: 'POST', body: { departureDate } }));
   }

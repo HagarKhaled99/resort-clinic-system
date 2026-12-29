@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { UserIcon } from '../../components/Icons';
 import { ageFromDob } from '../../utils/age';
 import { localISO } from '../../utils/dates';
+import { birthDateProblem, earliestBirthDate, emailMessage, stayMessage } from '../../utils/plausible';
 import { needsIdentity, registerForCare } from '../../utils/roomGuests';
 import { NATIONALITIES, bareDialCode, isValidPassport, normalPassport, withNationality } from '../Patients/formOptions';
 import { intakeTranslations } from '../../data/intakeTranslations';
@@ -46,9 +47,12 @@ function PortalRegistration({ guest, lang = 'en', canRegisterChild = false, onRe
     if (!form.noPassport && form.passport && !isValidPassport(form.passport)) missing.push('passport');
     setWrong(missing);
     if (missing.length) return setError(t.missing);
+    if (birthDateProblem(form.dateOfBirth)) { setWrong(['dateOfBirth']); return setError(t.dobBad); }
+    if (emailMessage(form.email)) { setWrong(['email']); return setError(t.emailBad); }
     const badPhone = [['phone', phone], ['guidePhone', form.guidePhone.trim()]].find(([, value]) => value && !PHONE.test(value));
     if (badPhone) { setWrong([badPhone[0]]); return setError(t.phoneBad); }
     if (form.arrivalDate && form.departureDate && form.departureDate < form.arrivalDate) { setWrong(['departureDate']); return setError(t.datesBad); }
+    if (stayMessage(form.arrivalDate, form.departureDate, form.dateOfBirth)) { setWrong(['arrivalDate', 'departureDate']); return setError(t.stayBad); }
     if (askPin && (!/^\d{4,8}$/.test(form.pin) || form.pin !== form.pin2)) { setWrong(['pin', 'pin2']); return setError(t.pinBad); }
     setBusy(true);
     setError('');
@@ -78,7 +82,7 @@ function PortalRegistration({ guest, lang = 'en', canRegisterChild = false, onRe
       <h3><UserIcon size={16} /> {t.title(guest.name)}</h3>
       <p className="portal-people-hint">{t.why}</p>
       <form onSubmit={submit} className="portal-identity-form" noValidate>
-        <label>{t.dob} *<input type="date" max={localISO()} {...field('dateOfBirth')} /></label>
+        <label>{t.dob} *<input type="date" min={earliestBirthDate()} max={localISO()} {...field('dateOfBirth')} /></label>
         {blockedChild ? <p className="portal-notice is-error" role="alert">{t.child}</p> : (
           <>
             <label>{t.sex} *

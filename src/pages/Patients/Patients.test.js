@@ -227,3 +227,26 @@ test('a patient with a visit cannot be hidden, and only the doctor prints the re
   renderPage(`/patients?patient=${seen.id}`);
   expect(screen.getByRole('button', { name: /Print report/ })).toBeInTheDocument();
 });
+
+test.each([
+  ['name', '12345', /written with letters/],
+  ['dateOfBirth', '1700-05-01', /nobody is older than 120 years/],
+  ['email', 'ola@example', /check the e-mail/],
+  ['arrivalDate', '1700-01-01', /arrival date cannot be before the date of birth/],
+  ['departureDate', '2199-01-01', /check the departure date/],
+  ['passport', '-----', /5 to 20 letters or digits/],
+])('a wrong %s (%s) is refused and nothing is saved', (field, typed, message) => {
+  const { container } = renderPage('/patients?new=1');
+  const before = getPatients().length;
+  openNewPatientForm(container, { name: 'Omar Test', dob: '1990-05-05', phone: '1001234567' });
+  fireEvent.change(container.querySelector(`input[name="${field}"]`), { target: { value: typed } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save patient' }));
+  expect(screen.getByRole('alert')).toHaveTextContent(message);
+  expect(getPatients()).toHaveLength(before);
+});
+
+test('an impossible date of birth shows no age', () => {
+  const { container } = renderPage('/patients?new=1');
+  fireEvent.change(container.querySelector('input[name="dateOfBirth"]'), { target: { value: '1700-05-01' } });
+  expect(screen.getByLabelText('Calculated age')).toHaveTextContent('Please check the date');
+});

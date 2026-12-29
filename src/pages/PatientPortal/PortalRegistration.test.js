@@ -79,3 +79,33 @@ test('every portal language has every text', () => {
   expect(Object.keys(REGISTRATION_TEXT).sort()).toEqual(['ar', 'de', 'en', 'it', 'pl', 'ru']);
   Object.values(REGISTRATION_TEXT).forEach((t) => expect(Object.keys(t)).toEqual(keys));
 });
+
+test.each(Object.keys(REGISTRATION_TEXT))('impossible dates and e-mail are refused in the language of the guest (%s)', (lang) => {
+  const t = REGISTRATION_TEXT[lang];
+  const { container } = render(<PortalRegistration guest={guest} lang={lang} onRegistered={jest.fn()} />);
+  const type = (name, value) => fireEvent.change(container.querySelector(`[name="${name}"]`), { target: { value } });
+  const send = () => fireEvent.submit(container.querySelector('form'));
+  type('gender', 'Female');
+  type('nationality', 'German');
+  type('passport', 'C7654321');
+  type('dateOfBirth', '1700-05-01');
+  send();
+  expect(screen.getByRole('alert')).toHaveTextContent(t.dobBad);
+  expect(container.querySelector('[name="dateOfBirth"]')).toHaveAttribute('aria-invalid', 'true');
+  type('dateOfBirth', '1977-12-01');
+  type('email', 'nora@example');
+  send();
+  expect(screen.getByRole('alert')).toHaveTextContent(t.emailBad);
+  expect(roomGuests.registerForCare).not.toHaveBeenCalled();
+});
+
+test('a stay that ends in 2199 is refused', () => {
+  render(<PortalRegistration guest={{ ...guest, room: 'SR-7015', hotel: 'Sunrise Resort' }} onRegistered={jest.fn()} />);
+  fill();
+  set(/^Phone/, '+49 15122334455');
+  set(/Home address/, 'Lindenweg 4, Berlin');
+  set(/Date of arrival/, '2026-12-25');
+  set(/Date of departure/, '2199-01-01');
+  save();
+  expect(screen.getByRole('alert')).toHaveTextContent(REGISTRATION_TEXT.en.stayBad);
+});

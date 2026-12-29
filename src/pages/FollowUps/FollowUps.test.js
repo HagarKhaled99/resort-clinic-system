@@ -215,3 +215,16 @@ test('the doctor cancels a visit: the time is free again and it moves to "Cancel
   expect(screen.queryByText('Free now')).not.toBeInTheDocument();
   ask.mockRestore();
 });
+
+test.each([['1700-05-01', /in the past/], ['2199-05-01', /more than one year from now/]])('a follow-up on %s is refused', (day, message) => {
+  renderPage();
+  const before = getFollowUps().length;
+  fireEvent.click(screen.getByRole('button', { name: /new follow-up/i }));
+  fireEvent.change(screen.getByLabelText('Patient'), { target: { value: '5' } });
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: day } });
+  fireEvent.change(screen.getByLabelText('Time'), { target: { value: '18:00' } });
+  fireEvent.change(screen.getByLabelText('Reason for follow-up'), { target: { value: 'Check' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add follow-up' }));
+  expect(screen.getByText(message)).toBeInTheDocument();
+  expect(getFollowUps()).toHaveLength(before);
+});

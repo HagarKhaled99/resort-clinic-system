@@ -130,6 +130,13 @@ public class FollowUpService {
                 FollowUp.Status.REQUESTED);
     }
 
+    /** The year typed wrongly (2126 instead of 2026): nobody plans a visit more than a year ahead. */
+    private static void requireWithinAYear(LocalDate date) {
+        if (date.isAfter(LocalDate.now().plusYears(1))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please check the date: it is more than one year from now.");
+        }
+    }
+
     /** One doctor: a planned visit is only possible in a 30-minute slot of the clinic hours (clinic_settings). */
     private void requireClinicSlot(LocalTime time) {
         if (!clinic.slots().contains(time)) {
@@ -183,6 +190,7 @@ public class FollowUpService {
         if (java.time.LocalDateTime.of(date, time).isBefore(java.time.LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new date and time cannot be in the past.");
         }
+        requireWithinAYear(date);
         requireClinicSlot(time);
         FollowUp f = get(id);
         if (followUps.existsByBookedSlotAndIdNot(FollowUp.slotKey(date, time), id)) {
@@ -227,6 +235,7 @@ public class FollowUpService {
 
     private FollowUp create(Long patientId, Long encounterId, FollowUp.Source source, LocalDate date,
                             LocalTime time, String reason, FollowUp.Status status) {
+        requireWithinAYear(date);
         patients.get(patientId);   // 404 if the patient does not exist
         if (followUps.existsByBookedSlot(FollowUp.slotKey(date, time))) {
             throw slotTaken(date, time);
