@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="900" fill="#ffffff"/>
+<defs><marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#000"/></marker><marker id="open" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="#000"/></marker><marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#333" stroke="#333"/></marker><marker id="dia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#fff" stroke="#000"/></marker><marker id="fdia" viewBox="0 0 22 12" refX="21" refY="6" markerWidth="22" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,6 L11,1 L21,6 L11,11 z" fill="#000" stroke="#000"/></marker></defs>
+<rect x="560" y="120" width="890" height="210" fill="#f3f8ff" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1005.0" y="136.0" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">FINAL  (the content is frozen)</text>
+<path d="M73.0,235.0 L185.0,235.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="90.9" y="226.0" width="76.2" height="18" fill="#fff"/>
+<text x="129.0" y="235.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">visit saved</text>
+<path d="M415.0,235.0 L610.0,235.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="468.2" y="226.0" width="88.6" height="18" fill="#fff"/>
+<text x="512.5" y="235.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">doctor issues</text>
+<path d="M830.0,235.0 L940.0,235.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="843.8" y="226.0" width="82.4" height="18" fill="#fff"/>
+<text x="885.0" y="235.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">doctor sends</text>
+<path d="M1140.0,235.0 L1245.0,235.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="1169.9" y="226.0" width="45.2" height="18" fill="#fff"/>
+<text x="1192.5" y="235.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">opened</text>
+<path d="M1330.0,199.0 L1330.0,165.0 L1040.0,165.0 L1040.0,199.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="1150.0" y="156.0" width="70.0" height="18" fill="#fff"/>
+<text x="1185.0" y="165.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">sent again</text>
+<path d="M1040.0,330.0 L1040.0,472.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="890.3" y="392.0" width="299.4" height="18" fill="#fff"/>
+<text x="1040.0" y="401.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#333" xml:space="preserve">visit corrected and issued again (new revision)</text>
+<path d="M1165.0,510.0 L1315.0,510.0" fill="none" stroke="#333333" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="750.0" y="32.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve" font-weight="bold">GuestCare – State diagram: a prescription document</text>
+<text x="750.0" y="60.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#555555" xml:space="preserve">Table issued_prescriptions. The status is FINAL or SUPERSEDED; &quot;sent&quot; and &quot;read&quot; are stored as times.</text>
+<circle cx="60" cy="235" r="13.0" fill="#000000" stroke="#000" stroke-width="1.3"/>
+<text x="60.0" y="235.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<rect x="185.0" y="199.0" width="230" height="72" rx="16" ry="16" fill="#f5f5f5" stroke="#666666" stroke-width="1.3"/>
+<text x="300.0" y="220.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Preview</text>
+<text x="300.0" y="237.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">not stored;</text>
+<text x="300.0" y="252.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">medicines are checked again</text>
+<rect x="610.0" y="199.0" width="220" height="72" rx="16" ry="16" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="720.0" y="220.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Issued</text>
+<text x="720.0" y="237.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">has a number and a revision;</text>
+<text x="720.0" y="252.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the patient cannot see it</text>
+<rect x="940.0" y="199.0" width="200" height="72" rx="16" ry="16" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="1040.0" y="227.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Sent</text>
+<text x="1040.0" y="244.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">in the portal, marked New</text>
+<rect x="1245.0" y="199.0" width="170" height="72" rx="16" ry="16" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="1330.0" y="227.5" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Read</text>
+<text x="1330.0" y="244.5" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">the time is stored</text>
+<rect x="915.0" y="472.0" width="250" height="76" rx="16" ry="16" fill="#f8cecc" stroke="#b85450" stroke-width="1.3"/>
+<text x="1040.0" y="495.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">SUPERSEDED</text>
+<text x="1040.0" y="512.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">a newer revision replaced it;</text>
+<text x="1040.0" y="527.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">still readable, cannot be sent</text>
+<circle cx="1330" cy="510" r="15.0" fill="#ffffff" stroke="#000" stroke-width="1.3"/>
+<text x="1330.0" y="510.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<circle cx="1330" cy="510" r="9.0" fill="#000000" stroke="#000" stroke-width="1.3"/>
+<text x="1330.0" y="510.0" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold"></text>
+<text x="1040.0" y="330.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
+<path d="M40,640 L886,640 L900,654 L900,734 L40,734 z" fill="#fffde7" stroke="#999"/>
+<text x="50.0" y="655.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Rules</text>
+<text x="50.0" y="670.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Issuing is refused (409 Conflict) when the visit was changed after the preview or a warning is not confirmed.</text>
+<text x="50.0" y="685.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">A correction never changes an issued document. It makes a new one with the next revision number.</text>
+<text x="50.0" y="700.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Only the FINAL document can be sent. Sending again never makes a second copy; it is marked New again.</text>
+<text x="50.0" y="715.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#000" xml:space="preserve">Issuing and sending do not change the medication stock; that happened when the visit was saved.</text>
+<text x="40.0" y="780.0" font-size="11" text-anchor="start" dominant-baseline="central" fill="#777777" xml:space="preserve">Source: IssuedPrescriptionService.java (Flyway V41)</text>
+</svg>
