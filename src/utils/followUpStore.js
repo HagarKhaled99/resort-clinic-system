@@ -19,6 +19,7 @@
 import { followUps as seedFollowUps, todayISO } from '../data/mockData';
 import { apiFetch, isBackendEnabled } from './api';
 import { localISO } from './dates';
+import { plannedDayMessage } from './plausible';
 import { clinicSlots } from './clinicSettings';
 import { getEncountersOnDate } from './encounterStore';
 
@@ -188,6 +189,7 @@ export function requestAppointment({ patientId, date, time, reason }) {
 
 function checkRequest({ date, time, reason }) {
   if (!date || date < todayISO()) return 'Please choose today or a later date.';
+  if (plannedDayMessage(date)) return plannedDayMessage(date);
   if (!clinicSlots().includes(time)) return 'Please choose one of the free time slots.';
   if (!String(reason || '').trim()) return 'Please write the reason for the visit.';
   return '';
@@ -281,6 +283,7 @@ const nowHHMM = (d = new Date()) => `${String(d.getHours()).padStart(2, '0')}:${
 export function reschedule(id, date, time) {
   if (!date || !time) return { ok: false, message: 'Choose the new date and time.' };
   if (`${date} ${time}` < `${todayISO()} ${nowHHMM()}`) return { ok: false, message: 'The new date and time cannot be in the past.' };
+  if (plannedDayMessage(date)) return { ok: false, message: plannedDayMessage(date) };
   if (!clinicSlots().includes(time)) return { ok: false, message: OUTSIDE_HOURS };
   if (isSlotTaken(date, time, id)) return { ok: false, message: takenMessage(date, time) };
   const current = getFollowUp(id);
