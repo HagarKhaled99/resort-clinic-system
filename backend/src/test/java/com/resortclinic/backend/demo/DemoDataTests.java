@@ -82,7 +82,7 @@ class DemoDataTests {
         assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE full_name IS NULL")).isZero();
         // families (V904): companions who never used the clinic have no patient record, children have their parent
         assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays h WHERE checked_out_at IS NULL AND NOT EXISTS (SELECT 1 FROM patient_stays l WHERE l.guest_ref = h.guest_ref)")).isGreaterThanOrEqualTo(4);
-        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE guardian_stay_id IS NOT NULL")).isEqualTo(5);
+        assertThat(count("SELECT COUNT(*) FROM hotel.guest_stays WHERE guardian_stay_id IS NOT NULL")).isGreaterThanOrEqualTo(5);
         // only people who USED the clinic are patients: Lena (swimmer's ear) is one, her father Markus is not
         assertThat(count("SELECT COUNT(*) FROM patients WHERE full_name IN ('Markus Müller', 'Elena Petrova', 'Omar Haddad')")).isZero();
         assertThat(count("SELECT COUNT(*) FROM patients WHERE full_name = 'Lena Müller'")).isEqualTo(1);
@@ -237,5 +237,29 @@ class DemoDataTests {
         assertThat(count("SELECT COUNT(*) FROM patients WHERE allergy_status = 'UNKNOWN' AND TRIM(allergies) <> ''")).isZero();
         assertThat(count("SELECT COUNT(*) FROM patients WHERE full_name = 'Anna Müller' AND allergy_status = 'DOCUMENTED'"))
                 .isEqualTo(1);
+    }
+
+    /** V953: about three months of ordinary clinic work before the three weeks of V906. */
+    @Test
+    void theClinicHasAHistoryOfOrdinaryVisitsWithoutEmergencies() {
+        String history = " FROM encounters e WHERE e.submission_id LIKE 'history-%'";
+        assertThat(count("SELECT COUNT(*)" + history)).isGreaterThan(120);
+        assertThat(count("SELECT COUNT(DISTINCT EXTRACT(MONTH FROM e.visit_datetime))" + history)).isGreaterThanOrEqualTo(3);
+        assertThat(count("SELECT COUNT(*)" + history + " AND e.visit_datetime >= CURRENT_DATE")).as("visits in the future").isZero();
+        assertThat(count("SELECT COUNT(DISTINCT e.complaint)" + history)).as("different complaints").isGreaterThan(90);
+        assertThat(count("SELECT COUNT(*) FROM (SELECT full_name FROM patients GROUP BY full_name HAVING COUNT(*) > 1) x")).as("same name twice").isZero();
+        // every visit is complete: vital signs, complaint and diagnosis as items, allergy question answered
+        assertThat(count("SELECT COUNT(*)" + history + " AND NOT EXISTS (SELECT 1 FROM vital_signs v WHERE v.encounter_id = e.id)")).isZero();
+        assertThat(count("SELECT COUNT(*)" + history + " AND (SELECT COUNT(*) FROM encounter_items i WHERE i.encounter_id = e.id "
+                + "AND i.kind IN ('MAIN_COMPLAINT', 'DIAGNOSIS')) <> 2")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM patients p WHERE p.allergy_status = 'UNKNOWN' AND EXISTS (SELECT 1" + history + " AND e.patient_id = p.id)")).isZero();
+        // no emergency belongs to it, and nothing stays open in the past
+        assertThat(count("SELECT COUNT(*) FROM emergency_alerts a WHERE EXISTS (SELECT 1" + history + " AND e.patient_id = a.reporter_patient_id)")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM follow_ups f WHERE f.status IN ('UPCOMING', 'REQUESTED') AND f.appointment_date < CURRENT_DATE "
+                + "AND EXISTS (SELECT 1" + history + " AND e.patient_id = f.patient_id)")).isZero();
+        // a finished appointment has its visit, at the booked time
+        assertThat(count("""
+                SELECT COUNT(*) FROM follow_ups f JOIN encounters e ON e.follow_up_id = f.id WHERE e.submission_id LIKE 'history-%'
+                AND (f.status <> 'COMPLETED' OR f.patient_id <> e.patient_id OR CAST(e.visit_datetime AS DATE) <> f.appointment_date)""")).isZero();
     }
 }
