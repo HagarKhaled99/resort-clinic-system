@@ -2,7 +2,7 @@
 
 The diagram is in [database-diagram.drawio](database-diagram.drawio). Open it in <https://app.diagrams.net> (File → Open from → Device) or in the draw.io app / the VS Code "Draw.io Integration" extension.
 
-The tables are made by the Flyway migrations in `backend/src/main/resources/db/migration` (V1–V44, V905.1, V950 and V952). The demo data comes from `db/demo` (V900–V906; **V906 replaces all older demo data** – see below). A plain-language guide with every table is in [GuestCare-Database-Guide.pdf](GuestCare-Database-Guide.pdf). Each table has a Java class (`@Entity`) with the name shown under the table name in the diagram.
+The tables are made by the Flyway migrations in `backend/src/main/resources/db/migration` (V1–V53, V905.1, V950 and V952). The demo data comes from `db/demo` (V900–V906; **V906 replaces all older demo data** – see below). [GuestCare-Database-Guide.pdf](GuestCare-Database-Guide.pdf) is a plain-language guide to the first 15 tables (state of 15 December 2026, V1–V22); for later tables and columns this file is the current one. Each table has a Java class (`@Entity`) with the name shown under the table name in the diagram.
 
 ## Two schemas: hotel and clinic (V950, 26 December 2026)
 
