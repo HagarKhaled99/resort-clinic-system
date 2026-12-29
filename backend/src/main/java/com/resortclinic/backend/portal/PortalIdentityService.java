@@ -150,7 +150,7 @@ public class PortalIdentityService {
     /** Who waits for the nurse: forgot the PIN and has no e-mail. A person who left the hotel is no longer listed. */
     @Transactional(readOnly = true)
     public List<PinRequest> waitingForNurse() {
-        return patients.findByPinHelpRequestedAtIsNotNullAndMergedIntoIdIsNullOrderByPinHelpRequestedAtAsc().stream()
+        return patients.findByPinHelpRequestedAtIsNotNullAndMergedIntoIdIsNullAndHiddenAtIsNullOrderByPinHelpRequestedAtAsc().stream()
                 .map(p -> new PinRequest(p.getId(), p.getFullName(), guests.access(p.getId()), p.getPinHelpRequestedAt()))
                 .filter(r -> r.access().active()).toList();
     }

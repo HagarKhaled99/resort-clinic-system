@@ -92,4 +92,26 @@ class MedicalReportTests {
             mvc.perform(get("/api/patients/" + patient + "/medical-report/html").header("Authorization", who)).andExpect(status().isForbidden());
         }
     }
+
+    @Test
+    void aRecordAddedByMistakeIsHiddenAndComesBackButNeverOneWithAVisit() throws Exception {
+        String hide = "/api/patients/" + patient + "/hide";
+        mvc.perform(post(hide).header("Authorization", tokens.nurse()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(hide).header("Authorization", tokens.hotel()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"x\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(hide).header("Authorization", tokens.nurse()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Typed twice\"}"))
+                .andExpect(status().isOk());
+        String listed = "$[?(@.id == " + patient + ")]";
+        mvc.perform(get("/api/patients").header("Authorization", tokens.doctor())).andExpect(jsonPath(listed).isEmpty());
+        mvc.perform(get("/api/patients?q=Rita").header("Authorization", tokens.doctor())).andExpect(jsonPath(listed).isEmpty());
+        mvc.perform(get("/api/patients/hidden").header("Authorization", tokens.doctor()))
+                .andExpect(jsonPath("$[0].id").value(patient)).andExpect(jsonPath("$[0].reason").value("Typed twice"));
+
+        mvc.perform(post("/api/patients/" + patient + "/restore").header("Authorization", tokens.doctor())).andExpect(status().isOk());
+        mvc.perform(get("/api/patients").header("Authorization", tokens.doctor())).andExpect(jsonPath(listed).isNotEmpty());
+        visit("Cough", "Treated and discharged");
+        mvc.perform(post(hide).header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Mistake\"}"))
+                .andExpect(status().isConflict()).andExpect(status().reason(org.hamcrest.Matchers.containsString("a visit")));
+    }
 }

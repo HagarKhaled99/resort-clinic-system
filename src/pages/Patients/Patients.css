@@ -364,3 +364,14 @@
 .pt-walkin-list li span { display: grid; gap: 2px; }
 .pt-walkin-list small { color: var(--ink-muted); }
 .pt-walkin-msg { margin: 0; color: var(--danger-ink); }
+/* Added by mistake: hide a record, and bring it back */
+.pt-mistake { display: grid; gap: 8px; margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; }
+.pt-mistake label { display: grid; gap: 4px; font-weight: 600; }
+.pt-mistake input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-weight: 400; }
+.pt-mistake-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-panel > .btn-sm:last-child { margin-top: 18px; }
+.pt-hidden { margin-top: 12px; font-size: 13.5px; }
+.pt-hidden summary { cursor: pointer; color: var(--ink-muted); }
+.pt-hidden ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.pt-hidden li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pt-hidden small { display: block; color: var(--ink-muted); }

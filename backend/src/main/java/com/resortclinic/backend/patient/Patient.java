@@ -106,6 +106,11 @@ public class Patient {
     @Column(name = "merged_into_id")
     private Long mergedIntoId;
 
+    /** Added by mistake (V53): not listed any more, nothing is deleted, staff can bring it back. */
+    private LocalDateTime hiddenAt;
+    private Long hiddenBy;
+    private String hiddenReason;
+
     /** Language of the intake form (en, ar, de, it, ru, pl). */
     private String language;
 
@@ -237,6 +242,22 @@ public class Patient {
     void setEmailFrom(Patient other) { this.email = other.email; }
     public Long getGuardianPatientId() { return guardianPatientId; }
     public void setGuardianPatientId(Long id) { this.guardianPatientId = id; }
+    public boolean isHidden() { return hiddenAt != null; }
+    public LocalDateTime getHiddenAt() { return hiddenAt; }
+    public String getHiddenReason() { return hiddenReason; }
+
+    public void hide(String reason, Long userId) {
+        hiddenAt = LocalDateTime.now();
+        hiddenBy = userId;
+        hiddenReason = reason;
+    }
+
+    public void restore() {
+        hiddenAt = null;
+        hiddenBy = null;
+        hiddenReason = null;
+    }
+
     public Long getMergedIntoId() { return mergedIntoId; }
     public void mergeInto(Long keptId) { this.mergedIntoId = keptId; }
     public String getLanguage() { return language; }

@@ -49,6 +49,7 @@ GRANT SELECT, INSERT, UPDATE ON users, login_codes, password_reset_requests TO h
 | V50 | `patients.pin_help_requested_at` (forgot the PIN, no e-mail: waits for the nurse) |
 | V51 | `patients.travel_company`, `patients.tour_guide_phone` (from the paper intake form; the guest fills them in) |
 | V52 | `follow_ups.status` also `CANCELLED`; `follow_ups.cancelled_by` (`PATIENT` or `CLINIC`) |
+| V53 | `patients.hidden_at`, `hidden_by`, `hidden_reason` (added by mistake: not listed, nothing deleted) |
 | demo V951 | demo PIN code for the made-up patients |
 
 V950 and V952 have high numbers because they must run after the demo data (V900–V911), which still writes the old table.

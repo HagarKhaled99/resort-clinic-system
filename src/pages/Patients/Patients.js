@@ -10,6 +10,7 @@ import { isDoctor } from "../../utils/auth";
 import PortalAccess from "./PortalAccess";
 import RoomWalkIn from "./RoomWalkIn";
 import MedicalReport from "./MedicalReport";
+import { HiddenPatients, HidePatient } from "./AddedByMistake";
 import PatientIntakeForms from "../PatientIntakeForm/PatientIntakeForms";
 import { linkRoomGuest } from "../../utils/roomGuests";
 import {
@@ -229,9 +230,10 @@ function Patients() {
   // A hotel guest chosen in "walk-in": their record is connected with the room login after it is saved
   const [walkIn, setWalkIn] = useState(null); // { ref, name, room }
 
-  const filtered = list.filter((p) => {
   const [reportOf, setReportOf] = useState(null); // the patient whose medical report is open
+  const [hiddenVersion, setHiddenVersion] = useState(0); // a record was hidden: load that list again
 
+  const filtered = list.filter((p) => {
     const q = search.toLowerCase();
     if (stayFilter !== "all" && stayOf(p) !== stayFilter) return false;
     return (
@@ -345,8 +347,15 @@ function Patients() {
     return closeForm();
   };
 
+  const showAgain = (id) => {
+    const fresh = getPatients();
+    setList(fresh);
+    setSelectedId(fresh.some((p) => p.id === id) ? id : fresh[0]?.id);
+  };
+
   return (
     <div className="pt-page">
+      {reportOf && <MedicalReport patient={reportOf} onClose={() => setReportOf(null)} />}
       {/* ---------- Header ---------- */}
       <section className="pt-head">
         <div>
@@ -355,7 +364,6 @@ function Patients() {
         </div>
         <button className="btn btn-primary" onClick={toggleForm}>
           <PlusIcon size={17} /> {showForm ? "Cancel" : "New patient"}
-      {reportOf && <MedicalReport patient={reportOf} onClose={() => setReportOf(null)} />}
         </button>
       </section>
 
@@ -669,6 +677,7 @@ function Patients() {
             ))}
           </ul>
           {filtered.length === 0 && <p className="pt-empty">No patients found.</p>}
+          <HiddenPatients version={hiddenVersion} onRestored={showAgain} />
         </aside>
 
         {/* ---------- Patient record ---------- */}
@@ -691,6 +700,12 @@ function Patients() {
                   <PrinterIcon size={16} /> Intake form
                 </button>
                 {isDoctor() && (
+                  <button className="btn btn-outline" onClick={() => setReportOf(selected)}
+                          title="Medical report from arrival to departure, with every visit">
+                    <PrinterIcon size={16} /> Print report
+                  </button>
+                )}
+                {isDoctor() && (
                   <button
                     className="btn btn-primary"
                     onClick={() => navigate(`/encounter?patient=${selected.id}`)}
@@ -699,12 +714,6 @@ function Patients() {
                   </button>
                 )}
               </header>
-                {isDoctor() && (
-                  <button className="btn btn-outline" onClick={() => setReportOf(selected)}
-                          title="Medical report from arrival to departure, with every visit">
-                    <PrinterIcon size={16} /> Print report
-                  </button>
-                )}
 
               {hasAllergy(selected.allergies) && (
                 <div className="pt-alert">
@@ -848,6 +857,12 @@ function Patients() {
                     );
                   })}
                 </ul>
+              )}
+
+              {patientVisits.length === 0 && (
+                <HidePatient key={selected.id} patient={selected}
+                             inUse={patientFollowUps.some((f) => ["Requested", "Upcoming"].includes(f.status))}
+                             onHidden={() => { setHiddenVersion((n) => n + 1); showAgain(null); }} />
               )}
             </>
           ) : (
