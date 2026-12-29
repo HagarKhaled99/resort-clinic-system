@@ -42,8 +42,11 @@ public class StatisticsController {
     @GetMapping("/api/statistics/rooms")
     @PreAuthorize("hasAnyRole('DOCTOR','HOTEL')")
     public List<RoomStatistics.Room> rooms(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String month) {
-        String hotelCode = currentUser.require(jwt).getHotelCode(); // null: the doctor and the central hotel account
+        var user = currentUser.require(jwt);
+        String hotelCode = user.getHotelCode(); // null: the doctor and the central hotel account
+        boolean doctor = user.getRole() == com.resortclinic.backend.user.Role.DOCTOR;
         return rooms.rooms(month == null ? YearMonth.now() : YearMonth.parse(month)).stream()
-                .filter(r -> hotelCode == null || r.room().startsWith(hotelCode + "-")).toList();
+                .filter(r -> hotelCode == null || r.room().startsWith(hotelCode + "-"))
+                .map(r -> doctor ? r : r.forHotel()).toList();
     }
 }

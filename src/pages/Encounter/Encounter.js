@@ -18,9 +18,10 @@ import {
   examinationOptions,
   diagnosesByClassification,
   dispositionOptions,
+  REFUSALS,
   OTHER,
 } from "../../data/encounterOptions";
-import { EncounterIcon, AlertIcon, ClockIcon, PinIcon, ChevronDownIcon } from "../../components/Icons";
+import { EncounterIcon, PrinterIcon, AlertIcon, ClockIcon, PinIcon, ChevronDownIcon } from "../../components/Icons";
 import FollowUpReach from "./FollowUpReach";
 import DssPanel from "./DssPanel";
 import DssConfirmDialog from "./DssConfirmDialog";
@@ -31,6 +32,7 @@ import ChipPicker from "./ChipPicker";
 import InvestigationPicker from "./InvestigationPicker";
 import PrescriptionEditor, { emptyRx, isStarted, newKey } from "./PrescriptionEditor";
 import PrescriptionDialog from "./PrescriptionDialog";
+import RefusalForm from "./RefusalForm";
 import SuggestionPanel from "./SuggestionPanel";
 import { checkKey, demoCheck, fieldFlags, incompleteMedicines, runDssCheck, unresolved } from "./dss";
 import { encounterToApi } from "../../utils/encounterStore";
@@ -72,7 +74,7 @@ const emptyForm = {
   durationCustom: "",
   painSeverity: "",
   historyExtra: "",
-  classification: caseClassifications[0],
+  classification: "", // optional: a visit without one is saved as "Other", never as the first of the list
   systolic: "",
   diastolic: "",
   pulse: "",
@@ -125,6 +127,12 @@ const newFormId = () => `${Date.now().toString(36)}-${Math.random().toString(36)
 const FLAG_NOTE = { critical: "See decision support", warning: "See decision support", missing: "Not recorded – see missing information" };
 // The follow-up planned in a visit: saved on the visit (demo) or looked up by its id (database)
 const plannedOf = (v) => v.plannedFollowUp || (v.plannedFollowUpId ? getFollowUp(v.plannedFollowUpId) : null);
+/** The refusal form of a visit: what the doctor already wrote is printed, the rest stays an empty line. */
+const refusalOf = (visit, patient, date) => ({
+  kind: visit.disposition, patient, date, doctorName: getCurrentUser()?.name || "", complaint: visit.complaint,
+  recommended: visit.disposition === "Refused investigation" ? (visit.investigations || []).map((i) => i.label)
+    : visit.disposition === "Refused management" ? [...(visit.treatments || []), ...(visit.prescriptions || []).map((p) => p.name)] : [],
+});
 const hasVitals = (v) => v && VITAL_FIELDS.some((k) => v[k]);
 
 /**
@@ -162,6 +170,7 @@ function Encounter() {
   const [editing, setEditing] = useState(null); // the saved visit that is being corrected
   const [lastSaved, setLastSaved] = useState(null); // { id } of the visit saved last, for its prescription
   const [document_, setDocument] = useState(null); // id of the visit whose prescription is open
+  const [refusal, setRefusal] = useState(null); // what the refusal form on the screen is filled with
   const [checking, setChecking] = useState(false);
   const [, setSavedCount] = useState(0); // re-read today's list after a save
   const [message, setMessage] = useState({ text: "", type: "" });
@@ -349,7 +358,7 @@ function Encounter() {
     history: buildHistory(form),
     vitals: pickVitals(form),
     examination: buildExamination(form),
-    classification: form.classification,
+    classification: form.classification || "Other",
     diagnoses: form.diagnoses,
     suspectedDiagnoses: form.suspected,
     diagnosis: (form.diagnoses.length ? form.diagnoses : form.suspected).join("; "),
@@ -402,8 +411,7 @@ function Encounter() {
       return fail(`${selectedMed.name} is chosen but not added to the prescription. Press "${replacesLine ? "Save medicine" : "Add medicine"}" (or clear the choice) before saving.`);
     }
     if (form.symptoms.length === 0) return fail("Choose or add at least one main complaint.");
-    if (!form.classification) return fail("Choose the case classification.");
-    if (form.diagnoses.length + form.suspected.length === 0) return fail("Choose or add at least one confirmed or suspected diagnosis.");
+    if (!buildVisit().disposition) return fail(form.disposition === OTHER ? "Write the management." : "Choose the management.");
     setMessage({ text: "", type: "" }); // an earlier "please choose …" is answered now
 
     const followUp = form.needsFollowUp === "yes";
@@ -565,6 +573,7 @@ function Encounter() {
 
   return (
     <div className="enc-page">
+      {refusal && <RefusalForm {...refusal} onClose={() => setRefusal(null)} />}
       {document_ && <PrescriptionDialog encounterId={document_} onClose={() => setDocument(null)} />}
       {/* Sila beside the visit: minimizing keeps the conversation; closing or minimizing never touches the form */}
       {selectedPatient && sila !== "closed" && (
@@ -675,6 +684,7 @@ function Encounter() {
               : <p className="enc-note">Choose the patient to record vital signs.</p>
           ) : (<>
           <div className="enc-sections-bar">
+            <span className="enc-hint enc-required-note">Required: main complaint and management. Everything else is optional.</span>
             <button type="button" className="enc-link" onClick={() => setClosed(new Set())}>Open all</button>
             <button type="button" className="enc-link" onClick={() => setClosed(new Set(SECTION_TITLES))}>Close all</button>
           </div>
@@ -844,6 +854,7 @@ function Encounter() {
             <label>
               Classification
               <select name="classification" value={form.classification} onChange={handleClassification}>
+                <option value="">Not chosen</option>
                 {caseClassifications.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
@@ -851,7 +862,8 @@ function Encounter() {
             </label>
 
             <ChipPicker label="Diagnosis (confirmed by the doctor)" options={diagnosisOptions} value={form.diagnoses} onChange={setList("diagnoses")}
-                        category="DIAGNOSIS" otherLabel="Other diagnosis" searchable />
+                        category="DIAGNOSIS" otherLabel="Other diagnosis" searchable
+                        hint={form.classification ? undefined : "Choose a classification to see its usual diagnoses, or add one below."} />
             {form.suspected.length > 0 && (
               <div className="enc-confirm-suspected">
                 <span className="enc-hint">Still suspected:</span>
@@ -870,7 +882,7 @@ function Encounter() {
 
             <div className="enc-grid enc-grid-2">
               <label>
-                Management
+                <span>Management <span className="required" aria-hidden="true">*</span></span>
                 <select name="disposition" value={form.disposition} onChange={handleChange}>
                   <option value="">Select…</option>
                   {[...dispositionOptions.filter((o) => o !== OTHER), ...storedOptions("DISPOSITION"),
@@ -884,6 +896,15 @@ function Encounter() {
                          value={form.dispositionOther} onChange={handleChange} />
                 )}
               </label>
+              {REFUSALS[form.disposition] && (
+                <div className="enc-refusal">
+                  <span className="enc-hint">The patient signs a refusal form.</span>
+                  <button type="button" className="btn btn-outline" disabled={!selectedPatient}
+                          onClick={() => setRefusal(refusalOf(buildVisit(), selectedPatient, editing?.date || today))}>
+                    <PrinterIcon size={16} /> Print refusal form
+                  </button>
+                </div>
+              )}
             </div>
 
             <ChipPicker label="Treatment" options={TREATMENTS} value={form.treatments} onChange={setList("treatments")} category="TREATMENT" otherLabel="Other treatment" />
@@ -1000,7 +1021,7 @@ function Encounter() {
                           {(v.diagnoses?.length > 0 || (!v.diagnoses && v.diagnosisStatus === "Confirmed")) && (
                             <p><b>Diagnosis:</b> {v.diagnoses?.join("; ") || v.diagnosis}</p>
                           )}
-                          {(v.suspectedDiagnoses?.length > 0 || (!v.suspectedDiagnoses && v.diagnosisStatus !== "Confirmed")) && (
+                          {(v.suspectedDiagnoses?.length > 0 || (!v.suspectedDiagnoses && v.diagnosis && v.diagnosisStatus !== "Confirmed")) && (
                             <p><b>Suspected:</b> {v.suspectedDiagnoses?.join("; ") || v.diagnosis}</p>
                           )}
                           {v.investigation && <p><b>Investigations:</b> {v.investigation}</p>}
@@ -1025,6 +1046,7 @@ function Encounter() {
                     <div className="enc-row-side">
                       <span className="badge badge-muted">{v.classification}</span>
                       {doctor && <button type="button" className="enc-link" onClick={() => correct(v.id)}>Correct</button>}
+                      {doctor && p && REFUSALS[v.disposition] && <button type="button" className="enc-link" onClick={() => setRefusal(refusalOf(v, p, v.date))}>Refusal form</button>}
                       {doctor && isBackendEnabled() && <button type="button" className="enc-link" onClick={() => setDocument(v.id)}>Prescription</button>}
                     </div>
                   </li>

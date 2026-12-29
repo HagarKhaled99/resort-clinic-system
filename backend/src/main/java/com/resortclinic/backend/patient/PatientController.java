@@ -30,6 +30,7 @@ import jakarta.validation.Valid;
  *   GET  /api/patients/{id}
  *   POST /api/patients            register a patient
  *   PUT  /api/patients/{id}       edit a patient
+ *   GET  /api/patients/hidden     records added by mistake; POST /{id}/hide (with a reason) and /{id}/restore
  *   GET  /api/patients/me         (PATIENT) own record (room login: the person chosen in the portal, X-Patient-Id)
  *   GET  /api/patients/mine       (PATIENT) the records of everybody in the room who has used the clinic
  */
@@ -123,6 +124,35 @@ public class PatientController {
     public PatientIdentityService.Review decide(@PathVariable Long reviewId, @Valid @RequestBody IdentityDecision d,
                                                 @AuthenticationPrincipal Jwt jwt) {
         return identity.decide(reviewId, d.decision(), d.note(), currentUser.require(jwt).getId());
+    }
+
+    public record HideRequest(@jakarta.validation.constraints.NotBlank(message = "Write why this record is hidden.")
+                              @jakarta.validation.constraints.Size(max = 200) String reason) {
+    }
+
+    public record HiddenPatient(Long id, String fullName, String room, java.time.LocalDateTime hiddenAt, String reason) {
+        static HiddenPatient from(Patient p) {
+            return new HiddenPatient(p.getId(), p.getFullName(), p.getRoom(), p.getHiddenAt(), p.getHiddenReason());
+        }
+    }
+
+    @GetMapping("/hidden")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    public List<HiddenPatient> hidden() {
+        return service.hidden().stream().map(HiddenPatient::from).toList();
+    }
+
+    /** Added by mistake: leaves the lists, nothing is deleted. 409 when the record is already in use (e.g. it has a visit). */
+    @PostMapping("/{id}/hide")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    public HiddenPatient hide(@PathVariable Long id, @Valid @RequestBody HideRequest r, @AuthenticationPrincipal Jwt jwt) {
+        return HiddenPatient.from(service.hide(id, r.reason(), currentUser.require(jwt).getId()));
+    }
+
+    @PostMapping("/{id}/restore")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    public PatientDto restore(@PathVariable Long id) {
+        return PatientDto.from(service.restore(id));
     }
 
     @PutMapping("/{id}")

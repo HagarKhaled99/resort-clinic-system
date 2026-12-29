@@ -98,7 +98,7 @@ class IssuedPrescriptionTests {
     }
 
     @Test
-    void onlyTheTestsTheDoctorRequestedAreSavedReopenedAndPrinted() throws Exception {
+    void onlyTheTestsTheDoctorRequestedAreSavedAndPrintedInTheReport() throws Exception {
         String body = mvc.perform(post("/api/encounters").header("Authorization", tokens.doctor()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"patientId":%d,"mainComplaints":["Flank pain"],"classification":"Other","diagnoses":["Pyelonephritis"],
                  "investigations":[{"label":"Urinalysis","category":"LAB_URINE"},{"label":"urinalysis ","category":"LAB_URINE"},{"label":"Urine culture, midstream","category":"LAB_URINE"}],
@@ -114,9 +114,10 @@ class IssuedPrescriptionTests {
                 .andExpect(jsonPath("$.investigations[*].label").value(org.hamcrest.Matchers.contains("Urinalysis", "Urine culture, midstream")));
         assertThat(jdbc.queryForList("SELECT decision FROM dss_suggestion_decisions WHERE encounter_id = ? ORDER BY id", String.class, encounter))
                 .containsExactly("ACCEPTED", "EDITED", "REJECTED");
-        int id = issued();
-        send(id);
-        assertThat(portal(nora, "/" + id + "/html").andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+        // no medicine: nothing to print on a prescription; the requests are in the medical report
+        issue(true, null).andExpect(status().isBadRequest()).andExpect(status().reason("The visit has no medicine to print."));
+        assertThat(mvc.perform(get("/api/patients/" + nora.patientId() + "/medical-report/html").header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
                 .containsOnlyOnce("Urinalysis").contains("Urine culture, midstream").doesNotContain("Ketones", "SUG-");
     }
 
@@ -131,8 +132,8 @@ class IssuedPrescriptionTests {
         send(id).andExpect(jsonPath("$.timesSent").value(2));
         portal(nora, "").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].isNew").value(true));
         String html = portal(nora, "/" + id + "/html").andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).contains("Nora Lind", "Acute bronchitis", "Azithromycin 500 mg", "Chest X-ray", "Drink &lt;enough&gt; &amp; rest", "Doctor's signature")
-                .doesNotContain("SECRET", "incomplete", "NEWS2", "ALLERGY", "Suspected");
+        assertThat(html).contains("Nora Lind", "Acute bronchitis", "Azithromycin 500 mg", "Doctor's signature")
+                .doesNotContain("Chest X-ray", "Drink", "SECRET", "incomplete", "NEWS2", "ALLERGY", "Suspected");
         portal(nora, "").andExpect(jsonPath("$[0].isNew").value(false));
         byte[] pdf = portal(nora, "/" + id + "/pdf").andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 5, java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo("%PDF-");

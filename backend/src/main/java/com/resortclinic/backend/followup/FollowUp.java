@@ -24,7 +24,7 @@ import jakarta.persistence.Table;
 public class FollowUp {
 
     /** OVERDUE and TODAY are not stored – they are calculated (see {@link #displayStatus}). */
-    public enum Status { REQUESTED, UPCOMING, COMPLETED, MISSED, DECLINED }
+    public enum Status { REQUESTED, UPCOMING, COMPLETED, MISSED, DECLINED, CANCELLED }
 
     /** Created during an encounter (doctor), by staff on the Follow-Ups page, or booked by the patient. */
     public enum Source { ENCOUNTER, STAFF, PATIENT_BOOKING }
@@ -64,6 +64,14 @@ public class FollowUp {
     /** Missed appointment that the patient booked again: id of the new booking. */
     @Column(name = "rebooked_as")
     private Long rebookedAs;
+
+    public enum CancelledBy { PATIENT, CLINIC }
+
+    /** Who cancelled the appointment (V52); NULL unless CANCELLED. */
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "cancelled_by")
+    private CancelledBy cancelledBy;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -106,6 +114,18 @@ public class FollowUp {
         bookedSlot = null;   // the slot is free again
     }
 
+    /** The visit will not take place: the patient or the clinic cancels it. The time is free again. */
+    public void cancel(CancelledBy by) {
+        if (status != Status.REQUESTED && status != Status.UPCOMING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This appointment is already " + status + ".");
+        }
+        status = Status.CANCELLED;
+        cancelledBy = by;
+        bookedSlot = null;
+    }
+
+    public CancelledBy getCancelledBy() { return cancelledBy; }
+
     public void markMissed() {
         requireStatus(Status.UPCOMING);
         status = Status.MISSED;
@@ -123,7 +143,7 @@ public class FollowUp {
      * new time and is upcoming again. Completed, declined or already rebooked ones cannot be moved.
      */
     public void reschedule(LocalDate newDate, LocalTime newTime) {
-        if (status == Status.COMPLETED || status == Status.DECLINED) {
+        if (status == Status.COMPLETED || status == Status.DECLINED || status == Status.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A " + status + " follow-up cannot be moved.");
         }
         if (status == Status.MISSED) {

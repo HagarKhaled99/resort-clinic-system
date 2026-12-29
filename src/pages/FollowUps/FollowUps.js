@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { todayISO } from '../../data/mockData';
 import { getPatients, getPatient } from '../../utils/patientStore';
 import {
-  addFollowUp, confirmRequest, declineRequest, displayStatus, getFollowUps, markMissed, reschedule, syncFollowUps, undoMissed,
+  addFollowUp, cancelAppointment, confirmRequest, declineRequest, displayStatus, getFollowUps, markMissed, reschedule, syncFollowUps, undoMissed,
 } from '../../utils/followUpStore';
 import './FollowUps.css';
 import ClinicHoursSettings from './ClinicHoursSettings';
@@ -11,7 +11,7 @@ import { isDoctor } from '../../utils/auth';
 import useClinicData from '../../utils/useClinicData';
 import SlotSelect from '../../components/SlotSelect';
 
-const TABS = ['All', 'Today', 'Upcoming', 'Overdue', 'Requested', 'Completed', 'Missed'];
+const TABS = ['All', 'Today', 'Upcoming', 'Overdue', 'Requested', 'Completed', 'Missed', 'Cancelled'];
 
 const SOURCE_LABELS = { ENCOUNTER: 'From a visit', STAFF: 'Staff', PATIENT_BOOKING: 'Patient booking' };
 
@@ -72,6 +72,11 @@ export default function FollowUps() {
     const { id, date, time } = rescheduling;
     if (show(reschedule(id, date, time), 'Follow-up moved.')) setRescheduling(null);
   }
+
+  const cancel = (a, name) => {
+    if (!window.confirm(`Cancel the visit of ${name || 'this patient'} on ${a.date} at ${a.time}? The time becomes free for others.`)) return;
+    show(cancelAppointment(a.id), 'Visit cancelled – the time is free again.');
+  };
 
   // Start visit -> a new encounter for this patient, linked to the follow-up.
   // The Encounter page marks the follow-up Completed when the encounter is saved.
@@ -158,7 +163,9 @@ export default function FollowUps() {
                   <td>{a.time}</td>
                   <td>{a.reason}</td>
                   <td>{SOURCE_LABELS[a.source] || a.source}</td>
-                  <td><span className={`fu-status ${status.toLowerCase()}`}>{status}</span></td>
+                  <td><span className={`fu-status ${status.toLowerCase()}`}>{status}</span>
+                    {status === 'Cancelled' && a.cancelledBy && <small className="fu-note"> by the {a.cancelledBy === 'PATIENT' ? 'patient' : 'clinic'}</small>}
+                  </td>
                   <td className="fu-actions">
                     {status === 'Requested' && (
                       <>
@@ -177,6 +184,8 @@ export default function FollowUps() {
                                 aria-label={`Mark ${p?.name} as missed`}>Mark missed</button>
                         <button type="button" className="fu-action" onClick={() => setRescheduling({ id: a.id, date: a.date, time: a.time })}
                                 aria-label={`Reschedule ${p?.name}`}>Reschedule</button>
+                        <button type="button" className="fu-action danger" onClick={() => cancel(a, p?.name)}
+                                aria-label={`Cancel visit of ${p?.name}`}>Cancel visit</button>
                       </>
                     )}
 

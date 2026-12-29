@@ -589,3 +589,7 @@
 @media (max-width: 600px) {
   .enc-rx-form .enc-rx-grid { grid-template-columns: 1fr; }
 }
+.enc-refusal { display: grid; gap: 6px; align-content: end; justify-items: start; }
+.enc-refusal .btn { display: inline-flex; align-items: center; gap: 8px; }
+.enc-required-note { margin-right: auto; }
+.enc-sections-bar .enc-link { white-space: nowrap; flex-shrink: 0; }

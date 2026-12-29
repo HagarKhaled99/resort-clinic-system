@@ -196,3 +196,18 @@ test('prescriptions have their own screen', () => {
   renderPortal('/portal/prescriptions');
   expect(screen.getByRole('heading', { name: 'My Prescriptions' })).toBeInTheDocument();
 });
+
+test('the patient cancels an own appointment after a question', async () => {
+  const booked = addFollowUp({ patientId: 1, date: inDays(6), time: '18:00', reason: 'Not needed any more' }).followUp;
+  const ask = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  renderPortal();
+  const row = screen.getByText('18:00 · Not needed any more').closest('li');
+  fireEvent.click(within(row).getByRole('button', { name: /^Cancel visit/ }));
+  expect(getFollowUp(booked.id).status).toBe('Upcoming');
+  fireEvent.click(within(row).getByRole('button', { name: /^Cancel visit/ }));
+  expect(await screen.findByText('Your visit is cancelled.')).toBeInTheDocument();
+  expect(getFollowUp(booked.id)).toEqual(expect.objectContaining({ status: 'Cancelled', cancelledBy: 'PATIENT' }));
+  expect(within(row).getByText('Cancelled')).toBeInTheDocument();
+  expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+  ask.mockRestore();
+});

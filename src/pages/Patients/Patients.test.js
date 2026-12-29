@@ -200,3 +200,30 @@ test('still here / left comes from the departure day the patient told the clinic
   expect(container.querySelector('input[name="departureDate"]')).not.toHaveAttribute('readonly');
   expect(container.querySelector('input[name="email"]')).toBeInTheDocument();
 });
+
+test('a patient added by mistake is hidden with a reason and can be brought back', async () => {
+  const wrong = savePatient({ name: 'Mistake Person', room: '777', nationality: 'Italian', gender: 'Male', dateOfBirth: '1990-01-01' });
+  renderPage(`/patients?patient=${wrong.id}`);
+  fireEvent.click(screen.getByRole('button', { name: 'Added by mistake' }));
+  expect(screen.getByRole('button', { name: 'Hide record' })).toBeDisabled(); // the reason is needed
+  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Entered twice' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Hide record' }));
+  const back = await screen.findByRole('button', { name: 'Bring back Mistake Person' });
+  expect(getPatients().some((p) => p.id === wrong.id)).toBe(false);
+  expect(screen.getByText('Entered twice')).toBeInTheDocument();
+  fireEvent.click(back);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Bring back Mistake Person' })).not.toBeInTheDocument());
+  expect(getPatients().some((p) => p.id === wrong.id)).toBe(true);
+});
+
+test('a patient with a visit cannot be hidden, and only the doctor prints the report', async () => {
+  const seen = savePatient({ name: 'Seen Person', room: '778', nationality: 'Italian', gender: 'Male', dateOfBirth: '1990-01-01' });
+  addEncounter({ patientId: seen.id, complaint: 'Cough', diagnosis: '', classification: 'Other' });
+  const { unmount } = renderPage(`/patients?patient=${seen.id}`);
+  expect(screen.queryByRole('button', { name: 'Added by mistake' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Print report/ })).not.toBeInTheDocument();
+  unmount();
+  await login('doctor', '1234', 'doctor');
+  renderPage(`/patients?patient=${seen.id}`);
+  expect(screen.getByRole('button', { name: /Print report/ })).toBeInTheDocument();
+});

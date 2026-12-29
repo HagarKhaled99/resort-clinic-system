@@ -2,7 +2,6 @@ package com.resortclinic.backend.statistics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -97,9 +96,10 @@ class RoomStatisticsTests {
                 .andReturn().getResponse().getContentAsString();
         assertThat(doctor).doesNotContain("secret diagnosis").doesNotContain("Anna");
         mockMvc.perform(get("/api/statistics/rooms").header("Authorization", tokens.nurse())).andExpect(status().isForbidden());
-        // the hotel's central account: the same figures
+        // the hotel's central account: the same figures, without the appointments (Dec 29, 2026)
         mockMvc.perform(get("/api/statistics/rooms").param("month", "2031-03").header("Authorization", tokens.hotel()))
-                .andExpect(status().isOk()).andExpect(content().json(doctor));
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].visits").value(2)).andExpect(jsonPath("$[0].emergencies").value(1))
+                .andExpect(jsonPath("$[1].appointments").doesNotExist()).andExpect(jsonPath("$[1].missed").doesNotExist());
     }
 
     @Test

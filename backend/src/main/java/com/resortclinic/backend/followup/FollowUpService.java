@@ -153,6 +153,25 @@ public class FollowUpService {
     }
 
     @Transactional
+    public FollowUp cancelByClinic(Long id) {
+        FollowUp f = get(id);
+        f.cancel(FollowUp.CancelledBy.CLINIC);
+        return f;
+    }
+
+    /** Patient portal: only an own appointment that has not started yet. */
+    @Transactional
+    public FollowUp cancelByPatient(Long patientId, Long id, java.time.LocalDateTime now) {
+        FollowUp f = followUps.findById(id).filter(x -> x.getPatientId().equals(patientId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found."));
+        if (!f.getDate().atTime(f.getTime()).isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The time of this appointment has already passed.");
+        }
+        f.cancel(FollowUp.CancelledBy.PATIENT);
+        return f;
+    }
+
+    @Transactional
     public FollowUp markMissed(Long id) {
         FollowUp f = get(id);
         f.markMissed();

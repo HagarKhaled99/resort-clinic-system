@@ -27,12 +27,13 @@ public final class FollowUpDtos {
     }
 
     public record FollowUpDto(Long id, Long patientId, Long encounterId, String source, LocalDate date,
-                              String time, String reason, String status, String displayStatus, Long rebookedAs) {
+                              String time, String reason, String status, String displayStatus, Long rebookedAs, String cancelledBy) {
 
         public static FollowUpDto from(FollowUp f, LocalDate today) {
             return new FollowUpDto(f.getId(), f.getPatientId(), f.getEncounterId(), f.getSource().name(),
                     f.getDate(), f.getTime().toString().substring(0, 5), f.getReason(), f.getStatus().name(),
-                    f.displayStatus(today), f.getRebookedAs());
+                    f.displayStatus(today), f.getRebookedAs(),
+                    f.getCancelledBy() == null ? null : f.getCancelledBy().name());
         }
     }
 }

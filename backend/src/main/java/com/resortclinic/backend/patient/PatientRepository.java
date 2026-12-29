@@ -11,17 +11,20 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
     /** Search by name, room or nationality (same as the search box on the React page). */
     @Query("""
             SELECT p FROM Patient p
-            WHERE p.mergedIntoId IS NULL AND (LOWER(p.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
+            WHERE p.mergedIntoId IS NULL AND p.hiddenAt IS NULL AND (LOWER(p.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
                OR LOWER(p.room) LIKE LOWER(CONCAT('%', :q, '%'))
                OR LOWER(p.nationality) LIKE LOWER(CONCAT('%', :q, '%')))
             ORDER BY p.fullName""")
     List<Patient> search(@Param("q") String q);
 
-    /** Records merged into another one (G1, staff decision) are not listed. */
-    List<Patient> findByMergedIntoIdIsNullOrderByFullNameAsc();
+    /** Not listed: records merged into another one (G1, staff decision) and records added by mistake (V53). */
+    List<Patient> findByMergedIntoIdIsNullAndHiddenAtIsNullOrderByFullNameAsc();
+
+    /** Added by mistake (V53), the newest decision first. */
+    List<Patient> findByHiddenAtIsNotNullOrderByHiddenAtDesc();
 
     /** Waiting for the nurse: a new PIN code without e-mail, the longest wait first. */
-    List<Patient> findByPinHelpRequestedAtIsNotNullAndMergedIntoIdIsNullOrderByPinHelpRequestedAtAsc();
+    List<Patient> findByPinHelpRequestedAtIsNotNullAndMergedIntoIdIsNullAndHiddenAtIsNullOrderByPinHelpRequestedAtAsc();
 
     List<Patient> findByPhone(String phone);
 

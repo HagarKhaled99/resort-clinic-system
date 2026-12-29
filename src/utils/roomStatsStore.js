@@ -37,7 +37,7 @@ export function buildRoomStats(month, { stays, encounters, followUps, emergencie
   };
   encounters.forEach((e) => { const r = roomOf(e.patientId, e.date); if (r) r.visits += 1; });
   emergencies.forEach((a) => { const r = roomOf(a.reporterPatientId, a.date); if (r) r.emergencies += 1; });
-  followUps.filter((f) => f.status !== 'Declined').forEach((f) => {
+  followUps.filter((f) => !['Declined', 'Cancelled'].includes(f.status)).forEach((f) => {
     const r = roomOf(f.patientId, f.date);
     if (!r) return;
     r.appointments += 1;

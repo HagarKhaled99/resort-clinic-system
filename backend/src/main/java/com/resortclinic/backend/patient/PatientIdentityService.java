@@ -150,7 +150,7 @@ public class PatientIdentityService {
     }
 
     private static void add(Map<Long, Candidate> found, Patient p, String basis, Long excludeId) {
-        if (p.getMergedIntoId() != null || p.getId().equals(excludeId) || found.containsKey(p.getId())) return;
+        if (p.getMergedIntoId() != null || p.isHidden() || p.getId().equals(excludeId) || found.containsKey(p.getId())) return;
         found.put(p.getId(), new Candidate(p.getId(), p.getFullName(), p.getDateOfBirth(), p.getPatientType().name(),
                 p.getPlaceOfStay(), p.getRoom(), p.getPhone(), basis));
     }

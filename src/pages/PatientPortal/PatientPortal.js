@@ -10,7 +10,7 @@ import { getCurrentUser } from '../../utils/auth';
 import { setActingPatient } from '../../utils/api';
 import { forgetIdentity, identityStillValid, loadRoomGuests, needsIdentity, rememberedIdentity, roomGuestsNow } from '../../utils/roomGuests';
 import { getPatient } from '../../utils/patientStore';
-import { getFollowUpsForPatient, getMissedToRebook, displayStatus, syncFollowUps } from '../../utils/followUpStore';
+import { canCancel, cancelMyAppointment, getFollowUpsForPatient, getMissedToRebook, displayStatus, syncFollowUps } from '../../utils/followUpStore';
 import { syncAll } from '../../utils/syncAll';
 import { todayISO } from '../../data/mockData';
 import BookAppointmentForm from '../FollowUps/BookAppointmentForm';
@@ -25,7 +25,7 @@ import useClinicData from '../../utils/useClinicData';
 
 const statusBadge = {
   Requested: 'warning', Upcoming: 'info', Today: 'info', Overdue: 'danger',
-  Completed: 'success', Missed: 'danger', Declined: 'muted',
+  Completed: 'success', Missed: 'danger', Declined: 'muted', Cancelled: 'muted',
 };
 
 /** Each screen of the portal has its own address, so the sidebar can open it: /portal/book, /portal/intake … */
@@ -150,6 +150,12 @@ function PatientPortal() {
     setNotice('');
     setRebook(missedOne);
     navigate(`/portal/${PORTAL_PATHS[name]}`);
+  };
+  const cancelVisit = async (f) => {
+    if (!window.confirm(t.cancelQuestion(longDate(f.date), f.time))) return;
+    const result = await cancelMyAppointment(f.id);
+    setNotice(result.ok ? t.cancelDone : result.message);
+    setRefresh((n) => n + 1);
   };
   const home = () => { setRebook(null); navigate('/portal'); };
   // opened from the sidebar: a fresh booking, not the missed one chosen earlier
@@ -452,6 +458,10 @@ function PatientPortal() {
                       <span className={`badge badge-${statusBadge[status] || 'muted'}`}>
                         {waiting && <ClockIcon size={12} />} {t.status[status] || status}
                       </span>
+                      {canCancel(f) && (
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => cancelVisit(f)}
+                                aria-label={`${t.cancelVisit}: ${longDate(f.date)}, ${f.time}`}>{t.cancelVisit}</button>
+                      )}
                     </li>
                   );
                 })}

@@ -25,7 +25,7 @@ function save(list) {
 }
 
 export function getPatients() {
-  return load();
+  return load().filter((p) => !p.hiddenAt);
 }
 
 export function getPatient(id) {
@@ -35,7 +35,7 @@ export function getPatient(id) {
 /** Search by name, room or nationality (same rule as GET /api/patients?q=). */
 export function searchPatients(query) {
   const q = String(query || '').trim().toLowerCase();
-  const list = load();
+  const list = getPatients();
   if (!q) return list;
   return list.filter(
     (p) =>
@@ -131,6 +131,31 @@ export async function persistPatient(patient) {
   const result = upsert(patientFromApi(saved));
   notifyDataChanged();
   return result;
+}
+
+// ---------- Added by mistake: leaves every list, nothing is deleted, staff can bring it back ----------
+/** [{ id, name, room, reason }] */
+export async function loadHiddenPatients() {
+  if (!isBackendEnabled()) return load().filter((p) => p.hiddenAt).map((p) => ({ id: p.id, name: p.name, room: p.room, reason: p.hiddenReason }));
+  return (await apiFetch('/api/patients/hidden')).map((d) => ({ id: d.id, name: d.fullName, room: d.room || '', reason: d.reason }));
+}
+
+/** The server refuses it for a record in use (e.g. with a visit); inUse is the same rule for the demo without a server. */
+export async function hidePatient(id, reason, inUse = false) {
+  if (!isBackendEnabled()) {
+    if (inUse) throw new Error('This record is in use and cannot be hidden.');
+    savePatient({ id, hiddenAt: new Date().toISOString(), hiddenReason: reason });
+  } else {
+    await apiFetch(`/api/patients/${id}/hide`, { method: 'POST', body: { reason } });
+    save(load().filter((p) => String(p.id) !== String(id)));
+  }
+  notifyDataChanged();
+}
+
+export async function restorePatient(id) {
+  if (!isBackendEnabled()) savePatient({ id, hiddenAt: null, hiddenReason: null });
+  else upsert(patientFromApi(await apiFetch(`/api/patients/${id}/restore`, { method: 'POST' })));
+  notifyDataChanged();
 }
 
 /** Change a few fields, e.g. after the intake form: updatePatient(3, { allergies: 'Penicillin' }). */

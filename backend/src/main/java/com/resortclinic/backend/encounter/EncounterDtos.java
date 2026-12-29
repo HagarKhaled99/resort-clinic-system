@@ -69,8 +69,8 @@ public final class EncounterDtos {
     }
 
     /**
-     * POST /api/encounters and PUT /api/encounters/{id}. Patient, main complaint, classification and at least one diagnosis
-     * (confirmed or suspected) are mandatory. complaint / diagnosis / treatment / instructions as one text are still
+     * POST /api/encounters and PUT /api/encounters/{id}. Patient and main complaint are mandatory (the page also asks for the
+     * management, which is a line of the notes); no classification = "Other". complaint / diagnosis / treatment / instructions as one text are still
      * accepted from older callers; the lists win when both are sent.
      * revision (PUT): the visit as it was when the form was opened.
      * fromFollowUpId is set when the visit was opened with "Start visit" on the Follow-Ups page.
@@ -80,7 +80,7 @@ public final class EncounterDtos {
             @Size(max = 2000) String complaint,
             @Size(max = 2000) String history,
             @Size(max = 4000) String examination,
-            @NotBlank String classification,
+            @Size(max = 60) String classification,
             @Size(max = 2000) String diagnosis,
             Encounter.DiagnosisStatus diagnosisStatus,
             @Size(max = 4000) String treatment,
