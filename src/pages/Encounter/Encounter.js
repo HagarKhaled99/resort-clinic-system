@@ -18,9 +18,10 @@ import {
   examinationOptions,
   diagnosesByClassification,
   dispositionOptions,
+  REFUSALS,
   OTHER,
 } from "../../data/encounterOptions";
-import { EncounterIcon, AlertIcon, ClockIcon, PinIcon, ChevronDownIcon } from "../../components/Icons";
+import { EncounterIcon, PrinterIcon, AlertIcon, ClockIcon, PinIcon, ChevronDownIcon } from "../../components/Icons";
 import FollowUpReach from "./FollowUpReach";
 import DssPanel from "./DssPanel";
 import DssConfirmDialog from "./DssConfirmDialog";
@@ -31,6 +32,7 @@ import ChipPicker from "./ChipPicker";
 import InvestigationPicker from "./InvestigationPicker";
 import PrescriptionEditor, { emptyRx, isStarted, newKey } from "./PrescriptionEditor";
 import PrescriptionDialog from "./PrescriptionDialog";
+import RefusalForm from "./RefusalForm";
 import SuggestionPanel from "./SuggestionPanel";
 import { checkKey, demoCheck, fieldFlags, incompleteMedicines, runDssCheck, unresolved } from "./dss";
 import { encounterToApi } from "../../utils/encounterStore";
@@ -125,6 +127,12 @@ const newFormId = () => `${Date.now().toString(36)}-${Math.random().toString(36)
 const FLAG_NOTE = { critical: "See decision support", warning: "See decision support", missing: "Not recorded – see missing information" };
 // The follow-up planned in a visit: saved on the visit (demo) or looked up by its id (database)
 const plannedOf = (v) => v.plannedFollowUp || (v.plannedFollowUpId ? getFollowUp(v.plannedFollowUpId) : null);
+/** The refusal form of a visit: what the doctor already wrote is printed, the rest stays an empty line. */
+const refusalOf = (visit, patient, date) => ({
+  kind: visit.disposition, patient, date, doctorName: getCurrentUser()?.name || "", complaint: visit.complaint,
+  recommended: visit.disposition === "Refused investigation" ? (visit.investigations || []).map((i) => i.label)
+    : visit.disposition === "Refused management" ? [...(visit.treatments || []), ...(visit.prescriptions || []).map((p) => p.name)] : [],
+});
 const hasVitals = (v) => v && VITAL_FIELDS.some((k) => v[k]);
 
 /**
@@ -162,6 +170,7 @@ function Encounter() {
   const [editing, setEditing] = useState(null); // the saved visit that is being corrected
   const [lastSaved, setLastSaved] = useState(null); // { id } of the visit saved last, for its prescription
   const [document_, setDocument] = useState(null); // id of the visit whose prescription is open
+  const [refusal, setRefusal] = useState(null); // what the refusal form on the screen is filled with
   const [checking, setChecking] = useState(false);
   const [, setSavedCount] = useState(0); // re-read today's list after a save
   const [message, setMessage] = useState({ text: "", type: "" });
@@ -564,6 +573,7 @@ function Encounter() {
 
   return (
     <div className="enc-page">
+      {refusal && <RefusalForm {...refusal} onClose={() => setRefusal(null)} />}
       {document_ && <PrescriptionDialog encounterId={document_} onClose={() => setDocument(null)} />}
       {/* Sila beside the visit: minimizing keeps the conversation; closing or minimizing never touches the form */}
       {selectedPatient && sila !== "closed" && (
@@ -674,6 +684,7 @@ function Encounter() {
               : <p className="enc-note">Choose the patient to record vital signs.</p>
           ) : (<>
           <div className="enc-sections-bar">
+            <span className="enc-hint enc-required-note">Required: main complaint and management. Everything else is optional.</span>
             <button type="button" className="enc-link" onClick={() => setClosed(new Set())}>Open all</button>
             <button type="button" className="enc-link" onClick={() => setClosed(new Set(SECTION_TITLES))}>Close all</button>
           </div>
@@ -684,7 +695,6 @@ function Encounter() {
                         category="MAIN_COMPLAINT" otherLabel="Other complaint" searchable />
           </Section>
 
-            <span className="enc-hint enc-required-note">Required: main complaint and management. Everything else is optional.</span>
           {/* ---------- 2. History ---------- */}
           <Section title="History of present illness" open={!closed.has("History of present illness")} onToggle={() => toggleSection("History of present illness")}>
             <div className="enc-grid enc-grid-2">
@@ -844,6 +854,7 @@ function Encounter() {
             <label>
               Classification
               <select name="classification" value={form.classification} onChange={handleClassification}>
+                <option value="">Not chosen</option>
                 {caseClassifications.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
@@ -855,7 +866,6 @@ function Encounter() {
                         hint={form.classification ? undefined : "Choose a classification to see its usual diagnoses, or add one below."} />
             {form.suspected.length > 0 && (
               <div className="enc-confirm-suspected">
-                <option value="">Not chosen</option>
                 <span className="enc-hint">Still suspected:</span>
                 {form.suspected.map((d) => (
                   <button key={d} type="button" className="enc-link" onClick={() => setForm((f) => ({ ...f, suspected: f.suspected.filter((x) => x !== d),
@@ -886,6 +896,15 @@ function Encounter() {
                          value={form.dispositionOther} onChange={handleChange} />
                 )}
               </label>
+              {REFUSALS[form.disposition] && (
+                <div className="enc-refusal">
+                  <span className="enc-hint">The patient signs a refusal form.</span>
+                  <button type="button" className="btn btn-outline" disabled={!selectedPatient}
+                          onClick={() => setRefusal(refusalOf(buildVisit(), selectedPatient, editing?.date || today))}>
+                    <PrinterIcon size={16} /> Print refusal form
+                  </button>
+                </div>
+              )}
             </div>
 
             <ChipPicker label="Treatment" options={TREATMENTS} value={form.treatments} onChange={setList("treatments")} category="TREATMENT" otherLabel="Other treatment" />
@@ -1027,6 +1046,7 @@ function Encounter() {
                     <div className="enc-row-side">
                       <span className="badge badge-muted">{v.classification}</span>
                       {doctor && <button type="button" className="enc-link" onClick={() => correct(v.id)}>Correct</button>}
+                      {doctor && p && REFUSALS[v.disposition] && <button type="button" className="enc-link" onClick={() => setRefusal(refusalOf(v, p, v.date))}>Refusal form</button>}
                       {doctor && isBackendEnabled() && <button type="button" className="enc-link" onClick={() => setDocument(v.id)}>Prescription</button>}
                     </div>
                   </li>

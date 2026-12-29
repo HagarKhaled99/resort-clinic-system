@@ -31,12 +31,22 @@ export const diagnosesByClassification = {
   Other: ['Otitis externa', 'Conjunctivitis', 'Toothache', OTHER],
 };
 
+// "Management" values the patient signs a refusal form for (RefusalForm.js).
+export const REFUSALS = {
+  'Refused investigation': { title: 'investigation', word: 'investigation' },
+  'Refused management': { title: 'management (treatment)', word: 'management' },
+  'Refused referral': { title: 'referral to hospital', word: 'referral' },
+};
+
 // "Management" on the paper form.
 export const dispositionOptions = [
   'Treated and discharged',
   'Treated – follow-up scheduled',
   'Observation in clinic',
   'Referred to hospital',
+  'Refused investigation',
+  'Refused management',
+  'Refused referral',
   OTHER,
 ];
 

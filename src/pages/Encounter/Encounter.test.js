@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Encounter from './Encounter';
 import { login } from '../../utils/auth';
 import { getTotalStock, getStockMovements } from '../../utils/medicationStore';
+import { getPatient } from '../../utils/patientStore';
 import { getEncountersForPatient } from '../../utils/encounterStore';
 import { addFollowUp, getFollowUp, getFollowUpsForPatient } from '../../utils/followUpStore';
 
@@ -33,6 +34,38 @@ function fillMinimum() {
   choose('Main Complaints', 'Fever');
   pick('disposition', 'Treated and discharged');
 }
+
+test('only the main complaint and the management are required', () => {
+  renderAt('/encounter?patient=2');
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
+  save();
+  expect(screen.getByText('Choose or add at least one main complaint.')).toBeInTheDocument();
+  choose('Main Complaints', 'Fever');
+  save();
+  expect(screen.getByText('Choose the management.')).toBeInTheDocument();
+  pick('disposition', 'Other (specify)');
+  save();
+  expect(screen.getByText('Write the management.')).toBeInTheDocument();
+  pick('disposition', 'Treated and discharged');
+  save();
+  // nothing chosen is never saved as a real classification or diagnosis
+  expect(getEncountersForPatient(2)[0]).toEqual(expect.objectContaining({
+    complaint: 'Fever', disposition: 'Treated and discharged', classification: 'Other', diagnosis: '', diagnosisStatus: 'Provisional' }));
+});
+
+test.each(['Refused investigation', 'Refused management', 'Refused referral'])('"%s" offers the refusal form to print', (kind) => {
+  renderAt('/encounter?patient=2');
+  expect(screen.queryByRole('button', { name: 'Print refusal form' })).not.toBeInTheDocument();
+  choose('Main Complaints', 'Fever');
+  choose('Blood tests', 'Troponin');
+  pick('disposition', kind);
+  fireEvent.click(screen.getByRole('button', { name: 'Print refusal form' }));
+  const paper = screen.getByTitle('Patient refusal form document').getAttribute('srcdoc');
+  expect(paper).toContain(getPatient(2).name);
+  expect(paper).toContain('Fever');
+  expect(paper.includes('Troponin')).toBe(kind === 'Refused investigation');
+  expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled();
+});
 
 function prescribe(container, medicineName, quantity) {
   const select = screen.getByLabelText('Medicine');
@@ -140,6 +173,8 @@ test('several complaints, diagnoses and treatments are saved, and suspected stay
   expect(screen.queryByText('Diagnosis status')).not.toBeInTheDocument();
   expect(screen.queryByText(/chief complaint/i)).not.toBeInTheDocument();
   choose('Main Complaints', 'Fever', 'Cough');
+  pick('disposition', 'Treated and discharged');
+  pick('classification', 'Gastrointestinal');
   choose(DIAGNOSIS, 'Gastritis / dyspepsia', 'Constipation');
   add('Suspected diagnoses – suspected diagnosis', 'Pneumonia');
   choose('Treatment', 'Nebulization', 'Oxygen');
@@ -173,8 +208,6 @@ test('a value typed under "Other" is offered again, once, and patient details ar
   renderAt('/encounter?patient=1');
   fireEvent.click(group('Main Complaints').getByRole('button', { name: 'Show added by me (1)' })); // folded: the list stays short
   expect(group('Main Complaints').getByRole('button', { name: 'Ear ache' })).toHaveAttribute('aria-pressed', 'false');
-  pick('disposition', 'Treated and discharged');
-  pick('classification', 'Gastrointestinal');
   expect(group('Main Complaints').queryByRole('button', { name: /room 14/ })).not.toBeInTheDocument();
 });
 
