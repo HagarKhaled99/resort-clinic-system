@@ -47,6 +47,8 @@ Every diagram has a `.png` to look at and a `.drawio` to edit (open it on app.di
 
 **Prescription document** (`issued_prescriptions`). A preview is not stored. An issued document is FINAL and never changes. A correction makes a new revision and the old one becomes SUPERSEDED.
 
+**Tables:** `STATE-TABLES` describes every state and every stimulus, as in the lecture.
+
 ## Sequence diagrams
 
 - **Why:** to show the order of the messages between the person, the screen, the backend and the database, also when something goes wrong.
