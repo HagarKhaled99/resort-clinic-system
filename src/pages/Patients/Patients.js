@@ -9,6 +9,7 @@ import { hasAllergy } from "../../utils/allergyCheck";
 import { isDoctor } from "../../utils/auth";
 import PortalAccess from "./PortalAccess";
 import RoomWalkIn from "./RoomWalkIn";
+import MedicalReport from "./MedicalReport";
 import PatientIntakeForms from "../PatientIntakeForm/PatientIntakeForms";
 import { linkRoomGuest } from "../../utils/roomGuests";
 import {
@@ -229,6 +230,8 @@ function Patients() {
   const [walkIn, setWalkIn] = useState(null); // { ref, name, room }
 
   const filtered = list.filter((p) => {
+  const [reportOf, setReportOf] = useState(null); // the patient whose medical report is open
+
     const q = search.toLowerCase();
     if (stayFilter !== "all" && stayOf(p) !== stayFilter) return false;
     return (
@@ -352,6 +355,7 @@ function Patients() {
         </div>
         <button className="btn btn-primary" onClick={toggleForm}>
           <PlusIcon size={17} /> {showForm ? "Cancel" : "New patient"}
+      {reportOf && <MedicalReport patient={reportOf} onClose={() => setReportOf(null)} />}
         </button>
       </section>
 
@@ -695,6 +699,12 @@ function Patients() {
                   </button>
                 )}
               </header>
+                {isDoctor() && (
+                  <button className="btn btn-outline" onClick={() => setReportOf(selected)}
+                          title="Medical report from arrival to departure, with every visit">
+                    <PrinterIcon size={16} /> Print report
+                  </button>
+                )}
 
               {hasAllergy(selected.allergies) && (
                 <div className="pt-alert">
