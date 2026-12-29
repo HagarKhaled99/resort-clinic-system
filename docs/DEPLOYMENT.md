@@ -114,3 +114,13 @@ answer took more than a minute; afterwards answers took 0.3–0.4 seconds.
 - The image starts faster (unpacked jar, light compiler, class archive): 17.4 s before, 8.6 s after on a developer's laptop
   limited to one processor. Render's free processor is slower, so expect more there.
 - Before a demonstration, open the sign-in page two or three minutes early. Only a paid server never sleeps.
+
+## Invented history on the demonstration site
+
+The live server loads only `db/migration`. To show three months of clinic work there (invented people, no emergencies):
+
+1. Make a Neon branch as a backup.
+2. On Render set `FLYWAY_LOCATIONS` to `classpath:db/migration,classpath:db/live-history` and deploy.
+
+It runs once and only adds rows. **Never** name `db/demo` on the live server: V906 deletes the records that are there.
+Leave `db/live-history` out for a clinic with real patients.
