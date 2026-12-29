@@ -5,8 +5,8 @@
 <text x="950.0" y="76.0" font-size="16" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">GuestCare – Resort Clinic Information System</text>
 <path d="M150.0,566.0 L150.0,304.0" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#tri)"/>
 <path d="M172.0,228.4 L451.5,207.9" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M172.0,232.4 L458.2,263.8" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,221.2 L400.0,130.0 L825.0,130.0" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M172.0,574.0 L425.0,275.0 L435.0,275.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,579.6 L425.0,345.0 L435.0,345.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,584.8 L425.0,410.0 L435.0,410.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M172.0,590.4 L425.0,480.0 L435.0,480.0" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -61,7 +61,7 @@
 <path d="M1217.3,605.9 L1160.0,611.0 L1160.0,1530.0 L1163.0,1536.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M685.0,835.0 L710.0,835.0 L710.0,1525.0 L580.0,1525.0 L575.1,1536.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M685.0,930.0 L710.0,930.0 L710.0,1525.0 L580.0,1525.0 L575.1,1536.0" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M675.0,275.0 L740.0,275.0 L740.0,1542.0 L585.0,1542.0 L582.0,1545.4" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M675.0,200.0 L740.0,200.0 L740.0,1542.0 L585.0,1542.0 L582.0,1545.4" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M1455.0,962.0 L1500.0,962.0 L1500.0,1536.0" fill="none" stroke="#000000" stroke-width="1.2"/>
 <circle cx="150" cy="208" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M150,217 L150,239 M134,225 L166,225 M150,239 L137,261 M150,239 L163,261" stroke="#000" stroke-width="1.4" fill="none"/>
 <rect x="122.5" y="266" width="55" height="16" fill="#fff"/>
@@ -101,12 +101,12 @@
 <text x="1500.0" y="1614.0" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve" font-weight="bold">Web Push service</text>
 <text x="150.0" y="304.0" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#000000" xml:space="preserve"></text>
 <ellipse cx="560" cy="200" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="560.0" y="200.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View clinic opening hours</text>
-<ellipse cx="560" cy="275" rx="115.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="560.0" y="268.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Reset password / PIN with an</text>
-<text x="560.0" y="281.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">e-mail code</text>
+<text x="560.0" y="193.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Reset password / PIN with an</text>
+<text x="560.0" y="206.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">e-mail code</text>
 <ellipse cx="940" cy="130" rx="115.0" ry="24.0" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
 <text x="940.0" y="130.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">Report an emergency</text>
+<ellipse cx="560" cy="275" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="560.0" y="275.0" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View clinic opening hours</text>
 <ellipse cx="560" cy="345" rx="125.0" ry="24.0" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
 <text x="560.0" y="338.3" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">View / download my</text>
 <text x="560.0" y="351.7" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#000" xml:space="preserve">prescriptions</text>

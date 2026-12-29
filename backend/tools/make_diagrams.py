@@ -672,13 +672,12 @@ def use_case():
 
     # the lines end just beside each oval, so that no line runs through another one
     L, left, side = 560, 425, 1465
-    d.line(visitor, d.usecase('View clinic opening hours', L, 200))
-    reset = d.usecase('Reset password / PIN with an e-mail code', L, 275)
+    reset = d.usecase('Reset password / PIN with an e-mail code', L, 200)
     d.line(visitor, reset)
     emerg = d.usecase('Report an emergency', 940, 130, shared=True)
     d.line(visitor, emerg, pts=[(400, 130)])
     pu = {}
-    for key, text, y in (('rx', 'View / download my prescriptions', 345), ('login', 'Sign in and change password', 410),
+    for key, text, y in (('hours', 'View clinic opening hours', 275), ('rx', 'View / download my prescriptions', 345), ('login', 'Sign in and change password', 410),
                          ('book', 'Book, rebook or cancel an appointment', 480), ('mine', 'View my appointments', 550),
                          ('intake', 'Fill in the intake form (6 languages)', 620), ('chat', 'Ask health questions (chatbot)', 690),
                          ('pin', 'Verify individual identity (PIN)', 760),
@@ -725,7 +724,7 @@ def use_case():
     d.line(shared['sila'], azure, pts=[(1160, 611), (1160, 1530)])
     d.line(pu['reg'], mail, pts=[(710, 835), (710, 1525), (580, 1525)])
     d.line(hu['in'], mail, pts=[(710, 930), (710, 1525), (580, 1525)])
-    d.line(reset, mail, pts=[(740, 275), (740, 1542), (585, 1542)])
+    d.line(reset, mail, pts=[(740, 200), (740, 1542), (585, 1542)])
     d.line(d_only['ans'], push, pts=[(1500, 962)])
 
     d.note(['Notes',
