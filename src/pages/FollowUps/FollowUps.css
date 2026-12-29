@@ -250,6 +250,7 @@
 
 /* ---- Phase 2: requests, actions, booking form ---- */
 .fu-status.requested { background: var(--lagoon-soft); color: var(--orchid); }
+.fu-status.cancelled,
 .fu-status.declined  { background: var(--surface-sunken); color: var(--ink-muted); }
 
 .fu-count {
@@ -259,7 +260,7 @@
 }
 
 .fu-actions {
-  white-space: nowrap;
+  min-width: 190px; /* four buttons for a planned visit: two rows instead of a cut-off one */
 }
 
 .fu-action {

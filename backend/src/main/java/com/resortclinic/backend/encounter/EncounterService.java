@@ -182,7 +182,8 @@ public class EncounterService {
         Long plannedFollowUpId = null;
         if (r.followUp() != null) {
             boolean planned = followUps.forPatient(encounter.getPatientId()).stream()
-                    .anyMatch(f -> id.equals(f.getEncounterId()) && f.getSource() == FollowUp.Source.ENCOUNTER);
+                    .anyMatch(f -> id.equals(f.getEncounterId()) && f.getSource() == FollowUp.Source.ENCOUNTER
+                            && f.getStatus() != FollowUp.Status.CANCELLED);
             if (planned) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "This visit already has a follow-up. Change it on the Follow-Ups page.");
             }

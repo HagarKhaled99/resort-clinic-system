@@ -7,6 +7,7 @@
 //  Follow-up  = a visit planned for the future, with a status:
 //      Requested (patient booking) -> Upcoming (confirmed) -> Completed / Missed
 //      Requested -> Declined
+//      Requested / Upcoming -> Cancelled (by the patient or the clinic; the time is free again)
 //      Missed -> Upcoming again (staff: "Undo missed" or "Reschedule")
 //      Missed -> booked again by the patient (new Requested booking; the missed one keeps
 //                "rebookedAs" = the new id and stays Missed for the statistics)
@@ -52,10 +53,11 @@ function save(list) {
 }
 
 // ---------- Database (only when the backend is on) ----------
-const STATUS_FROM_API = { REQUESTED: 'Requested', UPCOMING: 'Upcoming', COMPLETED: 'Completed', MISSED: 'Missed', DECLINED: 'Declined' };
+const STATUS_FROM_API = { REQUESTED: 'Requested', UPCOMING: 'Upcoming', COMPLETED: 'Completed', MISSED: 'Missed', DECLINED: 'Declined', CANCELLED: 'Cancelled' };
 const fromApi = (d) => ({
   id: d.id, patientId: d.patientId, encounterId: d.encounterId, source: d.source, date: d.date, time: d.time,
   reason: d.reason, status: STATUS_FROM_API[d.status] || d.status, rebookedAs: d.rebookedAs ?? null,
+  cancelledBy: d.cancelledBy ?? null,
 });
 
 /**
@@ -250,6 +252,19 @@ function staffChange(id, allowedFrom, changes, apiAction, body) {
 
 export const confirmRequest = (id) => staffChange(id, ['Requested'], { status: 'Upcoming' }, 'confirm');
 export const declineRequest = (id) => staffChange(id, ['Requested'], { status: 'Declined' }, 'decline');
+/** Doctor / nurse: the planned visit will not take place. */
+export const cancelAppointment = (id) => staffChange(id, ['Requested', 'Upcoming'], { status: 'Cancelled', cancelledBy: 'CLINIC' }, 'cancel');
+
+/** A patient may cancel until the appointment starts. */
+export const canCancel = (f, now = new Date()) => ['Requested', 'Upcoming'].includes(f.status) && `${f.date} ${f.time}` > `${localISO(now)} ${nowHHMM(now)}`;
+
+/** Patient portal: cancel an own appointment, waiting for the database (backend on). */
+export async function cancelMyAppointment(id) {
+  if (isBackendEnabled()) return saveOnServer(`/api/appointments/${id}/cancel`);
+  if (!canCancel(getFollowUp(id) || {})) return { ok: false, message: 'This appointment can no longer be cancelled.' };
+  return change(id, ['Requested', 'Upcoming'], { status: 'Cancelled', cancelledBy: 'PATIENT' });
+}
+
 export const markMissed = (id) => staffChange(id, ['Upcoming'], { status: 'Missed' }, 'missed');
 
 const alreadyRebooked = { ok: false, message: 'The patient already booked this missed appointment again.' };

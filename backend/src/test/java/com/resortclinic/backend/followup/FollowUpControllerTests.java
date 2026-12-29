@@ -109,6 +109,32 @@ class FollowUpControllerTests {
                 .andExpect(jsonPath("$[?(@ == '10:00')]").isNotEmpty());
     }
 
+    @Test
+    void thePatientOrTheClinicCancelsAnAppointmentAndTheTimeIsFreeAgain() throws Exception {
+        FollowUp mine = service.book(annaId, day, LocalTime.of(10, 0), "Rash", LocalDate.now());
+        mockMvc.perform(post("/api/appointments/" + mine.getId() + "/cancel").header("Authorization", patientToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED")).andExpect(jsonPath("$.cancelledBy").value("PATIENT"));
+        assertThat(service.freeSlots(day, LocalDate.now(), LocalTime.now())).contains("10:00");
+        mockMvc.perform(post("/api/appointments/" + mine.getId() + "/cancel").header("Authorization", patientToken)).andExpect(status().isConflict());
+
+        FollowUp again = service.createByStaff(annaId, day, LocalTime.of(10, 0), "Rash");
+        mockMvc.perform(patch("/api/follow-ups/" + again.getId() + "/cancel").header("Authorization", patientToken)).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/follow-ups/" + again.getId() + "/cancel").header("Authorization", tokens.doctor()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cancelledBy").value("CLINIC"));
+        mockMvc.perform(patch("/api/follow-ups/" + again.getId() + "/reschedule").header("Authorization", tokens.nurse())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"%s\",\"time\":\"10:00\"}".formatted(day.plusDays(1))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void aPatientCannotCancelSomeoneElsesOrAPastAppointment() throws Exception {
+        Long ivan = jdbc.queryForObject("SELECT id FROM patients WHERE full_name = 'Ivan Petrov'", Long.class);
+        FollowUp other = service.createByStaff(ivan, day, LocalTime.of(9, 0), "BP check");
+        FollowUp past = service.createByStaff(annaId, LocalDate.now().minusDays(3), LocalTime.of(19, 0), "Check");
+        mockMvc.perform(post("/api/appointments/" + other.getId() + "/cancel").header("Authorization", patientToken)).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/appointments/" + past.getId() + "/cancel").header("Authorization", patientToken)).andExpect(status().isConflict());
+    }
+
     /**
      * The portal must show what the doctor's schedule shows: every patient's booking and the walk-in visits.
      * (The patient's browser only knows her/his own bookings, so the free times always come from here.)

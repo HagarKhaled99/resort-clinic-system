@@ -80,7 +80,7 @@ public class RoomStatistics {
                 rs -> { Counts c = roomOf(byPatient, byRoom, rs.getLong("reporter_patient_id"), rs.getDate("d")); if (c != null) c.emergencies++; },
                 from, to);
         jdbc.query("SELECT patient_id, appointment_date AS d, status FROM follow_ups"
-                        + " WHERE status <> 'DECLINED' AND appointment_date >= ? AND appointment_date < ?",
+                        + " WHERE status NOT IN ('DECLINED', 'CANCELLED') AND appointment_date >= ? AND appointment_date < ?",
                 rs -> {
                     Counts c = roomOf(byPatient, byRoom, rs.getLong("patient_id"), rs.getDate("d"));
                     if (c == null) return;

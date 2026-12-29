@@ -120,7 +120,7 @@ export const PATIENT_TYPES = [["Guest", "Hotel guest"], ["Staff", "Resort staff"
 const visitBadge = { Completed: "success", "In progress": "info", Waiting: "warning" };
 const followUpBadge = {
   Today: "info", Upcoming: "info", Overdue: "danger", Requested: "warning",
-  Completed: "success", Missed: "muted", Declined: "muted",
+  Completed: "success", Missed: "muted", Declined: "muted", Cancelled: "muted",
 };
 
 const initials = (name = "") =>

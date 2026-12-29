@@ -32,12 +32,14 @@ import jakarta.validation.Valid;
  *   POST  /api/follow-ups                       new follow-up (409 if the slot is taken)
  *   PATCH /api/follow-ups/{id}/confirm          REQUESTED -> UPCOMING
  *   PATCH /api/follow-ups/{id}/decline          REQUESTED -> DECLINED (slot freed)
+ *   PATCH /api/follow-ups/{id}/cancel           REQUESTED / UPCOMING -> CANCELLED (slot freed)
  *   PATCH /api/follow-ups/{id}/missed           UPCOMING  -> MISSED
  *   PATCH /api/follow-ups/{id}/reschedule       new date + time
  *   GET   /api/patients/{id}/follow-ups         one patient's follow-ups (patient profile)
  * Patient portal:
  *   GET   /api/appointments/free-slots?date=    free clinic slots of a day (any logged-in user)
  *   POST  /api/appointments                     book (status REQUESTED)
+ *   POST  /api/appointments/{id}/cancel         cancel an own appointment before its time
  *   GET   /api/appointments/mine                own appointments
  */
 @RestController
@@ -86,6 +88,18 @@ public class FollowUpController {
     @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
     public FollowUpDto decline(@PathVariable Long id) {
         return dto(service.decline(id));
+    }
+
+    @PatchMapping("/api/follow-ups/{id}/cancel")
+    @PreAuthorize("hasAnyRole('DOCTOR','NURSE')")
+    public FollowUpDto cancel(@PathVariable Long id) {
+        return dto(service.cancelByClinic(id));
+    }
+
+    @PostMapping("/api/appointments/{id}/cancel")
+    @PreAuthorize("hasRole('PATIENT')")
+    public FollowUpDto cancelMine(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return dto(service.cancelByPatient(currentUser.requirePatientIdForChange(jwt), id, java.time.LocalDateTime.now()));
     }
 
     @PatchMapping("/api/follow-ups/{id}/missed")

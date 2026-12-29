@@ -274,3 +274,7 @@
 .portal-rx li .badge { margin-inline-start: 8px; }
 .portal-rx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .portal-rx iframe { width: 100%; height: 70vh; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+@media (max-width: 520px) {
+  .portal-appt-text { flex-basis: calc(100% - 80px); }
+  .portal-appt > .btn { margin-left: auto; }
+}

@@ -198,3 +198,20 @@ describe('booking with the backend: the free times come from the database', () =
     expect(api.calls).toContainEqual(expect.objectContaining({ method: 'POST', path: '/api/appointments', body: { date: inDays(3), time: '18:30', reason: 'Ear pain' } }));
   });
 });
+
+test('the doctor cancels a visit: the time is free again and it moves to "Cancelled"', () => {
+  const booked = addFollowUp({ patientId: 4, date: inDays(12), time: '10:00', reason: 'To cancel' }).followUp;
+  const ask = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  renderPage();
+  const row = screen.getByText('To cancel').closest('tr');
+  const button = () => [...row.querySelectorAll('button')].find((b) => b.textContent === 'Cancel visit');
+  fireEvent.click(button());
+  expect(getFollowUp(booked.id).status).toBe('Upcoming'); // the question was answered with no
+  fireEvent.click(button());
+  expect(getFollowUp(booked.id)).toEqual(expect.objectContaining({ status: 'Cancelled', cancelledBy: 'CLINIC' }));
+  expect(addFollowUp({ patientId: 5, date: inDays(12), time: '10:00', reason: 'Free now' }).ok).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: /^Cancelled/ }));
+  expect(screen.getByText('To cancel')).toBeInTheDocument();
+  expect(screen.queryByText('Free now')).not.toBeInTheDocument();
+  ask.mockRestore();
+});
