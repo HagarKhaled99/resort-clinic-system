@@ -29,6 +29,7 @@ Every diagram has a `.png` to look at and a `.drawio` to edit (open it on app.di
 - **What it models:** the whole system. Actors: visitor, patient, nurse, doctor, hotel reception, a nightly job, and the outside services.
 - **How to explain it:** start with the actors. Green ovals are shared by the doctor and the nurse. Everything about diagnosis, decision support and the medical report belongs to the doctor only. The hotel reception sees no patient, only monthly counts.
 - **In the code:** the roles are checked on every endpoint (`@PreAuthorize`).
+- **Tables:** `USE-CASE-TABLES` describes every use case: actors, description, data, stimulus, response, comments.
 
 ## Class diagram
 
