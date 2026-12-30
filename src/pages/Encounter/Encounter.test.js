@@ -245,7 +245,9 @@ test('correcting a visit keeps every field and moves only the difference in the 
   fireEvent.click(screen.getByRole('button', { name: 'Add medicine' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save visit' }));
 
-  fireEvent.click(screen.getAllByRole('button', { name: 'Correct' })[0]);
+  // Ivan's row, not the first one: before 10:00 the demo visits of later today stand above it
+  const row = screen.getAllByRole('listitem').find((li) => li.className === 'enc-row' && within(li).queryByText('Ivan Petrov'));
+  fireEvent.click(within(row).getByRole('button', { name: 'Correct' }));
   expect(await screen.findByRole('button', { name: 'Save correction' })).toBeInTheDocument();
   expect(container.querySelector('select[name="chest"]')).toHaveValue('Wheeze');
   expect(container.querySelector('select[name="onset"]')).toHaveValue('Sudden');
