@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "REACT_APP_API_URL=https://resort-clinic-system.vercel.app npm run build",
   "outputDirectory": "build",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "https://resort-clinic-backend.onrender.com/api/$1" },

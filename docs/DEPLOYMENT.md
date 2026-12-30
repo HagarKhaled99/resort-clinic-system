@@ -3,7 +3,7 @@
 Owner: Ahmed. Everything below is done once; after that every merge into `main` deploys automatically.
 
 ```
- Browser ──HTTPS──> Vercel (React build)  ──REACT_APP_API_URL──>  Render (Spring Boot, Docker)  ──JDBC/SSL──>  Neon (PostgreSQL)
+ Browser ──HTTPS──> Vercel (React build)  ──/api rewrite──>  Render (Spring Boot, Docker)  ──JDBC/SSL──>  Neon (PostgreSQL)
 ```
 
 ## 1. Backend on Render
@@ -32,7 +32,9 @@ Owner: Ahmed. Everything below is done once; after that every merge into `main` 
 
 1. https://vercel.com → **Add New → Project** → import the repository (framework: Create React App).
    `vercel.json` already sets the build command, the `build` folder and the rewrite that makes page refreshes work.
-2. **Settings → Environment Variables**: `REACT_APP_API_URL` = the Render address (no `/` at the end).
+2. Nothing to set for the backend address: the build command in `vercel.json` sets `REACT_APP_API_URL` to the website's
+   own address, and the `/api` rewrite passes the calls on to Render. (Some networks cannot reach Render directly.) This
+   wins over a `REACT_APP_API_URL` in the Vercel settings. If the website's address changes, change it in `vercel.json`.
 3. Deploy. Copy the Vercel address into Render's `CORS_ORIGINS` (step 1.2) and redeploy the backend.
 4. For deploys from GitHub Actions (optional – Vercel's own Git integration also deploys `main`):
    create a token (Account → Tokens) and add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
